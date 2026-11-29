@@ -207,12 +207,15 @@ function haptic(type) { try { tg.HapticFeedback.notificationOccurred(type); } ca
 function loading(text) { $app.innerHTML = `<div class="center"><div class="spin"></div>${esc(text || 'Загрузка…')}</div>`; }
 
 async function api(action, data) {
+  const forClient = CLIENT;   // для какого клиента запрос: ответ для прежнего клиента после переключения не применяем
   const res = await fetch(API_URL, {
     method: 'POST',
     body: JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: CLIENT }, data || {})),
   });
   const j = await res.json();
   if (!IN_TG && j.error === 'Войдите заново') { webLogout(); throw new Error(j.error); }
+  // Пока шёл запрос, выбрали другого клиента: ответ не записываем и не показываем (иначе цифры одного клиента попадут к другому)
+  if (forClient && CLIENT !== forClient && action !== 'start') return new Promise(() => {});
   if (j.error === 'no_access') { showNoAccess(j); throw new Error('no_access'); }
   if (j.error) throw new Error(j.error);
   return j;
@@ -220,7 +223,7 @@ async function api(action, data) {
 
 // ====== Запоминание на телефоне: сразу показываем то, что видели в прошлый раз, свежее подгружаем ======
 const UID = IN_TG ? ((tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || '') : (() => { try { return JSON.parse(WEB_AUTH).id || ''; } catch (e) { return ''; } })();
-const CK = 'fa1:';
+const CK = 'fa2:';   // 30.11.2026: fa1 сброшен, там могли остаться отчёты одного клиента под другим
 function ckey(action, data) { return CK + UID + ':' + CLIENT + ':' + action + ':' + JSON.stringify(data || {}); }
 function cget(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function cput(k, v) {
@@ -2296,6 +2299,8 @@ async function boot(docParam) {
 }
 async function switchClient(code) {
   CLIENT = code;
+  REP = null; DAYDATA = null; BUYDATA = null; MAINAT = 0; TODAY = null;   // данные прежнего клиента не показываем
+  loading('Загружаю…');
   await boot();
 }
 
