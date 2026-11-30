@@ -217,6 +217,7 @@ async function api(action, data) {
   // Пока шёл запрос, выбрали другого клиента: ответ не записываем и не показываем (иначе цифры одного клиента попадут к другому)
   if (forClient && CLIENT !== forClient && action !== 'start') return new Promise(() => {});
   if (j.error === 'no_access') { showNoAccess(j); throw new Error('no_access'); }
+  if (j.error === 'paused') { showPaused(); throw new Error('no_access'); }
   if (j.error) throw new Error(j.error);
   return j;
 }
@@ -268,6 +269,11 @@ function withOvr(docs, filter) {
     .filter(d => !filter || filter === 'Все' || d.status === filter);
 }
 
+function showPaused() {
+  $nav.hidden = true;
+  const wa = 'https://wa.me/77052747373?text=' + encodeURIComponent('Здравствуйте! Пишу по приложению.');
+  $app.innerHTML = `<div class="card center"><div style="font-size:42px">🛠</div><h1>Технические работы</h1><p>Мы обновляем приложение, скоро откроем.</p><p>Если что-то срочное, напишите Арайлым.</p><p><a class="btn" href="${wa}" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:700">Написать в WhatsApp</a></p></div>`;
+}
 function showNoAccess(j) {
   $nav.hidden = true;
   $app.innerHTML = `<div class="card center"><h1>Нет доступа</h1><p>Передайте этот номер финансисту, вас добавят в список сотрудников.</p><p class="big">${esc(j.telegramId)}</p></div>`;
