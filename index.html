@@ -2427,8 +2427,34 @@ function usersDraw() {
     d.users.map(u => `<div class="card" onclick="userForm(${u.row})" style="cursor:pointer">
       <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(u.name || u.id)}</b><span class="muted">${esc(u.role)}</span></div>
       <div class="muted" style="font-size:13px;margin-top:4px">${u.role === 'Администратор' ? 'все клиенты' : esc(cname(u.client))}${d.paused.indexOf(u.client) >= 0 && u.role !== 'Администратор' ? ' · на паузе' : ''}${u.personal ? ' · видит «Личное»' : ''} · Telegram ID ${esc(u.id)}</div></div>`).join('') +
-    `<div class="btns"><button class="btn" onclick="userForm(0)">Добавить человека</button></div>`;
+    `<div class="btns"><button class="btn" onclick="userForm(0)">Добавить человека</button></div>
+    <h1 style="margin-top:22px">Клиенты</h1>` +
+    d.clients.map(c => `<div class="card" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.name)}</b><span class="muted">${esc(c.code)}${d.paused.indexOf(c.code) >= 0 ? ' · на паузе' : ''}</span></div>`).join('') +
+    `<div class="btns"><button class="btn sec" onclick="clientForm()">Новый клиент</button></div>`;
   window.scrollTo(0, 0);
+}
+function clientForm() {
+  const d = USERS;
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="usersDraw()">‹ Назад</button></div><h1>Новый клиент</h1>
+    <div class="card">
+      <label class="muted">Название, как его увидят в приложении</label><input id="cName" placeholder="например: Ромашка ТОО">
+      <label class="muted" style="display:block;margin-top:10px">Короткий код латиницей, без пробелов. Потом его не поменять</label><input id="cCode" placeholder="например: romashka" autocapitalize="none" autocomplete="off">
+      <label class="muted" style="display:block;margin-top:10px">Список статей расходов для начала</label><select id="cTpl">${(d.templates || ['Общий']).map(t => `<option${t === 'Общий' ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <label class="muted" style="display:block;margin-top:10px">Чем занимается (подсказка для распознавания чеков)</label><input id="cAct" placeholder="например: магазин стройматериалов, Алматы">
+    </div>
+    <div class="muted" style="margin:10px 4px">Создам клиенту листы «Документы», «Строки», «Статьи», «Настройки». Статьи потом можно поправить в «Таблицы (Excel)». Сотрудников добавьте после этого кнопкой «Добавить человека».</div>
+    <div class="btns"><button class="btn" id="cSave">Создать клиента</button></div>`;
+  window.scrollTo(0, 0);
+  const val = id => document.getElementById(id).value.trim();
+  document.getElementById('cSave').onclick = async function () {
+    if (!confirm('Создать клиента «' + val('cName') + '» с кодом «' + val('cCode').toLowerCase() + '»?')) return;
+    this.disabled = true;
+    try {
+      USERS = await api('clientAdd', { name: val('cName'), code: val('cCode'), template: val('cTpl'), activity: val('cAct') });
+      if (ME && ME.clients) ME.clients = USERS.clients.slice();   // чтобы новый клиент сразу появился в выборе клиента
+      toast('Клиент создан'); usersDraw();
+    } catch (e) { toast(e.message); this.disabled = false; }
+  };
 }
 async function openUsers() {
   TAB = 'users'; CUR = null;
