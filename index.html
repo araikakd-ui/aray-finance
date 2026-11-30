@@ -2467,7 +2467,74 @@ function userForm(row) {
     catch (e) { toast(e.message); this.disabled = false; }
   };
 }
-{ const _drawHome = drawHome; drawHome = function (...a) { const r = _drawHome.apply(this, a); fbBanner(); usersEntry(); return r; }; }
+// ====== Таблицы в Excel (только администратор): скачать лист, поправить, загрузить обратно ======
+let XLS = null, XLS_FILE = null;
+async function openSheets(book) {
+  TAB = 'sheets'; CUR = null;
+  loading('Загружаю список листов…');
+  try { XLS = await api('sheetList', { book: book || '' }); sheetsDraw(); }
+  catch (e) { $app.innerHTML = `<div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; }
+}
+function sheetsDraw() {
+  const d = XLS;
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><h1>Таблицы (Excel)</h1>
+    <div class="muted" style="margin-bottom:10px">Скачайте лист, поправьте его в Excel и загрузите этот же файл обратно. Перед записью покажу, что изменится. Удобнее с компьютера: app.esepdos.kz</div>
+    <div class="card"><label class="muted">Таблица</label><select onchange="openSheets(this.value)">${d.books.map(b => `<option value="${esc(b.code)}"${b.code === d.book ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+      <button class="btn sec" style="margin-top:10px" onclick="sheetDownload('')">Скачать все листы одним файлом</button></div>` +
+    d.sheets.map((s, i) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(s.name)}</b><span class="muted">${s.rows} строк</span></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" style="padding:9px" onclick="sheetDownload(XLS.sheets[${i}].name)">Скачать</button>
+      ${s.readonly ? '<div class="muted" style="flex:1;font-size:13px;align-self:center">ведёт приложение, только скачать</div>' : `<button class="btn sec" style="padding:9px" onclick="sheetPick(${i})">Загрузить</button>`}</div></div>`).join('') +
+    '<input type="file" id="xlsFile" accept=".xlsx" hidden>';
+  window.scrollTo(0, 0);
+}
+async function sheetDownload(sheet) {
+  toast('Готовлю файл…');
+  try {
+    const j = await api('sheetExport', { book: XLS.book, sheet });
+    const bin = atob(j.data), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (IN_TG) toast('Если файл не скачался, откройте app.esepdos.kz в браузере');
+  } catch (e) { toast(e.message); }
+}
+function sheetPick(i) {
+  const inp = document.getElementById('xlsFile'), sheet = XLS.sheets[i].name;
+  inp.value = '';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    if (f.size > 20 * 1024 * 1024) return toast('Файл больше 20 МБ');
+    const rd = new FileReader();
+    rd.onload = () => { XLS_FILE = { sheet, name: f.name, data: String(rd.result).split(',')[1] || '' }; sheetSend(false); };
+    rd.readAsDataURL(f);
+  };
+  inp.click();
+}
+async function sheetSend(confirm) {
+  loading(confirm ? 'Записываю…' : 'Сравниваю с сервером…');
+  const back = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="sheetsDraw()">‹ Назад</button></div>`;
+  try {
+    const j = await api('sheetImport', { book: XLS.book, sheet: XLS_FILE.sheet, data: XLS_FILE.data, confirm });
+    const p = j.preview;
+    if (j.done) { XLS_FILE = null; toast('Лист обновлён'); return openSheets(XLS.book); }
+    $app.innerHTML = back + `<h1>${esc(p.sheet)}</h1>` + (j.same
+      ? '<div class="card">В файле то же, что на сервере: менять нечего.</div>'
+      : `<div class="card"><b>Изменится ячеек: ${p.cells}</b><div class="muted" style="margin-top:4px">Строк было ${p.rowsWas}, станет ${p.rowsNow}. Файл: ${esc(XLS_FILE.name)}</div>
+        ${p.warn.map(w => `<div style="margin-top:8px;color:var(--warn,#e0a030)">⚠️ ${esc(w)}</div>`).join('')}</div>
+        <div class="card"><div class="muted" style="margin-bottom:6px">${p.cells > p.sample.length ? 'Первые ' + p.sample.length + ' изменений:' : 'Изменения:'}</div>
+        ${p.sample.map(x => `<div style="padding:6px 0;border-top:1px solid var(--bg)"><span class="muted">строка ${x.row}, ${esc(x.col)}:</span> ${x.was === '' ? '<span class="muted">пусто</span>' : esc(x.was)} → <b>${x.now === '' ? 'пусто' : esc(x.now)}</b></div>`).join('')}</div>
+        <div class="btns"><button class="btn" onclick="sheetSend(true)">Заменить лист</button><button class="btn sec" onclick="sheetsDraw()">Отмена</button></div>`);
+    window.scrollTo(0, 0);
+  } catch (e) { $app.innerHTML = back + `<div class="card">${esc(e.message)}</div>`; }
+}
+function sheetsEntry() {
+  const old = document.getElementById('xlsEntry'); if (old) old.remove();
+  if (!ME || !ME.user || !ME.user.admin || TAB !== 'home' || CUR) return;
+  $app.insertAdjacentHTML('beforeend', `<div class="card" id="xlsEntry" onclick="openSheets()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">📊</span><div style="flex:1"><b>Таблицы (Excel)</b><div class="muted" style="font-size:13px">Скачать лист, поправить, загрузить обратно</div></div><span class="muted">›</span></div>`);
+}
+{ const _drawHome = drawHome; drawHome = function (...a) { const r = _drawHome.apply(this, a); fbBanner(); usersEntry(); sheetsEntry(); return r; }; }
 
 start();
 </script>
