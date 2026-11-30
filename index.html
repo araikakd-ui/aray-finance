@@ -242,11 +242,35 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 function haptic(type) { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) {} }
 function loading(text) { $app.innerHTML = `<div class="center"><div class="spin"></div>${esc(text || 'Загрузка…')}</div>`; }
 
+// «Смотреть как» (v39): администратор видит приложение глазами собственника или сотрудника клиента, только просмотр.
+// Выбор хранится до закрытия вкладки; сервер сам проверяет, что смотрит администратор, и не даёт ничего менять.
+let VIEW_AS = null;
+try { VIEW_AS = JSON.parse(sessionStorage.getItem('esepdosViewAs') || 'null'); } catch (e) { VIEW_AS = null; }
+function viewAsSet(v) {
+  if (v) sessionStorage.setItem('esepdosViewAs', JSON.stringify(v)); else sessionStorage.removeItem('esepdosViewAs');
+  // память страниц сбрасываем: иначе после переключения на секунду видны данные другого человека
+  try { Object.keys(localStorage).filter(x => x.indexOf(CK) === 0).forEach(x => localStorage.removeItem(x)); } catch (e) { /* не критично */ }
+  if (v && v.client) try { localStorage.setItem('client', v.client); } catch (e) { /* не критично */ }
+  location.reload();
+}
+function viewAsBar() {
+  let bar = document.getElementById('viewAsBar');
+  if (!VIEW_AS) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'viewAsBar'; document.body.insertBefore(bar, document.body.firstChild); }
+  bar.style.cssText = 'position:sticky;top:0;z-index:50;background:#5b4bd6;color:#fff;padding:8px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
+  bar.innerHTML = `<span>Вы смотрите как <b>${esc(VIEW_AS.name)}</b> (${esc(VIEW_AS.role)}, ${esc(VIEW_AS.clientName)}). Менять ничего нельзя.</span><button class="chip" style="background:#fff;color:#2a2272" onclick="viewAsSet(null)">Вернуться к себе</button>`;
+}
+async function viewAsOpen() {
+  const r = await api('viewAsList');
+  const box = document.getElementById('viewAsBox'); if (!box) return;
+  box.innerHTML = `<select style="font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit;max-width:100%" onchange="if(this.value){const p=JSON.parse(this.value);viewAsSet(p)}">
+    <option value="">Смотреть как…</option>${r.people.map(p => `<option value='${esc(JSON.stringify(p)).replace(/'/g, '&#39;')}'>${esc(p.clientName)}: ${esc(p.name)} (${esc(p.role)})</option>`).join('')}</select>`;
+}
 async function api(action, data) {
   const forClient = CLIENT;   // для какого клиента запрос: ответ для прежнего клиента после переключения не применяем
   const res = await fetch(API_URL, {
     method: 'POST',
-    body: JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: CLIENT }, data || {})),
+    body: JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: CLIENT, viewAs: VIEW_AS ? VIEW_AS.id : '' }, data || {})),
   });
   const j = await res.json();
   if (!IN_TG && j.error === 'Войдите заново') { webLogout(); throw new Error(j.error); }
@@ -263,8 +287,9 @@ async function api(action, data) {
 const UID = IN_TG ? ((tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || '') : (() => { try { return JSON.parse(WEB_AUTH).id || ''; } catch (e) { return ''; } })();
 const CK = 'fa2:';   // 30.11.2026: fa1 сброшен, там могли остаться отчёты одного клиента под другим
 function ckey(action, data) { return CK + UID + ':' + CLIENT + ':' + action + ':' + JSON.stringify(data || {}); }
-function cget(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function cget(k) { if (typeof VIEW_AS !== 'undefined' && VIEW_AS && k.indexOf(CK + 'idx') !== 0) return null; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function cput(k, v) {
+  if (typeof VIEW_AS !== 'undefined' && VIEW_AS) return;   // «Смотреть как»: чужое не запоминаем и своё не показываем
   const s = JSON.stringify(v);
   for (let t = 0; t < 2; t++) {
     try {
@@ -2658,7 +2683,7 @@ const FIN = { on: false, cur: null, tab: 'over', data: {} };
 const FIN_W = [['vyp', 'Выписки за неделю загружены'], ['sv', 'Сверка: Altegio, банк и касса'], ['chk', 'Чеки и документы проверены'], ['st', 'Операции разнесены по статьям'], ['q', 'Вопросы клиенту заданы']];
 const FIN_M = [['all', 'Все выписки за месяц загружены'], ['zp', 'Зарплата посчитана'], ['rep', 'ОПиУ и ДДС проверены'], ['viv', 'Выводы для клиента написаны'], ['send', 'Отчёт отправлен, созвон назначен']];
 async function apiFor(code, action, data) {
-  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: code }, data || {})) });
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: code, viewAs: VIEW_AS ? VIEW_AS.id : '' }, data || {})) });
   const j = await res.json();
   if (j.error) throw new Error(j.error === 'inv_only' ? 'только счета' : j.error);
   return j;
@@ -2666,7 +2691,7 @@ async function apiFor(code, action, data) {
 function finEntry() {
   const old = document.getElementById('finSw'); if (old) old.remove();
   if (!ME || !ME.user || !ME.user.admin || TAB !== 'home' || CUR) return;
-  $app.insertAdjacentHTML('afterbegin', `<div class="chips" id="finSw" style="margin-bottom:10px"><button class="chip on">Владелец</button><button class="chip" onclick="finOpen()">Финансист</button></div>`);
+  $app.insertAdjacentHTML('afterbegin', `<div class="chips" id="finSw" style="margin-bottom:10px"><button class="chip on">Собственник</button><button class="chip" onclick="finOpen()">Финансист</button><span id="viewAsBox"><button class="chip" onclick="viewAsOpen()">Смотреть как…</button></span></div>`);
 }
 function finOpen() {
   FIN.on = true; TAB = 'fin'; CUR = null; FIN.tab = 'over';
@@ -2726,7 +2751,7 @@ function finDraw() {
     let body = '';
     if (FIN.tab === 'over') body = `<div class="fin-k"><div style="cursor:pointer" onclick="FIN.tab='ops';finDraw();finOpsLoad()"><b>${d.opsNew || 0}</b><span class="muted">операции без статьи</span></div><div><b>${d.wait + d.err}</b><span class="muted">документы на проверке</span></div><div><b>${d.qOpen}</b><span class="muted">вопросы без ответа</span></div><div><b>${d.tasks.length}</b><span class="muted">открытые задачи${d.tasksLate ? ', просрочено ' + d.tasksLate : ''}</span></div></div>
       <div class="muted" style="margin-bottom:10px">Последний документ от клиента: ${esc(d.lastDoc || 'нет')}</div>
-      <div class="chips" style="margin-bottom:6px"><button class="chip" onclick="FIN.tab='ops';finDraw();finOpsLoad()">Выписки и операции</button><button class="chip" onclick="finGo('docs')">Документы</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="finGo('reports')">Отчёты</button><button class="chip" onclick="finGo('sheets')">Таблицы (Excel)</button><button class="chip" onclick="finGo('home')">Экран владельца</button></div>
+      <div class="chips" style="margin-bottom:6px"><button class="chip" onclick="FIN.tab='ops';finDraw();finOpsLoad()">Выписки и операции</button><button class="chip" onclick="finGo('docs')">Документы</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="finGo('reports')">Отчёты</button><button class="chip" onclick="finGo('sheets')">Таблицы (Excel)</button><button class="chip" onclick="finGo('home')">Экран собственника</button></div>
       <h2>Неделя с ${dm(d.week)} <span class="muted">${done(FIN_W, d.checksWeek)}</span></h2>${chk('w', FIN_W, d.checksWeek)}
       <h2>Закрытие месяца: ${MONTHS[Number(mm[1]) - 1].toLowerCase()} ${mm[0]} <span class="muted">${done(FIN_M, d.checksMonth)}</span></h2>${chk('m', FIN_M, d.checksMonth)}
       <div class="muted" style="margin-top:8px">Галочки ставите вы сами, когда шаг сделан. Их видят все финансисты этого клиента.</div>`;
@@ -2736,12 +2761,12 @@ function finDraw() {
     if (FIN.tab === 'chat') body = chatHtml(FIN.cur);
     if (FIN.tab === 'docs') body = d.waitList.length ? d.waitList.map(x => `<div class="fin-item" style="cursor:pointer" onclick="finGo('', '${esc(x.id)}')"><div class="row"><b>${esc(x.counterparty || x.category || 'Документ')}</b><b>${money(x.total)}</b></div><div class="muted">${esc([x.date, x.category, x.uploader, x.status === 'На проверке' ? '' : x.status].filter(Boolean).join(' · '))}</div></div>`).join('') + `<div class="muted" style="margin-top:8px">Нажмите на документ, чтобы открыть и проверить.</div>` : `<div class="muted">Документов на проверке нет.</div>`;
     if (FIN.tab === 'qs') body = d.questions.length ? d.questions.map(q => `<div class="fin-item"><div>${esc(q.text)}</div><div class="muted">${esc([q.to ? 'кому: ' + q.to : '', q.sum ? money(q.sum) : '', q.date, q.days ? q.days + ' дн. без ответа' : ''].filter(Boolean).join(' · '))}</div></div>`).join('') + (d.qOpen > d.questions.length ? `<div class="muted" style="margin-top:8px">Показаны первые ${d.questions.length} из ${d.qOpen}.</div>` : '') : `<div class="muted">Все вопросы закрыты.</div>`;
-    if (FIN.tab === 'tasks') body = (d.tasks.length ? d.tasks.map(t => `<div class="fin-item"><div class="row"><span>${esc(t.text)}</span>${t.late ? '<span class="fb ls">просрочено</span>' : ''}</div><div class="muted">${esc([t.to, t.due ? 'срок ' + t.due : '', 'от ' + t.by + ' ' + t.at].filter(Boolean).join(' · '))}</div></div>`).join('') : `<div class="muted">Открытых задач нет.</div>`) + `<div class="chips" style="margin-top:10px"><button class="chip" onclick="finGo('home')">Поставить задачу (экран владельца)</button></div>`;
+    if (FIN.tab === 'tasks') body = (d.tasks.length ? d.tasks.map(t => `<div class="fin-item"><div class="row"><span>${esc(t.text)}</span>${t.late ? '<span class="fb ls">просрочено</span>' : ''}</div><div class="muted">${esc([t.to, t.due ? 'срок ' + t.due : '', 'от ' + t.by + ' ' + t.at].filter(Boolean).join(' · '))}</div></div>`).join('') : `<div class="muted">Открытых задач нет.</div>`) + `<div class="chips" style="margin-top:10px"><button class="chip" onclick="finGo('home')">Поставить задачу (экран собственника)</button></div>`;
     right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">${esc(d.name)}</b><span class="fb ${st[1]}">${esc(st[0])}</span></div>
       ${d.paused ? '<div class="muted" style="margin-bottom:8px">Клиент на паузе: сотрудники сейчас не присылают документы.</div>' : ''}
       <div class="chips" style="margin-bottom:12px">${tabs.map(([k, t]) => `<button class="chip ${k === FIN.tab ? 'on' : ''}" onclick="FIN.tab='${k}';finDraw();if(FIN.tab==='ops')finOpsLoad();if(FIN.tab==='piv')finPivLoad();if(FIN.tab==='rec')finRecLoad();if(FIN.tab==='chat'){CHAT.mode='fin';CHAT.data=null;chatLoad(FIN.cur,finDraw)}">${t}</button>`).join('')}</div>${body}</div>`;
   }
-  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="finGo('home')">Владелец</button><button class="chip on">Финансист</button><button class="chip" style="margin-left:auto" onclick="FIN.data={};finDraw();finLoad()">Обновить</button></div>
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="finGo('home')">Собственник</button><button class="chip on">Финансист</button><button class="chip" style="margin-left:auto" onclick="FIN.data={};finDraw();finLoad()">Обновить</button></div>
     <div class="fin-grid"><div>${left}</div><div>${right}</div></div>`;
 }
 // ----- Операции из выписок: загрузить выписку, разнести по статьям -----
@@ -3065,6 +3090,7 @@ function finOpsAccept() {
 }
 { const _dh = drawHome; drawHome = function (...a) { const r = _dh.apply(this, a); finEntry(); chatEntry(); return r; }; }
 
+viewAsBar();
 start();
 </script>
 </body>
