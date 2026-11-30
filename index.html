@@ -90,6 +90,7 @@
   td.n { text-align: right; white-space: nowrap; }
   .alt { font-size: 12px; } .alt.yes { color: var(--ok); } .alt.no { color: var(--hint); }
   nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); display: flex; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  nav[hidden] { display: none; }   /* без этого атрибут hidden не прятал нижнее меню */
   nav button { flex: 1; border: 0; background: none; color: var(--hint); padding: 9px 0 10px; font: inherit; font-size: 12px; }
   nav button svg { display: block; margin: 0 auto 2px; width: 24px; height: 24px; }
   nav button.on { color: var(--accent); }
@@ -218,6 +219,7 @@ async function api(action, data) {
   if (forClient && CLIENT !== forClient && action !== 'start') return new Promise(() => {});
   if (j.error === 'no_access') { showNoAccess(j); throw new Error('no_access'); }
   if (j.error === 'paused') { showPaused(); throw new Error('no_access'); }
+  if (j.error === 'inv_only') { showInvOnly(); throw new Error('no_access'); }
   if (j.error) throw new Error(j.error);
   return j;
 }
@@ -2439,10 +2441,11 @@ function clientForm() {
     <div class="card">
       <label class="muted">Название, как его увидят в приложении</label><input id="cName" placeholder="например: Ромашка ТОО">
       <label class="muted" style="display:block;margin-top:10px">Короткий код латиницей, без пробелов. Потом его не поменять</label><input id="cCode" placeholder="например: romashka" autocapitalize="none" autocomplete="off">
-      <label class="muted" style="display:block;margin-top:10px">Список статей расходов для начала</label><select id="cTpl">${(d.templates || ['Общий']).map(t => `<option${t === 'Общий' ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
-      <label class="muted" style="display:block;margin-top:10px">Чем занимается (подсказка для распознавания чеков)</label><input id="cAct" placeholder="например: магазин стройматериалов, Алматы">
+      <label class="muted" style="display:block;margin-top:10px">Что нужно клиенту</label><select id="cMode" onchange="document.getElementById('cFull').hidden = this.value === 'invoices'"><option value="full">Полный учёт: чеки, расходы, отчёты, приложение</option><option value="invoices">Только счета на оплату в боте</option></select>
+      <div id="cFull"><label class="muted" style="display:block;margin-top:10px">Список статей расходов для начала</label><select id="cTpl">${(d.templates || ['Общий']).map(t => `<option${t === 'Общий' ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <label class="muted" style="display:block;margin-top:10px">Чем занимается (подсказка для распознавания чеков)</label><input id="cAct" placeholder="например: магазин стройматериалов, Алматы"></div>
     </div>
-    <div class="muted" style="margin:10px 4px">Создам клиенту листы «Документы», «Строки», «Статьи», «Настройки». Статьи потом можно поправить в «Таблицы (Excel)». Сотрудников добавьте после этого кнопкой «Добавить человека».</div>
+    <div class="muted" style="margin:10px 4px">Создам клиенту нужные листы. Для «Только счета» после создания заполните его реквизиты и покупателей в «Таблицы (Excel)»: листы «Счета: реквизиты» и «Покупатели». Сотрудников добавьте кнопкой «Добавить человека».</div>
     <div class="btns"><button class="btn" id="cSave">Создать клиента</button></div>`;
   window.scrollTo(0, 0);
   const val = id => document.getElementById(id).value.trim();
@@ -2450,7 +2453,7 @@ function clientForm() {
     if (!confirm('Создать клиента «' + val('cName') + '» с кодом «' + val('cCode').toLowerCase() + '»?')) return;
     this.disabled = true;
     try {
-      USERS = await api('clientAdd', { name: val('cName'), code: val('cCode'), template: val('cTpl'), activity: val('cAct') });
+      USERS = await api('clientAdd', { name: val('cName'), code: val('cCode'), mode: val('cMode'), template: val('cTpl'), activity: val('cAct') });
       if (ME && ME.clients) ME.clients = USERS.clients.slice();   // чтобы новый клиент сразу появился в выборе клиента
       toast('Клиент создан'); usersDraw();
     } catch (e) { toast(e.message); this.disabled = false; }
@@ -2493,6 +2496,32 @@ function userForm(row) {
     catch (e) { toast(e.message); this.disabled = false; }
   };
 }
+// ====== Клиент «Только счета»: администратору список счетов, сотруднику подсказка про бот ======
+function showInvOnly() {
+  $nav.hidden = true;
+  $app.innerHTML = `<div class="card center"><div style="font-size:42px">🧾</div><h1>Счета делаются в боте</h1><p>Для вашей компании подключены счета на оплату. Откройте бот и нажмите «🧾 Счёт на оплату».</p><p><a class="btn" href="https://t.me/${BOT_NAME}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:700">Открыть бот</a></p></div>`;
+}
+async function renderInvoices() {
+  const code = ME.client.code;
+  loading('Загружаю счета…');
+  let j;
+  try { j = await api('invoices'); } catch (e) { if (TAB === 'home' && ME.client.code === code) $app.innerHTML = `<div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
+  if (TAB !== 'home' || CUR || ME.client.code !== code) return;
+  const mark = (t, v) => v ? `<span class="badge b-ok" style="margin-right:4px">${t}</span>` : `<span class="badge b-wait" style="margin-right:4px;opacity:.6">${t}: нет</span>`;
+  $app.innerHTML = (ME.clients.length > 1 ? `<select id="client" style="margin-bottom:10px;font-weight:600">${ME.clients.map(c => `<option value="${esc(c.code)}" ${c.code === ME.client.code ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : '') +
+    `<h1>Счета на оплату</h1><div class="muted" style="margin-bottom:10px">У этого клиента только счета: сотрудники делают их в боте, приложение им не открывается.</div>
+    <div class="card">${j.need && j.need.length ? `<div style="color:var(--warn,#e0a030)">⚠️ Не заполнены реквизиты: ${esc(j.need.join(', '))}. Пока их нет, бот счёт не сделает.</div>` : '<div>Реквизиты заполнены.</div>'}
+      <div class="muted" style="margin-top:6px">Покупателей в списке: ${j.buyers || 0}. Последний номер счёта: ${j.last || 0}. Реквизиты и покупатели правятся в «Таблицы (Excel)», листы «Счета: реквизиты» и «Покупатели».</div></div>` +
+    (j.rows.length ? j.rows.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>№ ${esc(r.n)} от ${esc(r.date)}</b><b>${money(r.sum)}</b></div>
+      <div style="margin-top:4px">${esc(r.buyer)}</div><div class="muted" style="font-size:13px;margin:4px 0 6px">выставил: ${esc(r.by)}</div>${mark('ЭАВР', r.eavr)}${mark('ЭСФ', r.esf)}${mark('Оплачен', r.paid)}</div>`).join('')
+      : '<div class="card">Счетов пока нет.</div>');
+  const sel = document.getElementById('client');
+  if (sel) sel.onchange = () => switchClient(sel.value);
+  fbBanner(); usersEntry(); sheetsEntry();
+  window.scrollTo(0, 0);
+}
+{ const _renderHome = renderHome; renderHome = function (...a) { return ME && ME.client && ME.client.mode === 'invoices' ? renderInvoices() : _renderHome.apply(this, a); }; }
+{ const _applyMe = applyMe; applyMe = function (...a) { const r = _applyMe.apply(this, a); if (ME && ME.client && ME.client.mode === 'invoices') $nav.hidden = true; return r; }; }
 // ====== Таблицы в Excel (только администратор): скачать лист, поправить, загрузить обратно ======
 let XLS = null, XLS_FILE = null;
 async function openSheets(book) {
@@ -2560,7 +2589,7 @@ function sheetsEntry() {
   if (!ME || !ME.user || !ME.user.admin || TAB !== 'home' || CUR) return;
   $app.insertAdjacentHTML('beforeend', `<div class="card" id="xlsEntry" onclick="openSheets()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">📊</span><div style="flex:1"><b>Таблицы (Excel)</b><div class="muted" style="font-size:13px">Скачать лист, поправить, загрузить обратно</div></div><span class="muted">›</span></div>`);
 }
-{ const _drawHome = drawHome; drawHome = function (...a) { const r = _drawHome.apply(this, a); fbBanner(); usersEntry(); sheetsEntry(); return r; }; }
+{ const _drawHome = drawHome; drawHome = function (...a) { if (ME && ME.client && ME.client.mode === 'invoices') return renderInvoices(); const r = _drawHome.apply(this, a); fbBanner(); usersEntry(); sheetsEntry(); return r; }; }
 
 start();
 </script>
