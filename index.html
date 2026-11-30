@@ -2286,6 +2286,7 @@ async function boot(docParam) {
     const r = await api('start', { month });
     applyMe(r.me);
     cput(CK + UID + ':me:' + CLIENT, r.me);
+    fbCheck();
     const sKey = ckey('summary', { month });
     const same = shown && JSON.stringify(cget(sKey)) === JSON.stringify(r.summary);
     cput(sKey, r.summary);
@@ -2372,6 +2373,42 @@ function webLogout() {
   WEB_AUTH = '';
   location.href = location.pathname;
 }
+// ====== Предложения с сайта (только администратор): счётчик на главной и список ======
+const FB_URL = 'https://app.esepdos.kz/api/feedback';
+let FB_UNREAD = 0;
+function fbAuth() { return JSON.stringify({ initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH }); }
+async function fbCall(path) {
+  const r = await fetch(FB_URL + path, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: fbAuth() });
+  return r.json();
+}
+async function fbCheck() {
+  if (!ME || !ME.user || !ME.user.admin) return;
+  try { const j = await fbCall('/count'); FB_UNREAD = j.unread || 0; fbBanner(); } catch (e) {}
+}
+function fbBanner() {
+  const old = document.getElementById('fbBan'); if (old) old.remove();
+  if (!ME || !ME.user || !ME.user.admin || !FB_UNREAD || TAB !== 'home' || CUR) return;
+  $app.insertAdjacentHTML('afterbegin', `<div class="card" id="fbBan" onclick="openFeedback()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">📬</span><div style="flex:1"><b>Предложения с сайта</b><div class="muted" style="font-size:13px">Новых: ${FB_UNREAD}</div></div><span class="muted">›</span></div>`);
+}
+async function openFeedback() {
+  TAB = 'feedback'; CUR = null;
+  loading('Загружаю предложения…');
+  try {
+    const j = await fbCall('/list');
+    if (j.error) throw new Error(j.error === 'no_access' ? 'Раздел только для администратора' : j.error);
+    const items = j.items || [];
+    $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><h1>Предложения с сайта</h1>` +
+      (items.length ? items.map(x => `<div class="card"${x.is_read ? '' : ' style="border-left:3px solid var(--accent,#1f9e90)"'}>
+        <div class="muted" style="font-size:12px">${esc(new Date(x.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }))} · ${esc(x.topicTitle)}${x.page ? ' · ' + esc(x.page) : ''}${x.is_read ? '' : ' · <b>новое</b>'}</div>
+        <div style="margin-top:6px;white-space:pre-wrap">${esc(x.text)}</div>
+        ${x.contact ? `<div class="muted" style="margin-top:6px;font-size:13px">Связаться: ${esc(x.contact)}</div>` : ''}</div>`).join('')
+        : '<div class="card">Пока предложений нет.</div>');
+    window.scrollTo(0, 0);
+    if (items.some(x => !x.is_read)) { await fbCall('/read'); FB_UNREAD = 0; }
+  } catch (e) { $app.innerHTML = `<div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; }
+}
+{ const _drawHome = drawHome; drawHome = function (...a) { const r = _drawHome.apply(this, a); fbBanner(); return r; }; }
+
 start();
 </script>
 </body>
