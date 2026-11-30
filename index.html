@@ -403,7 +403,7 @@ function plCalc(R, idx) {
   const ownL = own.find(l => l.grp === 'Услуги');
   if (hasFact && ownL) {
     const f = sumRange(ownL.fact, factIdx) || 0, p = sumRange(ownL.plan, factIdx) || 0;
-    if (p && f < p - Math.max(50000, p * 0.05)) alerts.push({ t: 'Услуги Меруерт: ниже плана', d: f - p });
+    if (p && f < p - Math.max(50000, p * 0.05)) alerts.push({ t: 'Услуги собственника: ниже плана', d: f - p });
   }
   alerts.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
   return { pl, factIdx, hasFact, val, F, P, alerts };
@@ -514,7 +514,7 @@ function drawReports() {
       ${dBlock('Финансы', 'Кредиты и собственница')}
       <tr class="g"><td>Остаток на конец</td><td class="n">${tg0(endSum)}</td></tr>
     </tbody></table>
-    <div class="muted" style="margin-top:6px">Остаток это счёт Kaspi Pay: выручка с него каждый день уходит на карту Меруерт.</div>` : '<div class="muted">За этот период движения денег нет (будет после внесения журнала).</div>';
+    <div class="muted" style="margin-top:6px">Остаток это счёт Kaspi Pay: выручка с него каждый день уходит на карту собственника.</div>` : '<div class="muted">За этот период движения денег нет (будет после внесения журнала).</div>';
   const L = loansCalc(R);
   const period = PFROM === PTO ? mLabel(PFROM) : mLabel(PFROM) + ' - ' + mLabel(PTO);
 
@@ -537,8 +537,8 @@ function drawReports() {
       <div class="card"><div class="muted">Чистая прибыль</div><div class="big" style="font-size:20px">${hasFact ? tg0(F.net) : 'нет факта'}</div><div class="muted">план ${tg0(P.net)} ${dev(F.net, P.net, true)}</div><div class="muted" style="font-size:11px">по записанным расходам, возможна погрешность</div></div>
     </div>
     <div class="card">
-      <div class="kv"><span>ЗП Меруерт (35% её услуг)</span><b>${tg0(hasFact ? F.zp : P.zp)}</b></div>
-      <div class="kv"><span>Прибыль центра после её ЗП</span><b class="${(hasFact ? F.norm : P.norm) < 0 ? 'over' : ''}">${tg0(hasFact ? F.norm : P.norm)}</b></div>
+      <div class="kv"><span>ЗП собственника (35% своих услуг)</span><b>${tg0(hasFact ? F.zp : P.zp)}</b></div>
+      <div class="kv"><span>Прибыль после ЗП собственника</span><b class="${(hasFact ? F.norm : P.norm) < 0 ? 'over' : ''}">${tg0(hasFact ? F.norm : P.norm)}</b></div>
     </div>
 
     <div class="chips seg mode">
@@ -574,9 +574,9 @@ function drawReports() {
       ${row('Операционная прибыль', F.ebitda, P.ebitda, 'g', true)}
       ${grpBlock('Амортизация и налог', 'Налог и износ оборудования', F.bt, P.bt)}
       ${row('Чистая прибыль', F.net, P.net, 'g', true)}
-      ${row('ЗП Меруерт (35%)', F.zp, P.zp, 'sub')}
-      ${F.adj || P.adj ? row('ЗП Дины и Шынар вне журнала', F.adj, P.adj, 'sub') : ''}
-      ${row('Прибыль после ЗП Меруерт', F.norm, P.norm, 'g', true)}
+      ${row('ЗП собственника (35%)', F.zp, P.zp, 'sub')}
+      ${F.adj || P.adj ? row('ЗП вне журнала', F.adj, P.adj, 'sub') : ''}
+      ${row('Прибыль после ЗП собственника', F.norm, P.norm, 'g', true)}
     </tbody></table></div>`)}
 
     ${block('dds', `Движение денег (ДДС) · ${esc(period)}`, dIdx.length ? 'на конец ' + tg0(endSum) : 'нет данных', `<div class="card" style="padding:10px">${ddsHtml}</div>`)}
@@ -625,7 +625,7 @@ function drawMain() {
   // счёт Kaspi Pay обнуляется каждый день, поэтому при нулевом остатке показываем, сколько ушло собственнице
   const toOwner = Math.abs(R.lines.filter(l => l.sec === 'ДДС' && l.grp === 'Финансы' && /собственниц/i.test(l.name)).reduce((s, l) => s + (l.fact[i] || 0), 0));
   const moneyCard = endV ? `<div class="muted">Деньги на конец</div><div class="big" style="font-size:20px">${tg0(endV)}</div><div class="muted">счёт Kaspi Pay</div>`
-    : `<div class="muted">Переведено Меруерт</div><div class="big" style="font-size:20px">${toOwner ? tg0(toOwner) : '—'}</div><div class="muted">с Kaspi Pay за месяц</div>`;
+    : `<div class="muted">Переведено собственнику</div><div class="big" style="font-size:20px">${toOwner ? tg0(toOwner) : '—'}</div><div class="muted">с Kaspi Pay за месяц</div>`;
   const L = loansCalc(R);
   const pos = fm.indexOf(MMONTH);
   $app.innerHTML = `
@@ -640,8 +640,8 @@ function drawMain() {
       <div class="card doc" data-go="fin">${moneyCard}</div>
     </div>
     <div class="card">
-      <div class="kv"><span>ЗП Меруерт (35% её услуг)</span><b>${tg0(F.zp)}</b></div>
-      <div class="kv"><span>Прибыль после её ЗП</span><b class="${F.norm < 0 ? 'over' : ''}">${tg0(F.norm)}</b></div>
+      <div class="kv"><span>ЗП собственника (35% своих услуг)</span><b>${tg0(F.zp)}</b></div>
+      <div class="kv"><span>Прибыль после ЗП собственника</span><b class="${F.norm < 0 ? 'over' : ''}">${tg0(F.norm)}</b></div>
     </div>
     <div class="card doc" data-go="days" id="wk"><div class="row"><span class="muted">Эта неделя (Altegio)</span><b>…</b></div></div>
     ${monthNow() > R.factTo ? curMonthCard() : ''}
@@ -692,8 +692,8 @@ async function fillCurMonth() {
     el.innerHTML = `<div class="row"><span class="muted">${MONTHS[now.getMonth()]} по сегодня (Altegio)</span><b>${tg0(serv)}</b></div>
       <div class="muted">${dm(a)}-${dm(now)} · ${vis} ${plural(vis, 'визит', 'визита', 'визитов')}${d.goods && d.goods.sum !== null ? '' : ' · только услуги, без товаров'}</div>
       ${d.goods && d.goods.sum !== null ? `<div class="kv" style="margin-top:6px"><span>Услуги</span><b>${tg0(serv)}</b></div><div class="kv"><span>Товары</span><b>${tg0(d.goods.sum)}</b></div><div class="kv"><span><b>Итого выручка</b></span><b class="gold">${tg0(serv + d.goods.sum)}</b></div>` : ''}
-      ${inc.length ? `<div style="margin-top:8px"><div class="muted">Пришло на счета (по выпискам)</div>${inc.map(([n, v]) => `<div class="kv"><span>${esc(n)}</span><b>${tg0(v)}</b></div>`).join('')}<div class="muted">Наличные по журналу Дианы ещё не внесены.</div></div>` : ''}
-      ${ppl.length ? `<div style="margin-top:8px"><div class="muted">Положено на сегодня</div>${payHtml(ppl)}<div class="muted">Выплаты за месяц ещё не внесены: сравним после журнала Дианы.</div></div>` : ''}`;
+      ${inc.length ? `<div style="margin-top:8px"><div class="muted">Пришло на счета (по выпискам)</div>${inc.map(([n, v]) => `<div class="kv"><span>${esc(n)}</span><b>${tg0(v)}</b></div>`).join('')}<div class="muted">Наличные по журналу администратора ещё не внесены.</div></div>` : ''}
+      ${ppl.length ? `<div style="margin-top:8px"><div class="muted">Положено на сегодня</div>${payHtml(ppl)}<div class="muted">Выплаты за месяц ещё не внесены: сравним после журнала администратора.</div></div>` : ''}`;
   };
   put(cget(key));
   try { const d = await api('daily', data); cput(key, d); put(d); }
@@ -791,7 +791,7 @@ function drawStaff() {
     <div class="muted" style="margin:0 6px 8px">За ${esc(mLabel(PFROM))} - ${esc(mLabel(PTO))}: положено и выплачено по журналу</div>
     ${idx.length ? cards : '<div class="card muted">За этот период данных нет. Факт есть по ' + esc(mLabel(R.factTo)) + '.</div>'}
     ${monthNow() > R.factTo ? `<h2>${MONTHS[new Date().getMonth()]}: месяц ещё идёт</h2><div class="muted" style="margin:-4px 6px 8px">Не входит в период выше: журнала за этот месяц ещё нет, считаем по Altegio.</div>${curMonthCard()}` : ''}
-    <div class="muted" style="padding:0 6px">Условия и выходные на листе «Сотрудники», отпуска на листе «Табель» в таблице клиента. Выплаты из журнала Дианы. Мастерам процент от услуг без предоплат.</div>`;
+    <div class="muted" style="padding:0 6px">Условия и выходные на листе «Сотрудники», отпуска на листе «Табель» в таблице клиента. Выплаты из журнала администратора. Мастерам процент от услуг без предоплат.</div>`;
   bindViews();
   const pf = document.getElementById('pf'), pt = document.getElementById('pt');
   if (PFROM > R.factTo) PFROM = R.factTo;
@@ -1806,7 +1806,7 @@ function tasksHtml(t, A) {
   if (!A) return all.length ? `<h2>Задачи и замечания</h2><div class="card">${act.map(row).join('') || '<div class="muted">Активных задач нет 👍</div>'}${doneBlock}</div>` : '';
   const ppl = t.people || [];
   return `<h2>Задачи</h2><div class="card">
-    <div class="muted" style="margin-bottom:6px">Задачи ставят Арайлым и Меруерт: Диане, друг другу или себе. Получатель видит задачу в «Сводке», бот присылает сообщение. Диана отметит «Сделано», вам придёт уведомление.</div>
+    <div class="muted" style="margin-bottom:6px">Задачи ставят проверяющие: сотрудникам, друг другу или себе. Получатель видит задачу в «Сводке», бот присылает сообщение. Когда отметят «Сделано», вам придёт уведомление.</div>
     <select id="tkTo">${ppl.map(n => `<option>${esc(n)}</option>`).join('')}</select>
     <input id="tkText" placeholder="задача или замечание" style="margin-top:6px">
     <div style="display:flex;gap:6px;margin-top:6px"><input id="tkDue" type="date" style="flex:1"><button class="btn" id="tkAdd" style="width:auto;padding:8px 14px">Поставить</button></div>
@@ -1871,12 +1871,12 @@ function cashHtml(c) {
     h += c.revenue === null ? `<div class="muted">Наличная выручка из Altegio не пришла${c.revErr ? ': ' + esc(c.revErr) : ''}</div>` : `<div class="kv"><span>+ Наличными по Altegio ${per}</span><b>${tg0(c.revenue)}</b></div>`;
     h += `<div class="kv"><span>− Расходы наличными (через бота)</span><b>${tg0(S(c.expenses))}</b></div>`;
     h += c.expenses.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${tg0(x.sum)}</div>`).join('');
-    h += `<div class="kv"><span>− Забрала Меруерт</span><b>${tg0(S(c.taken))}</b></div>`;
+    h += `<div class="kv"><span>− Забрал собственник</span><b>${tg0(S(c.taken))}</b></div>`;
     if (c.expected !== null) h += `<div class="kv"><span><b>Должно быть в кассе</b></span><b class="gold">${tg0(c.expected)}</b></div>`;
   }
   if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
   h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, ₸"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
-  h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Меруерт забрала, ₸"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
+  h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Собственник забрал, ₸"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
   h += '<div class="muted" style="margin-top:6px">Расходы наличными вносите через бота или «Расход без чека» со способом «Наличные», иначе касса не сойдётся.</div>';
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
   return h;
