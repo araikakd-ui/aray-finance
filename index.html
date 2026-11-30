@@ -2533,14 +2533,40 @@ async function openSheets(book) {
 function sheetsDraw() {
   const d = XLS;
   $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><h1>Таблицы (Excel)</h1>
-    <div class="muted" style="margin-bottom:10px">Скачайте лист, поправьте его в Excel и загрузите этот же файл обратно. Перед записью покажу, что изменится. Удобнее с компьютера: app.esepdos.kz</div>
+    <div class="muted" style="margin-bottom:10px">Посмотреть лист можно прямо здесь: «Открыть». Чтобы поменять: «Скачать», поправить в Excel и «Загрузить» этот же файл. Перед записью покажу, что изменится. Удобнее с компьютера: app.esepdos.kz</div>
     <div class="card"><label class="muted">Таблица</label><select onchange="openSheets(this.value)">${d.books.map(b => `<option value="${esc(b.code)}"${b.code === d.book ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
       <button class="btn sec" style="margin-top:10px" onclick="sheetDownload('')">Скачать все листы одним файлом</button></div>` +
-    d.sheets.map((s, i) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(s.name)}</b><span class="muted">${s.rows} строк</span></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" style="padding:9px" onclick="sheetDownload(XLS.sheets[${i}].name)">Скачать</button>
-      ${s.readonly ? '<div class="muted" style="flex:1;font-size:13px;align-self:center">ведёт приложение, только скачать</div>' : `<button class="btn sec" style="padding:9px" onclick="sheetPick(${i})">Загрузить</button>`}</div></div>`).join('') +
+    d.sheets.map((s, i) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;cursor:pointer" onclick="sheetOpen(${i})"><b>${esc(s.name)}</b><span class="muted">${s.rows} строк ›</span></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="padding:9px" onclick="sheetOpen(${i})">Открыть</button><button class="btn sec" style="padding:9px" onclick="sheetDownload(XLS.sheets[${i}].name)">Скачать</button>
+      ${s.readonly ? '' : `<button class="btn sec" style="padding:9px" onclick="sheetPick(${i})">Загрузить</button>`}</div>
+      ${s.readonly ? '<div class="muted" style="font-size:13px;margin-top:6px">Этот лист ведёт приложение: его можно открыть и скачать, загрузить нельзя.</div>' : ''}</div>`).join('') +
     '<input type="file" id="xlsFile" accept=".xlsx" hidden>';
   window.scrollTo(0, 0);
+}
+// Просмотр листа в приложении: таблица с прокруткой и поиском, без скачивания. Править по-прежнему через Excel.
+let XLS_VIEW = null;
+async function sheetOpen(i) {
+  const name = XLS.sheets[i].name;
+  loading('Открываю лист…');
+  try { XLS_VIEW = await api('sheetView', { book: XLS.book, sheet: name }); XLS_VIEW.i = i; XLS_VIEW.q = ''; sheetViewDraw(); window.scrollTo(0, 0); }
+  catch (e) { $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="sheetsDraw()">‹ Назад</button></div><div class="card">${esc(e.message)}</div>`; }
+}
+function sheetViewDraw() {
+  const v = XLS_VIEW, q = v.q.trim().toLowerCase();
+  const rows = v.rows.map((r, n) => ({ r, n: n + 2 })).filter(x => !q || x.r.some(c => c.toLowerCase().indexOf(q) >= 0));
+  const shown = rows.slice(0, 300);
+  const cell = 'padding:6px 10px;border-bottom:1px solid var(--field);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis;text-align:left';
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="sheetsDraw()">‹ Назад</button><button class="chip" onclick="sheetDownload(XLS_VIEW.sheet)">Скачать в Excel</button></div>
+    <h1>${esc(v.sheet)}</h1>
+    <div class="muted" style="margin-bottom:8px">${esc((XLS.books.find(b => b.code === v.book) || {}).name || '')} · строк: ${v.total}${v.cut ? ' (показаны первые 2000)' : ''}. Только просмотр${v.readonly ? '' : ': чтобы поменять, скачайте лист, поправьте в Excel и загрузите'}.</div>
+    <input id="xlsQ" placeholder="найти в листе" value="${esc(v.q)}" style="margin-bottom:8px">
+    ${q ? `<div class="muted" style="margin-bottom:8px">Найдено строк: ${rows.length}</div>` : ''}
+    <div class="card" style="padding:0;overflow:auto;max-height:70vh"><table style="border-collapse:collapse;font-size:13px;min-width:100%">
+      <thead><tr><th style="${cell};position:sticky;top:0;background:var(--card,var(--bg));color:var(--hint,#8a94a6)">№</th>${v.head.map(h => `<th style="${cell};position:sticky;top:0;background:var(--card,var(--bg))">${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${shown.map(x => `<tr><td style="${cell};color:var(--hint,#8a94a6)">${x.n}</td>${x.r.map(c => `<td style="${cell}" title="${esc(c)}">${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td style="${cell}" colspan="${v.head.length + 1}">${q ? 'Ничего не найдено' : 'Лист пустой'}</td></tr>`}</tbody></table></div>
+    ${rows.length > shown.length ? `<div class="muted" style="margin-top:8px">Показаны первые ${shown.length} из ${rows.length}. Уточните поиск или скачайте лист.</div>` : ''}`;
+  const inp = document.getElementById('xlsQ');
+  inp.oninput = () => { v.q = inp.value; clearTimeout(v.t); v.t = setTimeout(() => { sheetViewDraw(); const n = document.getElementById('xlsQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
 }
 async function sheetDownload(sheet) {
   toast('Готовлю файл…');
