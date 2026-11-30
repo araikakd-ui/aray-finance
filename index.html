@@ -270,7 +270,7 @@ function withOvr(docs, filter) {
 
 function showNoAccess(j) {
   $nav.hidden = true;
-  $app.innerHTML = `<div class="card center"><h1>Нет доступа</h1><p>Передайте этот номер бухгалтеру, вас добавят в список сотрудников.</p><p class="big">${esc(j.telegramId)}</p></div>`;
+  $app.innerHTML = `<div class="card center"><h1>Нет доступа</h1><p>Передайте этот номер финансисту, вас добавят в список сотрудников.</p><p class="big">${esc(j.telegramId)}</p></div>`;
 }
 
 // «Документы / Закупка» одной кнопкой внизу (у кого есть «Аналитика»)
@@ -323,7 +323,7 @@ async function renderReports() {
   });
 }
 function drawRepView() {
-  if (!REP.months.length) { $app.innerHTML = '<div class="card muted">Отчётов пока нет. Их добавляет бухгалтер после обновления модели.</div>'; return; }
+  if (!REP.months.length) { $app.innerHTML = '<div class="card muted">Отчётов пока нет. Их добавляет финансист после обновления модели.</div>'; return; }
   if (!REPVIEW) REPVIEW = ME.user.admin ? 'fin' : 'main';
   if (REPVIEW === 'main') drawMain();
   else if (REPVIEW === 'staff') drawStaff();
@@ -1013,7 +1013,7 @@ function todoHtml(D) {
   const list = (PTODO_ALL ? all : open).slice().sort((a, b) => (b.bank === 'Вопрос') - (a.bank === 'Вопрос') || (dkey(b) < dkey(a) ? -1 : 1));   // вопросы сверху, потом свежие
   const opts = (t, v) => `<option value="">выберите статью</option>` + ['Траты', 'Не траты', 'Пришло'].map(sec => `<optgroup label="${sec}">${PANS.filter(x => x[0] === sec && (t.sum < 0 ? sec !== 'Пришло' : true)).map(x => `<option ${x[2] === v ? 'selected' : ''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('');
   return `<div class="card">
-    <div class="muted" style="margin-bottom:6px">Сверху вопросы бухгалтера: напишите ответ или отправьте голосовое боту в Telegram (можно по-казахски). Ниже крупные платежи от 20 000, которые непонятно куда отнести: выберите статью и нажмите «Сохранить», цифры пересчитаются сразу.</div>
+    <div class="muted" style="margin-bottom:6px">Сверху вопросы финансиста: напишите ответ или отправьте голосовое боту в Telegram (можно по-казахски). Ниже крупные платежи от 20 000, которые непонятно куда отнести: выберите статью и нажмите «Сохранить», цифры пересчитаются сразу.</div>
     <div class="chips"><button class="chip ${PTODO_ALL ? '' : 'on'}" data-tall="0">Не разобрано ${open.length}</button><button class="chip ${PTODO_ALL ? 'on' : ''}" data-tall="1">Все ${all.length}</button></div>
     ${list.length ? list.map(t => isQ(t) ? `<div style="border-top:1px solid var(--line);padding:8px 0" data-tid="${esc(t.id)}">
       <div class="row"><b>❓ ${esc(t.who)}</b>${t.sum ? `<b>${tg0(t.sum)}</b>` : ''}</div>
@@ -1045,7 +1045,7 @@ function bindTodo() {
 function drawPersonal() {
   loadOpen();
   const D = Object.assign({}, PDATA, { rows: personalRows(PDATA) }), ms = [...new Set(D.rows.map(r => r.m))].sort();
-  if (!ms.length) { $app.innerHTML = `<h1>Личное</h1><div class="card muted">Данных пока нет. Их добавляет бухгалтер по выпискам карт.</div>`; return; }
+  if (!ms.length) { $app.innerHTML = `<h1>Личное</h1><div class="card muted">Данных пока нет. Их добавляет финансист по выпискам карт.</div>`; return; }
   if (!PM || (PM !== 'year' && PM !== 'range' && !ms.includes(PM))) PM = ms[ms.length - 1];
   if (PM === 'range') { if (!ms.includes(PR.f)) PR.f = ms[0]; if (!ms.includes(PR.t)) PR.t = ms[ms.length - 1]; if (PR.f > PR.t) PR.t = PR.f; }
   const sel = PM === 'year' ? ms : PM === 'range' ? ms.filter(m => m >= PR.f && m <= PR.t) : [PM];
@@ -1184,7 +1184,7 @@ function drawPersonal() {
     tips.push({ i: '🐷', txt: r >= 0.1 ? `Откладываете <b>${Math.round(r * 100)}%</b> дохода, хорошо.` : `Откладываете ${Math.max(0, Math.round(r * 100))}% дохода. Цель 10%: <b>${tg0(inc * 0.1)}</b> в месяц.` });
   }
   if (mustTot) tips.push({ i: '🛟', txt: `Подушка на 3-6 месяцев: <b>${tg0(mustTot * 3)}</b>-${tg0(mustTot * 6)}.` });
-  if (spentAvg > 0 && undefAvg / spentAvg > 0.05) tips.push({ i: '❓', txt: `<b>${tg0(undefAvg)}</b> в месяц непонятно куда. Ответьте на вопросы бухгалтера.` });
+  if (spentAvg > 0 && undefAvg / spentAvg > 0.05) tips.push({ i: '❓', txt: `<b>${tg0(undefAvg)}</b> в месяц непонятно куда. Ответьте на вопросы финансиста.` });
   // ===== Вкладки «Личного»: Аналитика, Кредиты, Цели, Регулярные, Дети =====
   const R_ = k => (D.ref || []).filter(x => x.kind === k);
   const plain = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -1252,7 +1252,7 @@ function drawPersonal() {
       <div class="muted" style="margin-top:6px">Галочки сохраняются на этом телефоне.</div></div>` : ''}
     ${R_('Риск').length ? `<h2>Риски</h2><div class="card">${R_('Риск').map(x => `<div style="padding:6px 0;border-top:1px solid var(--line)"><b>⚠️ ${esc(x.name)}</b>${x.note ? `<div class="muted">${plain(x.note)}</div>` : ''}</div>`).join('')}</div>` : ''}
     ${R_('Уточнить').length ? `<h2>Нужно уточнить</h2><div class="card">${R_('Уточнить').map(x => `<div class="kv"><span>❔ ${esc(x.name)}</span></div>`).join('')}</div>` : ''}
-    ${!R_('Вывод').length && !plan.length ? '<div class="card muted">Выводы и план появятся после первого разбора бухгалтером.</div>' : ''}`;
+    ${!R_('Вывод').length && !plan.length ? '<div class="card muted">Выводы и план появятся после первого разбора финансистом.</div>' : ''}`;
 
   const credTab = `
     ${main ? `<div class="card"><div class="muted">Калькулятор досрочного погашения: ${esc(main.x.name)}</div>
@@ -1275,7 +1275,7 @@ function drawPersonal() {
       ${cush.note ? `<div class="muted" style="margin-top:4px">${plain(cush.note)}</div>` : ''}` : `<div class="muted">Нужно: 3 месяца обязательных трат, ${tg0(mustTot * 3)}. Отдельный депозит, не карта.</div>`}</div>
     ${R_('Цель').map(x => { const have = x.count || 0, left = Math.max(0, x.left - have), n = x.month ? Math.ceil(left / x.month) : 0;
       return `<div class="card"><div class="row"><b>🎯 ${esc(x.name)}</b><b>${tg0(x.left)}</b></div><div class="bar"><i style="width:${x.left ? Math.min(100, have / x.left * 100) : 0}%"></i></div>
-      <div class="muted">накоплено ${tg0(have)}${x.month ? ` · ${tg0(x.month)} в месяц · ${n} мес.` : ''}${x.from ? ` · срок ${mLabel(x.from)}` : ''}</div>${x.note ? `<div class="muted">${plain(x.note)}</div>` : ''}</div>`; }).join('') || '<div class="card muted">Своих целей пока нет: напишите бухгалтеру, на что копите (квартира, отпуск, учеба детей), и цель появится здесь с суммой в месяц.</div>'}
+      <div class="muted">накоплено ${tg0(have)}${x.month ? ` · ${tg0(x.month)} в месяц · ${n} мес.` : ''}${x.from ? ` · срок ${mLabel(x.from)}` : ''}</div>${x.note ? `<div class="muted">${plain(x.note)}</div>` : ''}</div>`; }).join('') || '<div class="card muted">Своих целей пока нет: напишите финансисту, на что копите (квартира, отпуск, учеба детей), и цель появится здесь с суммой в месяц.</div>'}
     ${R_('Шаг').length ? `<h2>После кредитов</h2><div class="card">${R_('Шаг').map((x, i) => `<div style="padding:5px 0"><b>${i + 1}.</b> ${esc(x.name)}${x.note ? `<div class="muted">${plain(x.note)}</div>` : ''}</div>`).join('')}</div>` : ''}`;
 
   const regTab = `
@@ -1323,7 +1323,7 @@ function drawPersonal() {
     ${PTAB === 'main' && credits.length ? block('pcred', 'Обязательные платежи', tg0(mustTot) + '/мес', credHtml) : ''}
     ${PTAB !== 'main' ? '' : block('pnot', 'Не личные траты', tg0(other), `<div class="card">${Object.entries(nt).filter(([, v]) => Math.abs(v) >= 1).map(([g, v]) => `<div class="kv"><span>${esc(g)}</span><b>${tg0(v)}</b></div>`).join('') || '<div class="muted">Нет</div>'}<div class="muted" style="margin-top:6px">Расходы центра с личной карты, наличные на ЗП, аренду и кредит Медета, долги и обмен (перевела, вернули): в личные траты не входят.</div></div>`)}
     `}
-    <div class="muted" style="padding:0 6px">По выпискам карт; обновляет бухгалтер.</div>`;
+    <div class="muted" style="padding:0 6px">По выпискам карт; обновляет финансист.</div>`;
   bindToggles(drawPersonal);
   $app.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { PTAB = b.dataset.ptab; drawPersonal(); window.scrollTo(0, 0); });
   if (PSCROLL) { const ps = PSCROLL; PSCROLL = ''; setTimeout(() => { const el = ps !== 'top' && $app.querySelector(`[data-blk="${ps}"]`); el ? el.scrollIntoView({ block: 'start' }) : window.scrollTo(0, 0); }, 120); }
