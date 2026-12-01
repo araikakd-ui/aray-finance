@@ -1798,6 +1798,17 @@ const WDS_FULL = ['воскресенье', 'понедельник', 'втор�
 let QOPEN = false, QEDIT = null;
 const QSEL = {}, QPHOTO = {}, QCOM = {};
 function qAnswered(q) { return !!(q.answer || q.comment); }
+// v40: строка мотивации у вопросов собственника (своя на каждый день); свои фразы клиента: настройка «Фразы для собственника»
+const MOTTO = ['Деньги любят счёт 💰', 'Сал қалды, шыда! Пара минут, и всё разнесено 💪', 'Не знаешь, куда ушли деньги, значит, они ушли не туда',
+  '1% лучше каждый день: сегодня один ответ, завтра порядок в деньгах', 'Маленькие привычки дают большие результаты. Ответ на вопрос тоже привычка 😉',
+  'Бизнес растёт там, где считают', 'Чек без ответа как носок без пары 🧦', 'Порядок в цифрах, спокойствие в голове', 'Тиын тиынға жиналады: копейка к копейке',
+  'Ещё чуть-чуть, и отчёт будет готов 🚀'];
+const MOTTO_DONE = ['Красава! Все вопросы закрыты 🔥', 'Вот это скорость! Финансист доволен 😄', 'Бәрі дайын! Деньги под контролем ✅'];
+function mottoOf(list) { const d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return list[n % list.length]; }
+// v40: похвала сотруднику за «Сделано» (свои фразы клиента: настройка «Фразы для сотрудников»)
+const PRAISE = ['Рахмет! Задача закрыта 🙌', 'Отлично, минус одна задача ✅', 'Вот это скорость! 🔥', 'Молодец! Финансист увидел ✨', 'Жарайсың! 💪', 'Порядок любит тех, кто его наводит 😉'];
+const PRAISE_DONE = ['Все задачи сделаны, можно выдохнуть ☕', 'Бәрі дайын! Сегодня ты супер 🌟', 'Чисто! Ни одной задачи 👏'];
+const BOT_TIP = '💡 Платите переводом? Сразу напишите боту одной строкой: «9 000 личное, кроссовки сыну» или «15 000 Kaspi, аренда за декабрь». Тогда вопросов по выписке будет меньше.';
 function qHtml(t) {
   const L = (t && t.questions) || [];
   if (!L.length) return '';
@@ -1812,14 +1823,15 @@ function qHtml(t) {
       <input data-qcom placeholder="${q.opts.length ? 'комментарий, если нужно' : 'ваш ответ'}" value="${esc(QCOM[q.id] !== undefined ? QCOM[q.id] : q.comment)}" style="margin-top:8px">
       <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
         <label class="chip" style="cursor:pointer">📎 ${QPHOTO[q.id] ? 'фото выбрано' : q.photo ? 'фото есть, заменить' : 'фото или скрин'}<input type="file" accept="image/*" data-qph style="display:none"></label>
-        <span style="flex:1"></span><button class="btn" data-qsend style="width:auto;padding:8px 16px">Ответить</button></div></div>`;
+        ${ME.user.admin ? '' : '<button class="chip" data-qchat>💬 Написать финансисту</button>'}<span style="flex:1"></span><button class="btn" data-qsend style="width:auto;padding:8px 16px">Ответить</button></div></div>`;
   };
   const row = q => `<div style="border-top:1px solid var(--line);padding:8px 0" data-q="${esc(q.id)}">
-    <div class="row"><span>${esc([q.date, q.who].filter(Boolean).join(', ') || q.text.slice(0, 60))}${q.sum ? ' · ' + tg0(q.sum) : ''}</span><button class="chip" data-qedit>изменить</button></div>
+    <div class="row"><span>${esc([q.date, q.who].filter(Boolean).join(', ') || q.text.slice(0, 60))}${q.sum ? ' · ' + tg0(q.sum) : ''}</span><span style="display:flex;gap:6px">${ME.user.admin ? '' : '<button class="chip" data-qchat>💬 Финансисту</button>'}<button class="chip" data-qedit>изменить</button></span></div>
     <div class="muted">✓ ${esc([q.answer, q.comment].filter(Boolean).join(': '))}${q.photo ? ' · 📎' : ''}${q.by ? ' · ' + esc(q.by) + ' ' + esc(q.at) : ''}</div></div>`;
   const doneBlock = done.length ? `<div style="border-top:1px solid var(--line);padding:8px 0;cursor:pointer" data-qopen class="row"><span class="muted">${QOPEN ? '▾' : '▸'} Отвечено (${done.length})</span><span class="muted" style="font-size:12px">${QOPEN ? 'свернуть' : 'показать'}</span></div>${QOPEN ? done.map(row).join('') : ''}` : '';
-  return `<h2>❓ Вопросы от ${esc(window.FIN_FROM || 'Арайлым')}${open.length ? ` <span class="muted" style="font-weight:400">${open.length}</span>` : ''}</h2><div class="card">
-    ${open.length ? `<div class="muted" style="margin-bottom:2px">Что это за операции? Нажмите подходящий ответ, комментарий и фото по желанию.</div>${open.map(card).join('')}` : '<div class="under">На все вопросы ответили ✓</div>'}${doneBlock}</div>`;
+  const own = ME.user.approver && !ME.user.admin, my = t && t.motto && t.motto.length ? t.motto : MOTTO;
+  return `<h2>❓ Вопросы от ${esc(window.FIN_FROM || 'Арайлым')}${open.length ? ` <span class="muted" style="font-weight:400">${open.length}</span>` : ''}</h2>${own && open.length ? `<div style="margin:-4px 4px 8px;font-size:14px;color:var(--gold)">${esc(mottoOf(my))}</div>` : ''}<div class="card">
+    ${open.length ? `<div class="muted" style="margin-bottom:2px">Что это за операции? Нажмите подходящий ответ, комментарий и фото по желанию.</div>${open.map(card).join('')}` : `<div class="under">${own ? esc(mottoOf(MOTTO_DONE)) : 'На все вопросы ответили ✓'}</div>`}${doneBlock}${own ? `<div class="muted" style="font-size:13px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px">${esc(BOT_TIP)}</div>` : ''}</div>`;
 }
 function bindQ() {
   const box = document.getElementById('tdQ');
@@ -1830,6 +1842,8 @@ function bindQ() {
   };
   box.querySelectorAll('[data-qopen]').forEach(b => b.onclick = () => { QOPEN = !QOPEN; rd(); });
   box.querySelectorAll('[data-qedit]').forEach(b => b.onclick = () => { QEDIT = b.closest('[data-q]').dataset.q; rd(); });
+  box.querySelectorAll('[data-qchat]').forEach(b => b.onclick = () => { const q = TODAY.questions.find(x => x.id === b.closest('[data-q]').dataset.q); if (!q) return;
+    chatAbout('Вопрос: ' + [q.date, q.who, q.sum ? tg0(q.sum) : ''].filter(Boolean).join(', ') + (q.date || q.who ? '' : q.text.slice(0, 80)), q.id); });
   box.querySelectorAll('[data-qopt]').forEach(b => b.onclick = () => {
     const id = b.closest('[data-q]').dataset.q, com = b.closest('[data-q]').querySelector('[data-qcom]');
     if (com) QCOM[id] = com.value;
@@ -1896,10 +1910,10 @@ function tasksHtml(t, A) {
   const act = all.filter(x => !x.done), dn = all.filter(x => x.done);
   const row = x => `<div style="border-top:1px solid var(--line);padding:8px 0" data-task="${esc(x.id)}">
     <div class="row"><span ${x.done ? 'class="muted" style="text-decoration:line-through"' : ''}>${esc(x.text)}</span>
-      ${x.done ? (A ? `<button class="chip" data-tundo>вернуть</button>` : '') : `<button class="chip on" data-tdone>Сделано</button>`}</div>
+      <span style="display:flex;gap:6px;flex:none">${ME.user.admin ? '' : '<button class="chip" data-tchat>💬 Финансисту</button>'}${x.done ? (A ? `<button class="chip" data-tundo>вернуть</button>` : '') : `<button class="chip on" data-tdone>Сделано</button>`}</span></div>
     <div class="muted">${A ? esc(x.to) + ' · ' : ''}${x.due ? 'срок ' + esc(x.due) + ' · ' : ''}от ${esc(x.by)} ${esc(x.at)}${x.done ? ' · ✓ ' + esc(x.done) + (x.doneBy ? ' (' + esc(x.doneBy) + ')' : '') : ''}</div></div>`;
   const doneBlock = dn.length ? `<div style="border-top:1px solid var(--line);padding:8px 0;cursor:pointer" data-tdopen class="row"><span class="muted">${TDOPEN ? '▾' : '▸'} Выполнено (${dn.length})</span><span class="muted" style="font-size:12px">${TDOPEN ? 'свернуть' : 'показать'}</span></div>${TDOPEN ? dn.map(row).join('') : ''}` : '';
-  if (!A) return all.length ? `<h2>Задачи и замечания</h2><div class="card">${act.map(row).join('') || '<div class="muted">Активных задач нет 👍</div>'}${doneBlock}</div>` : '';
+  if (!A) return all.length ? `<h2>Задачи и замечания</h2><div class="card">${act.map(row).join('') || `<div class="under">${esc(mottoOf(PRAISE_DONE))}</div>`}${doneBlock}</div>` : '';
   const ppl = t.people || [];
   return `<h2>Задачи</h2><div class="card">
     <div class="muted" style="margin-bottom:6px">Задачи ставят проверяющие: сотрудникам, друг другу или себе. Получатель видит задачу в «Сводке», бот присылает сообщение. Когда отметят «Сделано», вам придёт уведомление.</div>
@@ -1914,12 +1928,14 @@ function bindTasks() {
     const at = document.getElementById('tdAttn'); if (at && LASTSUM) { at.innerHTML = attnHtml(LASTSUM, TODAY); bindAttn(); }
   };
   $app.querySelectorAll('[data-tdopen]').forEach(b => b.onclick = () => { TDOPEN = !TDOPEN; rd(); });
+  $app.querySelectorAll('[data-tchat]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = TODAY.tasks.find(q => q.id === b.closest('[data-task]').dataset.task); if (x) chatAbout('Задача: ' + x.text.slice(0, 120), x.id); });
   $app.querySelectorAll('[data-tdone],[data-tundo]').forEach(b => b.onclick = async e => {
     e.stopPropagation();
     const id = b.closest('[data-task]').dataset.task, x = TODAY.tasks.find(q => q.id === id), undo = b.hasAttribute('data-tundo'), old = x.done;
     x.done = undo ? '' : new Date().toLocaleDateString('ru-RU'); x.doneBy = ME.user.name;
     if (!undo && !ME.user.approver) TODAY.tasks = TODAY.tasks.filter(q => q.id !== id);
     haptic('success'); rd(); cput(ckey('today', {}), TODAY);
+    if (!undo && !ME.user.admin) { const L = TODAY.mottoStaff && TODAY.mottoStaff.length ? TODAY.mottoStaff : PRAISE; toast(L[Math.floor(Math.random() * L.length)]); }
     try { await api('taskDone', { id, undo }); } catch (err) { x.done = old; toast('Не сохранилось: ' + err.message); }
   });
   const add = document.getElementById('tkAdd');
@@ -2268,6 +2284,7 @@ function renderDoc(d) {
     <div class="card">
       <div class="photos">${photosHtml(d.photos)}</div>
       <div class="muted" style="margin-top:6px">Загрузил(а) ${esc(d.uploader)}, ${esc(d.uploaded)}${d.reviewer ? ' · проверил(а) ' + esc(d.reviewer) : ''}</div>
+      ${ME.user.admin || (ME.client && ME.client.mode === 'invoices') ? '' : `<button class="chip" style="margin-top:8px" onclick="chatAbout('Документ ${esc(d.id)}${d.counterparty ? ', ' + esc(String(d.counterparty).replace(/['\\]/g, '')) : ''}${d.total ? ', ' + money(d.total) : ''}', '${esc(d.id)}')">💬 Написать финансисту про этот документ</button>`}
     </div>
     <div class="card">
       <div class="${checkClass(d.check)}" style="font-weight:600">${esc(d.check || '')}</div>
@@ -2878,7 +2895,8 @@ function finOpsHtml(d) {
   const rows = x.ops.map(op => `<div class="fin-op"><div class="muted">${esc(op.date)}</div>
     <div><b>${esc(op.who || op.text.slice(0, 60))}</b><div class="muted">${esc([op.who ? op.text : '', op.acc].filter(Boolean).join(' · '))}</div></div>
     <div class="fin-op-s" style="color:${op.sum < 0 ? 'var(--bad)' : 'var(--ok)'}">${op.sum > 0 ? '+' : ''}${money(op.sum)}</div>
-    <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat, `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
+    <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat || (op.bot && op.bot.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? op.bot.cat : ''), `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
+    ${op.bot ? `<div class="fin-op-h" style="color:var(--gold)">🤖 В боте ${esc(op.bot.date.slice(0, 5))} ${esc(op.bot.by)} написал(а): «${esc(op.bot.text)}»${op.bot.personal ? '. Это личный расход: выберите статью «Личное…».' : op.bot.cat && !op.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? '. Статья из бота подставлена, проверьте и нажмите ✓.' : ''}</div>` : ''}
     ${op.st === 'Предложена' ? '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>' : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
   const keys = x.ops.length ? `<div class="muted fin-keys">С клавиатуры: выберите статью (можно начать печатать её название), <kbd>Enter</kbd> сохранить и перейти к следующей, <kbd>Ctrl</kbd>+<kbd>↓</kbd> пропустить, <kbd>Ctrl</kbd>+<kbd>↑</kbd> назад.</div>` : '';
@@ -3061,10 +3079,11 @@ function finPairSave(i) {
 }
 // ====== Переписка собственника и финансиста (v39) ======
 // Одна лента на клиента. Финансист видит её во вкладке «Переписка» рабочего места, собственник по карточке на главной.
-const CHAT = { code: '', data: null, draft: null, busy: false, mode: '' };
+const CHAT = { code: '', data: null, draft: null, busy: false, mode: '', thread: '' };
 function chatLoad(code, redraw) {
-  CHAT.code = code;
-  apiFor(code, 'chatList').then(r => { if (CHAT.code !== code) return; CHAT.data = r; redraw(); setTimeout(() => { const b = document.getElementById('chatBox'); if (b) b.scrollTop = b.scrollHeight; }, 30); })
+  if (CHAT.code !== code) CHAT.thread = '';
+  CHAT.code = code; const th = CHAT.thread;
+  apiFor(code, 'chatList', { thread: th }).then(r => { if (CHAT.code !== code || CHAT.thread !== th) return; CHAT.data = r; redraw(); setTimeout(() => { const b = document.getElementById('chatBox'); if (b) b.scrollTop = b.scrollHeight; }, 30); })
     .catch(e => { CHAT.data = { error: e.message }; redraw(); });
 }
 function chatHtml(code) {
@@ -3072,18 +3091,30 @@ function chatHtml(code) {
   if (!x) return `<div class="muted">Загружаю переписку…</div>`;
   if (x.error) return `<div class="muted">${esc(x.error)}</div>`;
   const mine = m => m.side === x.me;
+  // v40: ветки переписки (собственник и каждый сотрудник отдельно): видят финансист и собственник
+  const ths = x.threads && x.threads.length > 1 ? x.threads.filter(t => !t.t || t.n || x.me === 'fin' || t.t === x.thread) : [];
+  const tabs = ths.length > 1 ? `<div class="chips" style="margin-bottom:6px">${ths.map(t => `<button class="chip ${t.t === x.thread ? 'on' : ''}" onclick="chatThread('${esc(t.t)}')">${esc(t.t ? t.name : (x.me === 'fin' ? 'Собственник' : 'Мои сообщения'))}${t.unread ? ` <b style="color:var(--bad)">${t.unread}</b>` : ''}</button>`).join('')}</div>` : '';
+  const whoTo = x.me === 'fin' ? (x.thread ? 'сотруднику' : 'собственнику') : 'финансисту';
   const list = x.messages.length ? x.messages.map(m => `<div style="display:flex;justify-content:${mine(m) ? 'flex-end' : 'flex-start'};margin:6px 0">
       <div style="max-width:78%;padding:8px 12px;border-radius:14px;background:${mine(m) ? 'var(--accent, #2a9d8f)' : 'var(--field)'};color:${mine(m) ? '#fff' : 'inherit'}">
         ${m.about ? `<div style="font-size:12px;opacity:.8;margin-bottom:3px">📎 ${esc(m.about)}</div>` : ''}
         <div style="white-space:pre-wrap">${esc(m.text)}</div>
         <div style="font-size:11px;opacity:.7;margin-top:3px;text-align:right">${esc(m.who)} · ${esc(m.at)}${mine(m) ? (m.read ? ' · прочитано' : '') : ''}</div></div></div>`).join('')
-    : `<div class="muted" style="padding:10px 0">Сообщений пока нет. ${x.me === 'fin' ? 'Напишите собственнику: вопрос, вывод по отчёту, напоминание.' : 'Напишите финансисту: вопрос по деньгам, отчёту или операции.'}</div>`;
+    : `<div class="muted" style="padding:10px 0">Сообщений пока нет. ${x.me === 'fin' ? (x.thread ? 'Напишите сотруднику: вопрос по чеку, операции или журналу.' : 'Напишите собственнику: вопрос, вывод по отчёту, напоминание.') : x.me === 'emp' ? 'Напишите финансисту: вопрос по чеку, операции или журналу.' : x.canWrite ? 'Напишите финансисту: вопрос по деньгам, отчёту или операции.' : 'Здесь переписка сотрудника с финансистом.'}</div>`;
   const d = CHAT.draft;
-  return `<div id="chatBox" style="max-height:52vh;overflow-y:auto;padding:4px 2px">${list}</div>
+  if (!x.canWrite) return tabs + `<div id="chatBox" style="max-height:52vh;overflow-y:auto;padding:4px 2px">${list}</div><div class="muted" style="font-size:12px;margin-top:6px">Это переписка сотрудника с финансистом: вы её видите, писать в неё могут сотрудник и финансист.</div>`;
+  return tabs + `<div id="chatBox" style="max-height:52vh;overflow-y:auto;padding:4px 2px">${list}</div>
     ${d ? `<div class="muted" style="margin-top:8px">📎 ${esc(d.about)} <a href="#" onclick="CHAT.draft=null;chatRedraw();return false">убрать</a></div>` : ''}
     <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end"><textarea id="chatT" rows="2" style="flex:1;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit" placeholder="Сообщение" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))chatSend('${esc(code)}')"></textarea>
     <button class="btn" style="width:auto" ${CHAT.busy ? 'disabled' : ''} onclick="chatSend('${esc(code)}')">Отправить</button></div>
-    <div class="muted" style="font-size:12px;margin-top:4px">${x.me === 'fin' ? 'Собственнику придёт уведомление в Telegram.' : 'Финансисту придёт уведомление.'} Ctrl+Enter тоже отправляет.</div>`;
+    <div class="muted" style="font-size:12px;margin-top:4px">${whoTo[0].toUpperCase() + whoTo.slice(1)} придёт уведомление${x.me === 'fin' ? ' в Telegram' : ''}.${x.me === 'own' && ths.length > 1 ? ' Сотрудники пишут финансисту в свои переписки, вы их видите.' : ''} Ctrl+Enter тоже отправляет.</div>`;
+}
+function chatThread(t) { CHAT.thread = t; CHAT.data = null; chatRedraw(); chatLoad(CHAT.code, chatRedraw); }
+// сотрудник или собственник: написать финансисту про вопрос или документ (сообщение привязано к нему)
+function chatAbout(about, link) {
+  CHAT.draft = { about: String(about).slice(0, 190), link: link || '' };
+  if (FIN.on) { CHAT.thread = ''; FIN.tab = 'chat'; CHAT.mode = 'fin'; CHAT.data = null; finDraw(); chatLoad(FIN.cur, finDraw); return; }
+  openChatOwner();
 }
 function chatRedraw() { if (CHAT.mode === 'fin') finDraw(); else drawChatOwner(); }
 function chatSend(code) {
@@ -3091,18 +3122,19 @@ function chatSend(code) {
   if (!text) { toast('Напишите сообщение'); return; }
   CHAT.busy = true;
   const d = CHAT.draft || {};
-  apiFor(code, 'chatSend', { text, about: d.about || '', link: d.link || '' }).then(() => { CHAT.busy = false; CHAT.draft = null; chatLoad(code, chatRedraw); })
+  apiFor(code, 'chatSend', { text, about: d.about || '', link: d.link || '', thread: CHAT.thread || '' }).then(() => { CHAT.busy = false; CHAT.draft = null; chatLoad(code, chatRedraw); })
     .catch(e => { CHAT.busy = false; toast('Не отправилось: ' + e.message); chatRedraw(); });
 }
 // собственник: карточка на главной и отдельный экран
 function chatEntry() {
-  const old = document.getElementById('chatEntry'); if (old) old.remove();
-  if (!ME || !ME.user || !ME.user.approver || ME.user.admin || TAB !== 'home' || CUR) return;
+  const old = document.getElementById('chatEntry'); if (old) old.remove(); const ot = document.getElementById('botTip'); if (ot) ot.remove();
+  if (!ME || !ME.user || ME.user.admin || TAB !== 'home' || CUR) return;   // v40: и сотрудникам (своя переписка с финансистом)
   if (ME.client && ME.client.mode === 'invoices') return;
-  $app.insertAdjacentHTML('afterbegin', `<div class="card" id="chatEntry" onclick="openChatOwner()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">💬</span><div style="flex:1"><b>Переписка с финансистом</b><div class="muted" style="font-size:13px" id="chatEntryN">Вопросы, ответы, выводы по отчётам</div></div><span class="muted">›</span></div>`);
+  $app.insertAdjacentHTML('afterbegin', `<div class="card" id="chatEntry" onclick="openChatOwner()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">💬</span><div style="flex:1"><b>Переписка с финансистом</b><div class="muted" style="font-size:13px" id="chatEntryN">${ME.user.approver ? 'Вопросы, ответы, выводы по отчётам' : 'Вопросы по чекам, операциям и журналу'}</div></div><span class="muted">›</span></div>`);
+  if (ME.user.approver && !localStorage.getItem('esepdosBotTip')) { const c = document.getElementById('chatEntry'); if (c) c.insertAdjacentHTML('afterend', `<div class="card" id="botTip" style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><span style="flex:1">${esc(BOT_TIP)}</span><button class="chip" onclick="event.stopPropagation();localStorage.setItem('esepdosBotTip','1');document.getElementById('botTip').remove()">Понятно</button></div>`); }
   apiFor(CLIENT, 'chatList', { peek: true }).then(r => { const n = r.messages.filter(m => m.side !== r.me && !m.read).length; const el = document.getElementById('chatEntryN'); if (el && n) el.innerHTML = `<b style="color:var(--bad)">Новых: ${n}</b>`; }).catch(() => {});
 }
-function openChatOwner() { TAB = 'chat'; CHAT.mode = 'own'; CHAT.data = null; drawChatOwner(); chatLoad(CLIENT, drawChatOwner); window.scrollTo(0, 0); }
+function openChatOwner() { TAB = 'chat'; CHAT.mode = 'own'; CHAT.data = null; CHAT.thread = ''; drawChatOwner(); chatLoad(CLIENT, drawChatOwner); window.scrollTo(0, 0); }
 function drawChatOwner() {
   if (TAB !== 'chat') return;
   $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><div class="card"><h2 style="margin-top:0">Переписка с финансистом</h2>${chatHtml(CLIENT)}</div>`;
@@ -3111,7 +3143,7 @@ function drawChatOwner() {
 function finChatAbout(id) {
   const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (!op) return;
   CHAT.draft = { about: `Операция ${op.date}, ${op.sum > 0 ? '+' : ''}${money(op.sum)}${op.who ? ', ' + op.who : ''}`, link: op.id };
-  FIN.tab = 'chat'; CHAT.mode = 'fin'; CHAT.data = null; finDraw(); chatLoad(FIN.cur, finDraw);
+  CHAT.thread = ''; FIN.tab = 'chat'; CHAT.mode = 'fin'; CHAT.data = null; finDraw(); chatLoad(FIN.cur, finDraw);
 }
 // ----- Панель «всё сразу» (v39, макет 1): стартовый экран финансиста по всем клиентам -----
 function finPanelHtml() {
