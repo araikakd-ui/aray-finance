@@ -175,7 +175,13 @@
   .fin-panel > div { min-width: 0; }
   body.fin main { max-width: 1400px; }
   @media (max-width: 1100px) { .fin-panel { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 820px) { .fin-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 820px) { .fin-grid { grid-template-columns: minmax(0, 1fr); } .fin-wbtn, .fin-keys { display: none; } }
+  .fin-grid.wide { grid-template-columns: minmax(0, 1fr); }
+  .fin-grid.wide > div:first-child { display: none; }
+  @media (min-width: 821px) { .fin-grid.wide .fin-op { grid-template-columns: 82px minmax(0, 1fr) 130px 480px; } }
+  .fin-op:focus-within { background: var(--field); border-radius: 10px; }
+  .fin-keys { font-size: 12px; margin: 2px 0 6px; }
+  .fin-keys kbd { font: inherit; font-size: 11px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--hint); }
   .fin-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 9px 8px; border-radius: 10px; cursor: pointer; }
   .fin-row.on { background: var(--field); }
   .fb { font-size: 12px; padding: 2px 9px; border-radius: 10px; white-space: nowrap; }
@@ -191,7 +197,7 @@
   .fin-box { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--hint); flex: none; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
   .fin-box.on { background: var(--ok); border-color: var(--ok); color: #08201b; }
   .fin-item { padding: 10px 0; border-top: 1px solid var(--field); }
-  .fin-op { display: grid; grid-template-columns: 82px minmax(0, 1fr) 130px 340px; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--field); }
+  .fin-op { display: grid; grid-template-columns: 82px minmax(0, 1fr) 130px 340px; gap: 10px; align-items: center; padding: 10px 6px; border-top: 1px solid var(--field); }
   .fin-op-s { text-align: right; font-weight: 600; white-space: nowrap; }
   .fin-op-c { display: flex; gap: 6px; align-items: center; }
   .fin-op-h { grid-column: 1 / -1; margin-top: -6px; }
@@ -2791,15 +2797,42 @@ function finDraw() {
         <datalist id="ftPeople">${(ROLE_PEOPLE || []).filter(p => p.client === FIN.cur).map(p => `<option value="${esc(p.name.split(/\s+/)[0])}">`).join('')}<option value="все"></datalist>
         <textarea id="ftText" rows="2" placeholder="что сделать" style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"></textarea>
         <div class="chips" style="margin-top:6px"><button class="chip on" onclick="finTaskAdd()">Поставить</button></div><div class="muted">Сотруднику придёт сообщение в Telegram (если клиент не на паузе).</div></div>`;
-    right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">${esc(d.name)}</b><span class="fb ${st[1]}">${esc(st[0])}</span></div>
+    right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">${esc(d.name)}</b><span style="display:flex;gap:8px;align-items:center"><button class="chip fin-wbtn" onclick="finWide()">${FIN.wide ? 'Показать список клиентов' : 'Во всю ширину'}</button><span class="fb ${st[1]}">${esc(st[0])}</span></span></div>
       ${d.paused ? '<div class="muted" style="margin-bottom:8px">Клиент на паузе: сотрудники сейчас не присылают документы.</div>' : ''}
       <div class="chips" style="margin-bottom:12px">${tabs.map(([k, t]) => `<button class="chip ${k === FIN.tab ? 'on' : ''}" onclick="FIN.tab='${k}';finDraw();if(FIN.tab==='ops')finOpsLoad();if(FIN.tab==='piv')finPivLoad();if(FIN.tab==='rec')finRecLoad();if(FIN.tab==='chat'){CHAT.mode='fin';CHAT.data=null;chatLoad(FIN.cur,finDraw)}">${t}</button>`).join('')}</div>${body}</div>`;
   }
   $app.innerHTML = finHead + `
-    <div class="fin-grid"><div>${left}</div><div>${right}</div></div>`;
+    <div class="fin-grid${FIN.wide ? ' wide' : ''}"><div>${left}</div><div>${right}</div></div>`;
 }
 // ----- Операции из выписок: загрузить выписку, разнести по статьям -----
-FIN.ops = { code: '', status: 'open', month: '', data: null, busy: '', ask: '', rules: false };
+FIN.ops = { code: '', status: 'open', month: '', data: null, busy: '', ask: '', rules: false, focus: '' };
+// Вид для компьютера: таблица во всю ширину (без списка клиентов), выбор запоминается на этом устройстве
+FIN.wide = (() => { try { return localStorage.getItem('esepdosFinWide') === '1'; } catch (e) { return false; } })();
+function finWide() { FIN.wide = !FIN.wide; try { localStorage.setItem('esepdosFinWide', FIN.wide ? '1' : ''); } catch (e) {} finDraw(); }
+// Разнесение с клавиатуры: Enter сохранить и к следующей, Ctrl+стрелки пропустить или назад
+function finOpsKey(e, id) {
+  const sels = [...$app.querySelectorAll('.fin-op select[data-op]')], i = sels.findIndex(s => s.dataset.op === id);
+  const go = j => { const s = sels[j]; if (s) { s.focus(); s.closest('.fin-op').scrollIntoView({ block: 'nearest' }); } };
+  if (e.key === 'Enter' && !e.altKey && !e.shiftKey) {
+    e.preventDefault();
+    if (!sels[i] || !sels[i].value || sels[i].value === '__new') { toast('Выберите статью'); return; }
+    FIN.ops.focus = sels[i + 1] ? sels[i + 1].dataset.op : '';
+    go(i + 1); finOpsSave(id); return;
+  }
+  if (e.ctrlKey && e.key === 'ArrowDown') { e.preventDefault(); go(i + 1); }
+  if (e.ctrlKey && e.key === 'ArrowUp') { e.preventDefault(); go(i - 1); }
+}
+// после перерисовки вернуть выбранные, но ещё не сохранённые статьи и курсор
+function finOpsRestore(keep) {
+  $app.querySelectorAll('.fin-op select[data-op]').forEach(s => { const v = keep[s.dataset.op]; if (!v) return;
+    if (![...s.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v; s.insertBefore(o, s.lastElementChild); }
+    s.value = v; });
+  if (window.innerWidth <= 820) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && !(a.matches && a.matches('.fin-op select'))) return;
+  const f = (FIN.ops.focus && $app.querySelector(`.fin-op select[data-op="${CSS.escape(FIN.ops.focus)}"]`)) || $app.querySelector('.fin-op select[data-op]');
+  if (f) f.focus({ preventScroll: !FIN.ops.focus });
+}
 function finOpsLoad(keep) {
   const o = FIN.ops, code = FIN.cur;
   if (!keep || o.code !== code) o.data = null;
@@ -2808,7 +2841,7 @@ function finOpsLoad(keep) {
   apiFor(code, 'opsList', { status: o.status, month: o.month }).then(r => {
     if (FIN.cur !== code) return;
     o.data = r; if (FIN.data[code] && !FIN.data[code].error) FIN.data[code].opsNew = r.counts.open;
-    if (FIN.on && FIN.tab === 'ops') { finDraw(); const i = $app.querySelector('.fin-op input'); if (i && window.innerWidth > 820) i.focus(); }
+    if (FIN.on && FIN.tab === 'ops') { const keep = {}; $app.querySelectorAll('.fin-op select[data-op]').forEach(s => { if (s.value && s.value !== '__new' && s.value !== s.dataset.cat) keep[s.dataset.op] = s.value; }); finDraw(); finOpsRestore(keep); }
   }).catch(e => { o.data = { error: e.message }; if (FIN.on) finDraw(); });
 }
 function finOpsHtml(d) {
@@ -2835,10 +2868,11 @@ function finOpsHtml(d) {
   const rows = x.ops.map(op => `<div class="fin-op"><div class="muted">${esc(op.date)}</div>
     <div><b>${esc(op.who || op.text.slice(0, 60))}</b><div class="muted">${esc([op.who ? op.text : '', op.acc].filter(Boolean).join(' · '))}</div></div>
     <div class="fin-op-s" style="color:${op.sum < 0 ? 'var(--bad)' : 'var(--ok)'}">${op.sum > 0 ? '+' : ''}${money(op.sum)}</div>
-    <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat, `data-op="${esc(op.id)}"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
+    <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat, `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
     ${op.st === 'Предложена' ? '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>' : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
-  return up + flt + mon + sumLine + dl('finCatsIn', x.catsIn || x.cats) + dl('finCatsOut', x.catsOut || x.cats) + (rows || `<div class="muted" style="padding:10px 0">Здесь пусто.</div>`) +
+  const keys = x.ops.length ? `<div class="muted fin-keys">С клавиатуры: выберите статью (можно начать печатать её название), <kbd>Enter</kbd> сохранить и перейти к следующей, <kbd>Ctrl</kbd>+<kbd>↓</kbd> пропустить, <kbd>Ctrl</kbd>+<kbd>↑</kbd> назад.</div>` : '';
+  return up + flt + mon + sumLine + keys + dl('finCatsIn', x.catsIn || x.cats) + dl('finCatsOut', x.catsOut || x.cats) + (rows || `<div class="muted" style="padding:10px 0">Здесь пусто.</div>`) +
     (x.total > x.shown ? `<div class="muted" style="margin-top:8px">Показаны первые ${x.shown} из ${x.total}.</div>` : '') +
     `<div class="muted" style="margin-top:10px">Выберите статью из списка (в конце списка «+ своя статья…») и нажмите ✓. Пояснение вроде «на др Нурдоса» пишите кнопкой ✎ (комментарий), не в статью. Приложение запомнит контрагента и в следующий раз подставит статью само. Непонятную операцию можно спросить у клиента кнопкой «?». ИИ здесь не используется.</div>`;
 }
