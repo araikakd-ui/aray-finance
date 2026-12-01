@@ -1010,7 +1010,7 @@ function drawYears() {
       ${rows}
       <tr class="g"><td>${MSHORT[filled[0]]}-${MSHORT[filled[filled.length - 1]]}</td>${years.map(y => `<td class="n">${fmt(ytd(y))}</td>`).join('')}<td class="n ${kt < 0 ? 'over' : 'under'}">${kt === null ? '' : (kt > 0 ? '+' : '') + kt + '%'}</td></tr>
     </tbody></table></div>
-    <div class="muted" style="padding:0 6px">По записям Altegio (услуги и товары). Altegio ведётся с марта 2024 г. Итог сравнивает одинаковые месяцы.</div>`;
+    <div class="muted" style="padding:0 6px">По записям Altegio (услуги и товары). Итог сравнивает одинаковые месяцы.</div>`;
   bindViews();
   $app.querySelectorAll('[data-yk]').forEach(x => x.onclick = () => { YKIND = x.dataset.yk; drawYears(); });
 }
