@@ -2656,12 +2656,14 @@ async function openSheets(book) {
 function sheetsDraw() {
   const d = XLS;
   $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><h1>Таблицы (Excel)</h1>
-    <div class="muted" style="margin-bottom:10px">Посмотреть лист можно прямо здесь: «Открыть». Чтобы поменять: «Скачать», поправить в Excel и «Загрузить» этот же файл. Перед записью покажу, что изменится. Удобнее с компьютера: app.esepdos.kz</div>
+    <div class="muted" style="margin-bottom:10px">Посмотреть лист можно прямо здесь: «Открыть». Чтобы поменять без скачивания: «📗 Открыть в Excel» (откроется в облаке), поправить, закрыть вкладку и «Вернуть в приложение». Или по-старому: «Скачать», поправить, «Загрузить». Перед записью покажу, что изменится. Удобнее с компьютера: app.esepdos.kz</div>
     <div class="card"><label class="muted">Таблица</label><select onchange="openSheets(this.value)">${d.books.map(b => `<option value="${esc(b.code)}"${b.code === d.book ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
       <button class="btn sec" style="margin-top:10px" onclick="sheetDownload('')">Скачать все листы одним файлом</button></div>` +
     d.sheets.map((s, i) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;cursor:pointer" onclick="sheetOpen(${i})"><b>${esc(s.name)}</b><span class="muted">${s.rows} строк ›</span></div>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="padding:9px" onclick="sheetOpen(${i})">Открыть</button><button class="btn sec" style="padding:9px" onclick="sheetDownload(XLS.sheets[${i}].name)">Скачать</button>
       ${s.readonly ? '' : `<button class="btn sec" style="padding:9px" onclick="sheetPick(${i})">Загрузить</button>`}</div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sec" style="padding:9px" onclick="sheetCloud(${i})">📗 Открыть в Excel</button>${XLS_CLOUD[XLS.book + '|' + s.name] && !XLS_CLOUD[XLS.book + '|' + s.name].readonly ? `<button class="btn" style="padding:9px" onclick="sheetCloudBack(${i})">↩ Вернуть в приложение</button>` : ''}</div>
+      ${XLS_CLOUD[XLS.book + '|' + s.name] ? `<div class="muted" style="font-size:13px;margin-top:6px">Открыт в Excel: ${esc(XLS_CLOUD[XLS.book + '|' + s.name].name)}.${XLS_CLOUD[XLS.book + '|' + s.name].readonly ? ' Только посмотреть: правки в приложение не вернутся.' : ' Закончили править: закройте вкладку с Excel (он сохранит сам) и нажмите «Вернуть в приложение».'}</div>` : ''}
       ${s.readonly ? '<div class="muted" style="font-size:13px;margin-top:6px">Этот лист ведёт приложение: его можно открыть и скачать, загрузить нельзя.</div>' : ''}</div>`).join('') +
     '<input type="file" id="xlsFile" accept=".xlsx" hidden>';
   window.scrollTo(0, 0);
@@ -2723,6 +2725,29 @@ async function sheetDownload(sheet) {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     if (IN_TG) toast('Если файл не скачался, откройте app.esepdos.kz в браузере');
   } catch (e) { toast(e.message); }
+}
+// v40 «Открыть в Excel» в облаке без скачивания и «Вернуть в приложение»
+const XLS_CLOUD = {};
+async function sheetCloud(i) {
+  const s = XLS.sheets[i], book = XLS.book, w = IN_TG ? null : window.open('', '_blank');
+  if (w) w.document.write('<p style="font:16px system-ui;padding:20px">Готовлю файл в облаке, это 5-20 секунд…</p>');
+  toast('Готовлю файл в облаке…');
+  try {
+    const j = await api('sheetCloudOpen', { book, sheet: s.name });
+    if (j.test) { if (w) w.close(); toast('В тестовой копии открыть в облаке нельзя: файл сохранён на сервере теста'); }
+    else if (w) w.location.href = j.url; else if (tg && tg.openLink) tg.openLink(j.url); else location.href = j.url;
+    XLS_CLOUD[book + '|' + s.name] = { path: j.path, name: j.name, readonly: j.readonly };
+    sheetsDraw();
+  } catch (e) { if (w) w.close(); toast(e.message); }
+}
+async function sheetCloudBack(i) {
+  const s = XLS.sheets[i], c = XLS_CLOUD[XLS.book + '|' + s.name]; if (!c) return;
+  loading('Забираю файл из облака…');
+  try {
+    const j = await api('sheetCloudGet', { book: XLS.book, sheet: s.name, path: c.path });
+    XLS_FILE = { sheet: s.name, name: 'облако: ' + j.name, data: j.data };
+    sheetSend(false);
+  } catch (e) { toast(e.message); sheetsDraw(); }
 }
 function sheetPick(i) {
   const inp = document.getElementById('xlsFile'), sheet = XLS.sheets[i].name;
