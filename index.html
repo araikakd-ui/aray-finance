@@ -2873,7 +2873,9 @@ function finDraw() {
       <div class="muted" style="margin-top:8px">Нажмите на название шага, чтобы перейти туда, где он делается. Галочку в квадратике ставите сами, когда шаг сделан. Галочки видят все финансисты этого клиента.</div>`;
     if (FIN.tab === 'ops') body = finOpsHtml(d);
     if (FIN.tab === 'stock') body = finStockHtml();
+    if (FIN.tab === 'pl') body = finPlHtml();
     if (FIN.tab === 'rep') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="finGo('reports')">ОПиУ и ДДС (отчёты клиента)</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="FIN.tab='piv';finDraw();finPivLoad()">ДДС по выпискам</button><button class="chip" onclick="FIN.view='close';finDraw();finCloseLoad()">Закрытие месяца</button><button class="chip" onclick="finMoney()">💰 Деньги и мастера</button></div>
+      <div class="chips" style="margin-top:4px"><button class="chip on" onclick="finTabGo('pl')">🔄 Обновить отчёт за месяц из журнала</button></div>
       <div class="chips"><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
       <div class="muted" style="margin-top:8px">ОПиУ и аналитика открываются экраном клиента, назад через «Сводку».</div>`;
     if (FIN.tab === 'ref') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="FIN.tab='ops';FIN.ops.rules=true;finDraw();finOpsLoad()">Правила статей</button><button class="chip" onclick="finGo('sheets')">Все таблицы клиента (Excel)</button></div>
@@ -2903,7 +2905,7 @@ const FIN_SECT = [
   ['zp', 'Зарплата', null],
   ['os', 'Основные средства', null],
   ['link', 'Связь с клиентом', ['qs', 'chat', 'tasks']],
-  ['rep', 'Отчёты', ['rep']],
+  ['rep', 'Отчёты', ['rep', 'pl']],
   ['ref', 'Справочники', ['ref']],
 ];
 // куда ведёт шаг недели (w:) и месяца (m:) и что по нему осталось
@@ -2920,12 +2922,12 @@ function finChkHint(d) {
 }
 function finTabGo(k) {
   FIN.tab = k; finDraw();
-  if (k === 'ops') finOpsLoad(); if (k === 'piv') finPivLoad(); if (k === 'rec') finRecLoad(); if (k === 'stock') finStockLoad();
+  if (k === 'ops') finOpsLoad(); if (k === 'piv') finPivLoad(); if (k === 'rec') finRecLoad(); if (k === 'stock') finStockLoad(); if (k === 'pl') finPlLoad();
   if (k === 'chat') { CHAT.mode = 'fin'; CHAT.data = null; chatLoad(FIN.cur, finDraw); }
 }
 async function finMoney() { finLeave(); if (FIN.cur && FIN.cur !== '*' && FIN.cur !== CLIENT) await switchClient(FIN.cur); openMoney(); }
 function finSectHtml(tabs) {
-  const name = {}; tabs.forEach(([k, t]) => name[k] = t); name.stock = 'Товары и остатки'; name.rep = 'Отчёты'; name.ref = 'Справочники';
+  const name = {}; tabs.forEach(([k, t]) => name[k] = t); name.stock = 'Товары и остатки'; name.rep = 'Отчёты'; name.ref = 'Справочники'; name.pl = 'Обновить отчёт месяца';
   const cur = FIN_SECT.find(x => x[2] && x[2].indexOf(FIN.tab) >= 0) || FIN_SECT[0];
   const cnt = sec => (sec[2] || []).reduce((a, k) => { const m = String(name[k] || '').match(/\((\d+)\)$/); return a + (m ? +m[1] : 0); }, 0);
   const top = FIN_SECT.map(sec => { const n = cnt(sec);
@@ -2933,6 +2935,38 @@ function finSectHtml(tabs) {
       : `<button class="chip" disabled style="opacity:.45">${sec[1]} <span style="font-size:11px">скоро</span></button>`; }).join('');
   const sub = cur[2].length > 1 ? `<div class="chips" style="margin:-4px 0 12px;padding-left:10px;border-left:3px solid var(--accent)">${cur[2].map(k => `<button class="chip ${k === FIN.tab ? 'on' : ''}" onclick="finTabGo('${k}')">${name[k] || k}</button>`).join('')}</div>` : '';
   return `<div class="chips" style="margin-bottom:10px">${top}</div>${sub}`;
+}
+// v40 «Обновить отчёт за месяц из журнала»: показ «было → стало», запись только кнопкой
+FIN.pl = { code: '', month: '', data: null, busy: false };
+function finPlLoad(confirm) {
+  const P = FIN.pl, code = FIN.cur; if (P.code !== code) { P.data = null; P.month = ''; } P.code = code;
+  if (!P.month) { const t = new Date(), d = new Date(t.getFullYear(), t.getMonth() - 1, 1); P.month = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  P.busy = true; if (!confirm) P.data = null; finDraw();
+  apiFor(code, 'monthPl', { month: P.month, confirm: !!confirm }).then(r => { if (FIN.cur !== code) return; P.data = r; P.busy = false; if (r.done) toast('Отчёт обновлён: строк ' + r.done); finDraw(); })
+    .catch(e => { P.data = { error: e.message }; P.busy = false; finDraw(); });
+}
+function finPlHtml() {
+  const P = FIN.pl, x = P.code === FIN.cur ? P.data : null, t = new Date();
+  const ms = [1, 0, 2].map(k => { const d = new Date(t.getFullYear(), t.getMonth() - k, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); });
+  const mName = m => MONTHS[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4);
+  const head = `<div class="chips" style="margin-bottom:8px">${ms.map(m => `<button class="chip ${P.month === m ? 'on' : ''}" onclick="FIN.pl.month='${m}';finPlLoad()">${mName(m)}</button>`).join('')}</div>
+    <div class="muted" style="margin-bottom:8px">Сначала загрузите журнал администратора (Банк и выписки → Сверка). Здесь отчёт за месяц пересчитается из журнала, Altegio и выписок. Сначала покажу, что изменится, запишу только по кнопке.</div>`;
+  if (P.busy && !x) return head + '<div class="muted">Считаю, это до минуты (Altegio)…</div>';
+  if (!x) return head;
+  if (x.error) return head + `<div class="muted">${esc(x.error)}</div>`;
+  const ch = x.lines.filter(l => l.now !== null && Math.round(l.now) !== Math.round(l.was));
+  const rev = (k) => x.lines.filter(l => l.grp === 'Выручка').reduce((a, l) => a + (k === 'now' && l.now !== null ? l.now : l.was), 0);
+  const exp = (k) => x.lines.filter(l => l.grp !== 'Выручка').reduce((a, l) => a + (k === 'now' && l.now !== null ? l.now : l.was), 0);
+  const rows = x.lines.filter(l => l.now !== null || l.was).map(l => { const d = l.now === null ? 0 : l.now - l.was;
+    return `<tr><td style="text-align:left">${esc(l.line)}</td><td>${money(l.was)}</td><td>${l.now === null ? '<span class="muted">не меняю</span>' : `<b>${money(l.now)}</b>`}</td><td style="color:${!d ? 'var(--hint)' : 'var(--warn)'}">${d ? (d > 0 ? '+' : '') + money(d) : '='}</td><td style="text-align:left;white-space:normal" class="muted">${esc(l.src)}</td></tr>`; }).join('');
+  const um = Object.entries(x.unmapped || {});
+  return head + `<div class="fin-k"><div><b>${esc(x.lastJour ? x.lastJour.slice(0, 5) : 'нет')}</b><span class="muted">журнал по</span></div><div><b>${money(rev('now'))}</b><span class="muted">выручка (было ${money(rev('was'))})</span></div><div><b>${money(rev('now') - exp('now'))}</b><span class="muted">прибыль (было ${money(rev('was') - exp('was'))})</span></div><div><b>${ch.length}</b><span class="muted">строк изменится</span></div></div>
+    ${x.note ? `<div style="color:var(--warn);margin-bottom:6px">⚠️ ${esc(x.note)}</div>` : ''}
+    ${um.length ? `<div style="color:var(--warn);margin-bottom:6px">⚠️ Статьи журнала без строки отчёта (не вошли): ${um.map(([k, v]) => esc(k) + ' ' + money(v)).join(', ')}. Впишите строку на листе «Журнал → ОПиУ» (Справочники → Таблицы).</div>` : ''}
+    <div class="fin-piv"><table><tr><th style="text-align:left">Строка отчёта</th><th>Было</th><th>Станет</th><th>Разница</th><th style="text-align:left">Откуда</th></tr>${rows}</table></div>
+    ${(x.newMap || []).length && !x.done ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Как разложены статьи журнала (${x.newMap.length}), запомню при записи</summary>${x.newMap.map(([a, b]) => `<div class="muted" style="font-size:13px">${esc(a)} → ${esc(b || 'не знаю, спрошу')}</div>`).join('')}</details>` : ''}
+    <div class="chips" style="margin-top:10px">${x.done ? `<span style="color:var(--ok)">✅ Записано в отчёт, строк: ${x.done}. Отчёты клиента обновились.</span>` : ch.length ? `<button class="chip on" ${P.busy ? 'disabled' : ''} onclick="finPlLoad(true)">Записать в отчёт за ${esc(mName(x.month).toLowerCase())}</button>` : '<span class="muted">Менять нечего.</span>'}</div>
+    <div class="muted" style="margin-top:6px;font-size:12px">Себестоимость товаров, амортизация и строки, которые не посчитаны, остаются как были. Прежние значения сохраняются.</div>`;
 }
 // «Товары и остатки»: остатки из Altegio (обновляются каждое утро в 7:00), что закончилось и что на исходе
 FIN.stock = { code: '', data: null, f: 'all' };
