@@ -2986,6 +2986,9 @@ function finPlLoad(confirm) {
   apiFor(code, 'monthPl', { month: P.month, confirm: !!confirm }).then(r => { if (FIN.cur !== code) return; P.data = r; P.busy = false; if (r.done) toast('Отчёт обновлён: строк ' + r.done); finDraw(); })
     .catch(e => { P.data = { error: e.message }; P.busy = false; finDraw(); });
 }
+function finPlFix(line, on) {
+  const P = FIN.pl; apiFor(FIN.cur, 'plFix', { month: P.month, line, on }).then(() => { toast(on ? 'Замок поставлен: кнопка эту строку не меняет' : 'Замок снят'); finPlLoad(); }).catch(e => toast(e.message));
+}
 function finPlHtml() {
   const P = FIN.pl, x = P.code === FIN.cur ? P.data : null, t = new Date();
   const ms = [1, 0, 2].map(k => { const d = new Date(t.getFullYear(), t.getMonth() - k, 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); });
@@ -2998,8 +3001,8 @@ function finPlHtml() {
   const ch = x.lines.filter(l => l.now !== null && Math.round(l.now) !== Math.round(l.was));
   const rev = (k) => x.lines.filter(l => l.grp === 'Выручка').reduce((a, l) => a + (k === 'now' && l.now !== null ? l.now : l.was), 0);
   const exp = (k) => x.lines.filter(l => l.grp !== 'Выручка').reduce((a, l) => a + (k === 'now' && l.now !== null ? l.now : l.was), 0);
-  const rows = x.lines.filter(l => l.now !== null || l.was).map(l => { const d = l.now === null ? 0 : l.now - l.was;
-    return `<tr><td style="text-align:left">${esc(l.line)}</td><td>${money(l.was)}</td><td>${l.now === null ? '<span class="muted">не меняю</span>' : `<b>${money(l.now)}</b>`}</td><td style="color:${!d ? 'var(--hint)' : 'var(--warn)'}">${d ? (d > 0 ? '+' : '') + money(d) : '='}</td><td style="text-align:left;white-space:normal" class="muted">${esc(l.src)}</td></tr>`; }).join('');
+  const rows = x.lines.filter(l => l.now !== null || l.was || l.fixed).map(l => { const d = l.now === null ? 0 : l.now - l.was;
+    return `<tr><td style="text-align:left"><button class="chip" style="padding:1px 6px;margin-right:4px${l.fixed ? '' : ';opacity:.45'}" title="${l.fixed ? 'Поправлено вручную: кнопка не меняет. Нажмите, чтобы снять замок' : 'Поставить замок: кнопка не будет менять эту строку'}" onclick="finPlFix('${esc(l.line).replace(/'/g, '')}',${!l.fixed})">${l.fixed ? '🔒' : '🔓'}</button>${esc(l.line)}</td><td>${money(l.was)}</td><td>${l.fixed ? '<span class="muted">вручную, не меняю</span>' : l.now === null ? '<span class="muted">не меняю</span>' : `<b>${money(l.now)}</b>`}</td><td style="color:${!d ? 'var(--hint)' : 'var(--warn)'}">${d ? (d > 0 ? '+' : '') + money(d) : '='}</td><td style="text-align:left;white-space:normal" class="muted">${esc(l.src)}</td></tr>`; }).join('');
   const um = Object.entries(x.unmapped || {});
   return head + `<div class="fin-k"><div><b>${esc(x.lastJour ? x.lastJour.slice(0, 5) : 'нет')}</b><span class="muted">журнал по</span></div><div><b>${money(rev('now'))}</b><span class="muted">выручка (было ${money(rev('was'))})</span></div><div><b>${money(rev('now') - exp('now'))}</b><span class="muted">прибыль (было ${money(rev('was') - exp('was'))})</span></div><div><b>${ch.length}</b><span class="muted">строк изменится</span></div></div>
     ${x.note ? `<div style="color:var(--warn);margin-bottom:6px">⚠️ ${esc(x.note)}</div>` : ''}
