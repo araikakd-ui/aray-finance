@@ -181,6 +181,15 @@
   @media (min-width: 821px) { .fin-grid.wide .fin-op { grid-template-columns: 82px minmax(0, 1fr) 130px 480px; } }
   .fin-op:focus-within { background: var(--field); border-radius: 10px; }
   .fin-keys { font-size: 12px; margin: 2px 0 6px; }
+  .fin-kan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  .fin-kan > div { min-width: 0; background: var(--bg); border-radius: 14px; padding: 10px; }
+  .fin-kan h2 { margin: 2px 0 8px; font-size: 15px; }
+  .fin-tk { background: var(--field); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; overflow-wrap: anywhere; }
+  .fin-tk small { display: block; color: var(--hint); font-size: 12px; margin-top: 2px; }
+  .fin-tk .chip { font-size: 12px; padding: 3px 10px; margin-top: 6px; }
+  .fin-tk.done { opacity: .6; }
+  @media (max-width: 1000px) { .fin-kan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .fin-kan { grid-template-columns: minmax(0, 1fr); } }
   .fin-keys kbd { font: inherit; font-size: 11px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--hint); }
   .fin-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 9px 8px; border-radius: 10px; cursor: pointer; }
   .fin-row.on { background: var(--field); }
@@ -2758,6 +2767,7 @@ function finTick(kind, key) {
 function finDraw() {
   const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${roleSelHtml('fin')}<button class="chip" style="flex:none" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">Обновить</button></div>` + finTabsHtml();
   if (FIN.view === 'close') { $app.innerHTML = finHead + finCloseHtml(); return; }
+  if (FIN.view === 'flow') { $app.innerHTML = finHead + finFlowHtml(); return; }
   if (FIN.cur === '*') { $app.innerHTML = finHead + finPanelHtml(); return; }
   const cl = ME.clients || [], d = FIN.data[FIN.cur], st = finStatus(d);
   const sum = k => cl.reduce((a, c) => { const x = FIN.data[c.code]; return a + (x && !x.error && x.mode !== 'invoices' ? (k === 'tasks' ? x.tasks.length : x[k]) : 0); }, 0);
@@ -3109,20 +3119,13 @@ function finPanelHtml() {
   const prevM = (() => { const t = new Date(); const d = new Date(t.getFullYear(), t.getMonth() - 1, 1); return { name: MONTHS[d.getMonth()].toLowerCase(), mm: ('0' + (t.getMonth() + 1)).slice(-2) }; })();
   const day = new Date().getDate();
   const sum = f => acc.reduce((a, c) => a + (f(D(c)) || 0), 0);
-  const open = code => `FIN.cur='${esc(code)}';FIN.tab='over';finDraw()`, openTab = (code, tab) => `FIN.cur='${esc(code)}';FIN.tab='${tab}';finDraw();${tab === 'ops' ? 'finOpsLoad()' : tab === 'rec' ? 'finRecLoad()' : tab === 'piv' ? 'finPivLoad()' : tab === 'chat' ? "CHAT.mode='fin';CHAT.data=null;chatLoad(FIN.cur,finDraw)" : ''}`;
-  // дела на сегодня: появляются сами из данных клиентов
+  const open = code => finOpenJs(code, 'over'), openTab = finOpenJs;
+  // дела на сегодня: появляются сами из данных клиентов (те же, что в «Потоке дел»)
   const todo = [];
   acc.forEach(c => { const d = D(c), n = esc(c.name);
-    if (d.opDays == null) todo.push([2, `Загрузить первую выписку`, n, 'нет выписок', openTab(c.code, 'ops')]);
-    else if (d.opDays > 7) todo.push([3, `Загрузить выписку за неделю`, n, `последняя операция ${d.lastOp.slice(0, 5)}, ${d.opDays} дн. назад`, openTab(c.code, 'ops')]);
-    if (d.wait + d.err) todo.push([2, `Проверить ${d.wait + d.err} чек.`, n, 'сегодня', `FIN.cur='${esc(c.code)}';FIN.tab='docs';finDraw()`]);
-    if (d.opsNew) todo.push([2, `Разнести ${d.opsNew} операций`, n, 'сегодня', openTab(c.code, 'ops')]);
-    if (d.recon && /не сходится/.test(d.recon)) todo.push([3, `Сверка остатков: ${d.recon}`, n, 'сегодня', openTab(c.code, 'rec')]);
-    if (d.chatNew) todo.push([3, `Ответить в переписке (${d.chatNew})`, n, 'сегодня', openTab(c.code, 'chat')]);
+    finAuto(c, d).forEach(t => todo.push([t.w, t.t, n, t.sub, t.act]));
     const late = (d.questions || []).filter(q => q.days >= 3).length;
-    if (late) todo.push([1, `Напомнить клиенту: ${late} вопр. без ответа 3+ дн.`, n, '', `FIN.cur='${esc(c.code)}';FIN.tab='qs';finDraw()`]);
-    if (d.tasksLate) todo.push([3, `Просроченные задачи: ${d.tasksLate}`, n, '', `FIN.cur='${esc(c.code)}';FIN.tab='tasks';finDraw()`]);
-    if (day <= 10 && !(d.checksMonth || {}).send) todo.push([day >= 7 ? 3 : 1, `Отчёт за ${prevM.name}`, n, `до 10.${prevM.mm}`, open(c.code)]);
+    if (late) todo.push([1, `Напомнить клиенту: ${late} вопр. без ответа 3+ дн.`, n, '', finOpenJs(c.code, 'qs')]);
   });
   todo.sort((a, b) => b[0] - a[0]);
   const tag = w => w === 3 ? '<span class="fb ls">срочно</span>' : w === 2 ? '<span class="fb at">сегодня</span>' : '';
@@ -3143,7 +3146,7 @@ function finPanelHtml() {
   const left = `<div class="card"><h2 style="margin-top:0">Клиенты</h2>${cl.map(c => { const d = D(c), s = stat(c);
       return `<div class="fin-row" onclick="${open(c.code)}"><span><b>${esc(c.name)}</b><br><span class="muted">${esc(d && d.fin ? d.fin : '')}${d && d.mode === 'invoices' ? ' · только счета' : ''}</span></span><span class="fb ${s[1]}">${esc(s[0])}</span></div>`; }).join('')}</div>` +
     (ME.user.admin ? `<div class="card"><h2 style="margin-top:0">Финансисты <span class="muted" style="font-size:12px">только вы</span></h2>${Object.entries(acc.reduce((a, c) => { const f = D(c).fin || 'Арайлым'; a[f] = (a[f] || 0) + 1; return a; }, {})).map(([f, n]) => `<div class="row"><span>${esc(f)}</span><span class="muted">${n} клиент.</span></div>`).join('') || '<div class="muted">-</div>'}</div>
-      <div class="card"><h2 style="margin-top:0">Ещё <span class="muted" style="font-size:12px">только вы</span></h2><div class="fin-row" onclick="finLeave();openFeedback()"><span>Заявки с сайта</span><span class="fb ${FB_UNREAD ? 'at' : 'no'}">${FB_UNREAD ? FB_UNREAD + ' новых' : 'нет новых'}</span></div><div class="fin-row" onclick="finLeave();openUsers()"><span>Пользователи и доступы</span><span class="muted">›</span></div><div class="fin-row" onclick="finLeave();openUsers()"><span>Новый клиент</span><span class="muted">+</span></div></div>` : '');
+      <div class="card"><h2 style="margin-top:0">Ещё <span class="muted" style="font-size:12px">только вы</span></h2><div class="fin-row" onclick="finLeave();openFeedback()"><span>Предложения и заявки с сайта</span><span class="fb ${FB_UNREAD ? 'at' : 'no'}">${FB_UNREAD ? FB_UNREAD + ' новых' : 'нет новых'}</span></div><div class="fin-row" onclick="finLeave();openUsers()"><span>Пользователи и доступы</span><span class="muted">›</span></div><div class="fin-row" onclick="finLeave();openUsers()"><span>Новый клиент</span><span class="muted">+</span></div></div>` : '');
   // правая колонка
   const qs = [];
   acc.forEach(c => (D(c).questions || []).forEach(q => qs.push([q.days || 0, q.text, c])));
@@ -3154,6 +3157,60 @@ function finPanelHtml() {
     <div class="card"><h2 style="margin-top:0">Агенты <span class="muted" style="font-size:12px">только вы</span></h2><div class="muted">Здесь будут дела ваших агентов с ноутбука и кнопки «Одобрить» и «Отклонить». Подключим следующим шагом.</div></div>`;
   const loadingN = cl.filter(c => !D(c)).length;
   return `<div class="fin-panel"><div>${left}</div><div>${loadingN ? `<div class="muted" style="margin-bottom:6px">Загружаю ${loadingN} клиент.…</div>` : ''}${kpi}${todoHtml}${week}${cards}</div><div>${right}</div></div>`;
+}
+// ----- «Поток дел» (v40, макет 3): все дела по всем клиентам в четырёх столбцах -----
+// Дела появляются сами из данных клиента (finAuto); «Беру» переносит дело в «В работе» (видно всем финансистам клиента);
+// свои дела финансист добавляет кнопкой «+ Дело». Ждём клиента: вопросы без ответа и задачи сотрудникам клиента.
+// Готово: отмеченные шаги недели и закрытия месяца плюс свои дела, сделанные за 7 дней.
+FIN.flow = { cli: '', add: false };
+function finOpenJs(code, tab) {
+  return `FIN.view='panel';FIN.cur='${esc(code)}';FIN.tab='${tab}';finDraw();${tab === 'ops' ? 'finOpsLoad()' : tab === 'rec' ? 'finRecLoad()' : tab === 'piv' ? 'finPivLoad()' : tab === 'chat' ? "CHAT.mode='fin';CHAT.data=null;chatLoad(FIN.cur,finDraw)" : ''}`;
+}
+function finPrevMonth() { const t = new Date(), d = new Date(t.getFullYear(), t.getMonth() - 1, 1); return { name: MONTHS[d.getMonth()].toLowerCase(), mm: ('0' + (t.getMonth() + 1)).slice(-2), ym: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) }; }
+function finAuto(c, d) {
+  const out = [], pm = finPrevMonth(), day = new Date().getDate(), add = (key, w, t, sub, tab) => out.push({ key, w, t, sub, act: finOpenJs(c.code, tab) });
+  if (d.opDays == null) add('vyp', 2, 'Загрузить первую выписку', 'нет выписок', 'ops');
+  else if (d.opDays > 7) add('vyp', 3, 'Загрузить выписку за неделю', `последняя операция ${d.lastOp.slice(0, 5)}, ${d.opDays} дн. назад`, 'ops');
+  if (d.wait + d.err) add('docs', 2, `Проверить ${d.wait + d.err} чек.`, 'сегодня', 'docs');
+  if (d.opsNew) add('ops', 2, `Разнести ${d.opsNew} операций`, 'сегодня', 'ops');
+  if (d.recon && /не сходится/.test(d.recon)) add('rec', 3, `Сверка остатков: ${d.recon}`, 'сегодня', 'rec');
+  if (d.chatNew) add('chat', 3, `Ответить в переписке (${d.chatNew})`, 'сегодня', 'chat');
+  if (d.tasksLate) add('tlate', 3, `Просроченные задачи сотрудникам: ${d.tasksLate}`, '', 'tasks');
+  if (day <= 10 && !(d.checksMonth || {}).send && (d.closedMonths || []).indexOf(pm.ym) < 0) out.push({ key: 'rep:' + pm.ym, w: day >= 7 ? 3 : 1, t: `Отчёт за ${pm.name}`, sub: `до 10.${pm.mm}`, act: `FIN.view='close';FIN.close.code='${esc(c.code)}';FIN.close.month='${pm.ym}';finDraw();finCloseLoad()` });
+  return out;
+}
+function finFlowSet(code, data) {
+  apiFor(code, 'flowSet', data).then(r => { const d = FIN.data[code]; if (d && !d.error) d.flow = r.flow; if (FIN.on) finDraw(); }).catch(e => toast('Не сохранилось: ' + e.message));
+}
+function finFlowAdd() {
+  const code = (document.getElementById('flCli') || {}).value, text = ((document.getElementById('flText') || {}).value || '').trim(), dv = (document.getElementById('flDue') || {}).value || '';
+  if (!code || !text) { toast('Выберите клиента и напишите, что сделать'); return; }
+  FIN.flow.add = false; finFlowSet(code, { add: { text, due: dv ? dv.split('-').reverse().join('.') : '' } });
+}
+function finFlowHtml() {
+  const F = FIN.flow, all = finCloseClients(), cl = F.cli ? all.filter(c => c.code === F.cli) : all;
+  const iso = s => s ? s.slice(6, 10) + s.slice(3, 5) + s.slice(0, 2) : '', today = iso(new Date().toLocaleDateString('ru-RU'));
+  const col = { todo: [], work: [], wait: [], done: [] }, stop = 'event.stopPropagation();';
+  cl.forEach(c => { const d = FIN.data[c.code], fl = d.flow || { work: {}, own: [] }, n = esc(c.name), who = esc(d.fin || '');
+    const btn = (label, js) => `<button class="chip" onclick="${stop}${js}">${label}</button>`;
+    finAuto(c, d).forEach(t => { const w = fl.work[t.key];
+      const card = `<div class="fin-tk" onclick="${t.act}">${t.t}<small>${n}${t.sub ? ' · ' + (t.w === 3 ? `<span style="color:var(--bad)">${esc(t.sub)}</span>` : esc(t.sub)) : ''}${w ? ' · ' + esc(w.by) : ''}</small>${w ? btn('Вернуть', `finFlowSet('${esc(c.code)}',{key:'${t.key}',work:false})`) : btn('Беру', `finFlowSet('${esc(c.code)}',{key:'${t.key}',work:true})`)}</div>`;
+      (w ? col.work : col.todo).push([w ? 0 : -t.w, card]); });
+    (fl.own || []).forEach(t => { const late = t.due && t.st !== 'done' && iso(t.due) < today;
+      const sub = `${n}${t.due ? ' · ' + (late ? `<span style="color:var(--bad)">срок ${esc(t.due)}</span>` : 'срок ' + esc(t.due)) : ''} · ${esc(t.st === 'work' ? t.who || t.by : t.st === 'done' ? (t.doneBy || '') + ' ' + (t.doneAt || '').slice(0, 5) : 'поставил ' + t.by)}`;
+      const card = `<div class="fin-tk${t.st === 'done' ? ' done' : ''}">${esc(t.text)}<small>${sub}</small>${t.st === 'done' ? btn('Вернуть', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:''})`) : (t.st === 'work' ? btn('Вернуть', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:''})`) : btn('Беру', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:'work'})`)) + ' ' + btn('Готово', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:'done'})`)}</div>`;
+      (t.st === 'done' ? col.done : t.st === 'work' ? col.work : col.todo).push([late ? -4 : t.due ? -1 : 0, card]); });
+    (d.questions || []).forEach(q => col.wait.push([-(q.days || 0), `<div class="fin-tk" onclick="${finOpenJs(c.code, 'qs')}">«${esc(String(q.text).slice(0, 80))}»<small>${n} · ${q.days >= 3 ? `<span style="color:var(--bad)">${q.days} дн. без ответа</span>` : q.days ? q.days + ' дн. без ответа' : 'спросили сегодня'}</small></div>`]));
+    (d.tasks || []).forEach(t => col.wait.push([t.late ? -100 : 0, `<div class="fin-tk" onclick="${finOpenJs(c.code, 'tasks')}">Задача: ${esc(String(t.text).slice(0, 80))}<small>${n} · ${esc(t.to)}${t.due ? ' · ' + (t.late ? `<span style="color:var(--bad)">просрочено, срок ${esc(t.due)}</span>` : 'срок ' + esc(t.due)) : ''}</small></div>`]));
+    const ticks = (list, box, pref) => list.forEach(([k, txt]) => { const b = (box || {})[k]; if (b) col.done.push([0, `<div class="fin-tk done">${pref}${txt}<small>${n} · ${esc([b.by, b.at].filter(Boolean).join(' '))}</small></div>`]); });
+    ticks(FIN_W, d.checksWeek, 'Неделя: '); ticks(FIN_M, d.checksMonth, 'Месяц: ');
+  });
+  const box = (title, list, empty) => `<div><h2>${title} <span class="muted">${list.length}</span></h2>${list.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('') || `<div class="muted" style="font-size:13px">${empty}</div>`}</div>`;
+  const loadingN = (ME.clients || []).filter(c => !FIN.data[c.code]).length;
+  const chips = `<div class="chips" style="margin-bottom:10px;align-items:center"><select onchange="FIN.flow.cli=this.value;finDraw()" style="font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit;max-width:260px"><option value="">Все клиенты</option>${all.map(c => `<option value="${esc(c.code)}"${F.cli === c.code ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select><button class="chip ${F.add ? 'on' : ''}" style="margin-left:auto" onclick="FIN.flow.add=!FIN.flow.add;finDraw()">+ Дело</button></div>`;
+  const form = F.add ? `<div class="card" style="margin-bottom:10px"><b>Новое дело финансиста</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><select id="flCli" style="font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit">${all.map(c => `<option value="${esc(c.code)}"${c.code === (F.cli || '') ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select><input id="flText" placeholder="что сделать" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')finFlowAdd()"><input id="flDue" type="date" style="width:170px"></div><div class="chips" style="margin-top:6px"><button class="chip on" onclick="finFlowAdd()">Добавить</button><button class="chip" onclick="FIN.flow.add=false;finDraw()">Отмена</button></div><div class="muted">Дело видят все финансисты этого клиента. Клиенту оно не приходит (для задачи сотруднику клиента есть вкладка «Задачи» у клиента).</div></div>` : '';
+  return chips + form + (loadingN ? `<div class="muted" style="margin-bottom:6px">Загружаю ${loadingN} клиент.…</div>` : '') + `<div class="fin-kan">${box('Надо сделать', col.todo, 'Всё сделано.')}${box('В работе', col.work, 'Нажмите «Беру» на деле, и оно перейдёт сюда.')}${box('Ждём клиента', col.wait, 'Клиент никому ничего не должен.')}${box('Готово', col.done, 'Здесь появятся отмеченные шаги недели и месяца.')}</div>
+    <div class="muted" style="margin-top:10px">Дела в «Надо сделать» появляются сами: пришёл чек, есть операции без статьи, неделя без выписки, не сходятся остатки, новое сообщение клиента, начался месяц (отчёт до 10 числа). Когда дело сделано, оно уходит само. Нажмите на дело, чтобы открыть нужный экран.</div>`;
 }
 function finTaskAdd() {
   const to = (document.getElementById('ftTo') || {}).value || '', text = ((document.getElementById('ftText') || {}).value || '').trim(), dv = (document.getElementById('ftDue') || {}).value || '', code = FIN.cur;
@@ -3171,7 +3228,7 @@ FIN.view = 'panel';
 FIN.close = { code: '', month: '', data: null, busy: '' };
 function finTabsHtml() {
   const t = (k, label, on, soon) => `<button class="chip ${on ? 'on' : ''}" ${soon ? 'disabled style="opacity:.5"' : `onclick="${k}"`}>${label}${soon ? ' <span class="muted" style="font-size:11px">скоро</span>' : ''}</button>`;
-  return `<div class="chips" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Панель', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t('', 'Поток дел', false, true)}${ME.user.admin ? t('', 'Агенты', false, true) : ''}</div>`;
+  return `<div class="chips" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Панель', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}${ME.user.admin ? t('', 'Агенты', false, true) : ''}</div>`;
 }
 function finCloseClients() { return (ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }); }
 function finCloseLoad(keep) {
