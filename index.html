@@ -2624,22 +2624,59 @@ function showInvOnly() {
   $nav.hidden = true;
   $app.innerHTML = `<div class="card center"><div style="font-size:42px">🧾</div><h1>Счета делаются в боте</h1><p>Для вашей компании подключены счета на оплату. Откройте бот и нажмите «🧾 Счёт на оплату».</p><p><a class="btn" href="https://t.me/${BOT_NAME}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:700">Открыть бот</a></p></div>`;
 }
+// v41 Кабинет «Продажи и документы» (клиенты «Только счета» и бот «EsepDos Документы»): реестр, оплаты, долги, PDF, Excel, акт сверки
+const INVC = { data: null, f: 'all', rc: null };
 async function renderInvoices() {
   const code = ME.client.code;
-  loading('Загружаю счета…');
-  let j;
-  try { j = await api('invoices'); } catch (e) { if (TAB === 'home' && ME.client.code === code) $app.innerHTML = `<div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
+  loading('Загружаю документы…');
+  try { INVC.data = await api('invoices'); } catch (e) { if (TAB === 'home' && ME.client.code === code) $app.innerHTML = `<div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
   if (TAB !== 'home' || CUR || ME.client.code !== code) return;
+  drawInvoices();
+}
+function b64save(j, type) {
+  const bin = atob(j.data), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type })); a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); if (IN_TG) toast('Если файл не скачался, откройте app.esepdos.kz в браузере');
+}
+async function invPdfGet(no) { toast('Готовлю PDF…'); try { b64save(await api('invPdf', { no }), 'application/pdf'); } catch (e) { toast(e.message); } }
+async function invExcel() { toast('Готовлю Excel…'); try { b64save(await api('invExport'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (e) { toast(e.message); } }
+async function invPayMark(no, sum) {
+  const v = prompt('Сколько оплачено по счёту №' + no + '? (можно поправить сумму)', String(sum)); if (v === null) return;
+  const d = prompt('Дата оплаты (ДД.ММ.ГГГГ)', new Date().toLocaleDateString('ru-RU')); if (d === null) return;
+  try { await api('invPay', { no, sum: v, date: d }); toast('Оплата отмечена'); renderInvoices(); } catch (e) { toast(e.message); }
+}
+function invStatementUp(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return; toast('Загружаю выписку…');
+  const rd = new FileReader(); rd.onload = async () => { try { const r = await api('invStatement', { data: String(rd.result).split(',')[1], name: f.name }); toast('Выписка загружена' + (r && r.added != null ? ': операций ' + r.added : '')); renderInvoices(); } catch (e) { toast(e.message); } }; rd.readAsDataURL(f);
+}
+async function invReconRun(pdf) {
+  const bin = (document.getElementById('rcB') || {}).value, from = ((document.getElementById('rcF') || {}).value || '').split('-').reverse().join('.'), to = ((document.getElementById('rcT') || {}).value || '').split('-').reverse().join('.');
+  if (!bin) return toast('Выберите покупателя');
+  try { const r = await api('invRecon', { bin, from, to, pdf: !!pdf }); if (pdf) b64save(r, 'application/pdf'); else { INVC.rc = r; drawInvoices(); } } catch (e) { toast(e.message); }
+}
+function drawInvoices() {
+  const j = INVC.data; if (!j) return;
   const mark = (t, v) => v ? `<span class="badge b-ok" style="margin-right:4px">${t}</span>` : `<span class="badge b-wait" style="margin-right:4px;opacity:.6">${t}: нет</span>`;
-  $app.innerHTML = (ME.clients.length > 1 ? `<select id="client" style="margin-bottom:10px;font-weight:600">${ME.clients.map(c => `<option value="${esc(c.code)}" ${c.code === ME.client.code ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : '') +
-    `<h1>Счета на оплату</h1><div class="muted" style="margin-bottom:10px">У этого клиента только счета: сотрудники делают их в боте, приложение им не открывается.</div>
-    <div class="card">${j.need && j.need.length ? `<div style="color:var(--warn,#e0a030)">⚠️ Не заполнены реквизиты: ${esc(j.need.join(', '))}. Пока их нет, бот счёт не сделает.</div>` : '<div>Реквизиты заполнены.</div>'}
-      <div class="muted" style="margin-top:6px">Покупателей в списке: ${j.buyers || 0}. Последний номер счёта: ${j.last || 0}. Реквизиты и покупатели правятся в «Таблицы (Excel)», листы «Счета: реквизиты» и «Покупатели».</div></div>` +
-    (j.rows.length ? j.rows.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>№ ${esc(r.n)} от ${esc(r.date)}</b><b>${money(r.sum)}</b></div>
-      <div style="margin-top:4px">${esc(r.buyer)}</div><div class="muted" style="font-size:13px;margin:4px 0 6px">выставил: ${esc(r.by)}</div>${mark('ЭАВР', r.eavr)}${mark('ЭСФ', r.esf)}${mark('Оплачен', r.paid)}</div>`).join('')
-      : '<div class="card">Счетов пока нет.</div>');
-  const sel = document.getElementById('client');
-  if (sel) sel.onchange = () => switchClient(sel.value);
+  const sel = ME.clients.length > 1 ? `<select id="client" style="margin-bottom:10px;font-weight:600">${ME.clients.map(c => `<option value="${esc(c.code)}" ${c.code === ME.client.code ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : '';
+  const T = j.totals || { issued: 0, paid: 0, debt: 0 }, rows = j.rows.filter(r => INVC.f === 'all' || (INVC.f === 'unpaid' && !r.isPaid && r.kind !== 'Доверенность'));
+  const kpi = `<div class="fin-k"><div><b>${money(T.issued)}</b><span class="muted">выставлено</span></div><div><b style="color:var(--ok)">${money(T.paid)}</b><span class="muted">оплачено</span></div><div><b style="color:${T.debt > 0 ? 'var(--bad)' : 'var(--ok)'}">${money(T.debt)}</b><span class="muted">долг покупателей</span></div><div><b>${j.rows.length}</b><span class="muted">документов</span></div></div>`;
+  const deb = (j.debtors || []).length ? `<h2>Кто должен</h2><div class="card">${j.debtors.map(d => `<div class="row" style="padding:4px 0"><span>${esc(d.buyer)} <span class="muted" style="font-size:12px">· ${d.n} док., с ${esc(d.oldest)}</span></span><b style="color:var(--bad)">${money(d.sum)}</b></div>`).join('')}</div>` : '';
+  const tools = `<div class="chips" style="margin:6px 0 10px"><button class="chip ${INVC.f === 'all' ? 'on' : ''}" onclick="INVC.f='all';drawInvoices()">Все</button><button class="chip ${INVC.f === 'unpaid' ? 'on' : ''}" onclick="INVC.f='unpaid';drawInvoices()">Не оплачены</button>
+    <button class="chip" onclick="invExcel()">📥 Скачать в Excel</button><label class="chip" style="cursor:pointer">🏦 Загрузить выписку<input type="file" accept=".xlsx,.pdf" hidden onchange="invStatementUp(this)"></label></div>`;
+  const today = new Date().toISOString().slice(0, 10), y0 = today.slice(0, 4) + '-01-01';
+  const rc = j.monthly ? `<h2>Акт сверки</h2><div class="card"><select id="rcB"><option value="">Покупатель…</option>${(j.buyerList || []).map(b => `<option value="${esc(b.bin)}">${esc(b.name)}</option>`).join('')}</select>
+    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="rcF" type="date" value="${y0}" style="flex:1;min-width:140px"><input id="rcT" type="date" value="${today}" style="flex:1;min-width:140px"></div>
+    <div class="chips" style="margin-top:6px"><button class="chip" onclick="invReconRun(false)">Посчитать</button><button class="chip on" onclick="invReconRun(true)">PDF акта сверки</button></div>
+    ${INVC.rc ? `<div style="margin-top:6px">Сальдо на ${esc(INVC.rc.from)}: <b>${money(INVC.rc.calc.open)}</b> · отгрузили ${money(INVC.rc.calc.deb)} · оплатили ${money(INVC.rc.calc.cred)} · на ${esc(INVC.rc.to)}: <b>${money(INVC.rc.calc.close)}</b>${INVC.rc.calc.noOpen ? '<div class="muted" style="font-size:12px">Сальдо на начало не вводили: если до бота были долги, напишите боту «сальдо Альфа 150 000 на 01.01.2026».</div>' : ''}</div>` : ''}
+    <div class="muted" style="font-size:12px;margin-top:4px">Перед актом проверьте, что все оплаты отмечены («Оплачено» у счёта или загрузите выписку).</div></div>` : '';
+  $app.innerHTML = sel + `<h1>Продажи и документы</h1>
+    ${j.need && j.need.length ? `<div class="card" style="color:var(--warn,#e0a030)">⚠️ Не заполнены реквизиты: ${esc(j.need.join(', '))}.</div>` : ''}${kpi}${deb}${rc}<h2>Документы</h2>${tools}` +
+    (rows.length ? rows.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.kind)} № ${esc(r.n.replace(/^\D+-/, ''))} от ${esc(r.date)}</b><b>${r.sum ? money(r.sum) : ''}</b></div>
+      <div style="margin-top:4px">${esc(r.buyer)}</div>
+      <div style="margin-top:6px">${r.kind === 'Доверенность' ? '' : (r.isPaid ? `<span class="badge b-ok" style="margin-right:4px">Оплачен${r.paidSrc ? ' · ' + esc(r.paidSrc) : ''}</span>` : `<span class="badge b-wait" style="margin-right:4px">Не оплачен${r.paidSum ? ', оплачено ' + money(r.paidSum) : ''}</span>`)}${j.monthly && r.kind !== 'Доверенность' ? mark('ЭАВР', r.eavr) + mark('ЭСФ', r.esf) : ''}</div>
+      <div class="chips" style="margin-top:6px">${r.kind !== 'Доверенность' ? `<button class="chip" onclick="invPdfGet('${esc(r.n)}')">PDF</button>` : ''}${(r.kind === 'Счёт' || ((r.kind === 'АВР' || r.kind === 'Накладная') && !r.link)) && !r.isPaid ? `<button class="chip" onclick="invPayMark('${esc(r.n)}',${Number(r.sum) - Number(r.paidSum || 0)})">Оплачено</button>` : ''}</div></div>`).join('')
+      : '<div class="card">Документов пока нет. Их делают в боте EsepDos Документы.</div>');
+  const s2 = document.getElementById('client'); if (s2) s2.onchange = () => switchClient(s2.value);
   fbBanner(); usersEntry(); sheetsEntry();
   window.scrollTo(0, 0);
 }
@@ -3483,6 +3520,12 @@ function finAuto(c, d) {
   if (day <= 10 && !(d.checksMonth || {}).send && (d.closedMonths || []).indexOf(pm.ym) < 0) out.push({ key: 'rep:' + pm.ym, w: day >= 7 ? 3 : 1, t: `Отчёт за ${pm.name}`, sub: `до 10.${pm.mm}`, act: `FIN.view='close';FIN.close.code='${esc(c.code)}';FIN.close.month='${pm.ym}';finDraw();finCloseLoad()` });
   return out;
 }
+function finCalHtml(cl) {
+  const L = taxDeadlines(95), names = cl.map(c => c.name).join(', ');
+  if (!L.length || !cl.length) return '';
+  return `<h2>Календарь сроков: налоги</h2><div class="card">${L.map(x => `<div class="row" style="padding:4px 0"><span>${esc(x.t)}</span><span style="white-space:nowrap;color:${x.left <= 7 ? 'var(--warn)' : 'var(--hint)'}">${esc(x.ds)}${x.left <= 7 ? ' · ' + x.left + ' дн.' : ''}</span></div>`).join('')}
+    <div class="muted" style="font-size:12px;margin-top:6px">Для ИП на упрощённой декларации (910), по новому Налоговому кодексу 2026: ${esc(names)}. Сроки общие, у клиента с работниками добавятся налоги за них.</div></div>`;
+}
 function finFlowSet(code, data) {
   apiFor(code, 'flowSet', data).then(r => { const d = FIN.data[code]; if (d && !d.error) d.flow = r.flow; if (FIN.on) finDraw(); }).catch(e => toast('Не сохранилось: ' + e.message));
 }
@@ -3490,6 +3533,22 @@ function finFlowAdd() {
   const code = (document.getElementById('flCli') || {}).value, text = ((document.getElementById('flText') || {}).value || '').trim(), dv = (document.getElementById('flDue') || {}).value || '';
   if (!code || !text) { toast('Выберите клиента и напишите, что сделать'); return; }
   FIN.flow.add = false; finFlowSet(code, { add: { text, due: dv ? dv.split('-').reverse().join('.') : '' } });
+}
+// v41 Календарь налоговых сроков (ИП на упрощённой декларации, форма 910; новый Налоговый кодекс 2026):
+// соцплатежи ИП за себя (ОПВ, СО, ВОСМС) до 25 числа следующего месяца; 910 за 1 полугодие сдать до 15.08, уплатить до 25.08,
+// за 2 полугодие сдать до 15.02, уплатить до 25.02. Сроки общие: проверять по клиенту.
+function taxDeadlines(days) {
+  const t = new Date(), t0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()), end = new Date(t0.getTime() + days * 864e5), out = [];
+  const MON = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+  for (let k = -1; k <= Math.ceil(days / 28) + 1; k++) {
+    const d = new Date(t0.getFullYear(), t0.getMonth() + k, 25), prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+    out.push({ d: d, t: 'Соцплатежи ИП за себя (ОПВ, СО, ВОСМС) за ' + MON[prev.getMonth()] });
+  }
+  [t0.getFullYear(), t0.getFullYear() + 1].forEach(y => {
+    out.push({ d: new Date(y, 7, 15), t: 'Форма 910 за 1 полугодие ' + y + ': сдать' }, { d: new Date(y, 7, 25), t: 'Налог по 910 за 1 полугодие ' + y + ': уплатить' });
+    out.push({ d: new Date(y, 1, 15), t: 'Форма 910 за 2 полугодие ' + (y - 1) + ': сдать' }, { d: new Date(y, 1, 25), t: 'Налог по 910 за 2 полугодие ' + (y - 1) + ': уплатить' });
+  });
+  return out.filter(x => x.d >= t0 && x.d <= end).sort((a, b) => a.d - b.d).map(x => Object.assign(x, { left: Math.round((x.d - t0) / 864e5), ds: ('0' + x.d.getDate()).slice(-2) + '.' + ('0' + (x.d.getMonth() + 1)).slice(-2) + '.' + x.d.getFullYear() }));
 }
 function finFlowHtml() {
   const F = FIN.flow, all = finCloseClients(), cl = F.cli ? all.filter(c => c.code === F.cli) : all;
@@ -3504,6 +3563,7 @@ function finFlowHtml() {
       const sub = `${n}${t.due ? ' · ' + (late ? `<span style="color:var(--bad)">срок ${esc(t.due)}</span>` : 'срок ' + esc(t.due)) : ''} · ${esc(t.st === 'work' ? t.who || t.by : t.st === 'done' ? (t.doneBy || '') + ' ' + (t.doneAt || '').slice(0, 5) : 'поставил ' + t.by)}`;
       const card = `<div class="fin-tk${t.st === 'done' ? ' done' : ''}">${esc(t.text)}<small>${sub}</small>${t.st === 'done' ? btn('Вернуть', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:''})`) : (t.st === 'work' ? btn('Вернуть', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:''})`) : btn('Беру', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:'work'})`)) + ' ' + btn('Готово', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:'done'})`)}</div>`;
       (t.st === 'done' ? col.done : t.st === 'work' ? col.work : col.todo).push([late ? -4 : t.due ? -1 : 0, card]); });
+    taxDeadlines(7).forEach(x => col.todo.push([x.left <= 2 ? -5 : -3, `<div class="fin-tk">${esc(x.t)}<small>${n} · <span style="color:${x.left <= 2 ? 'var(--bad)' : 'inherit'}">до ${esc(x.ds)}${x.left ? ', через ' + x.left + ' дн.' : ', сегодня'}</span></small></div>`]));
     (d.questions || []).forEach(q => col.wait.push([-(q.days || 0), `<div class="fin-tk" onclick="${finOpenJs(c.code, 'qs')}">«${esc(String(q.text).slice(0, 80))}»<small>${n} · ${q.days >= 3 ? `<span style="color:var(--bad)">${q.days} дн. без ответа</span>` : q.days ? q.days + ' дн. без ответа' : 'спросили сегодня'}</small></div>`]));
     (d.tasks || []).forEach(t => col.wait.push([t.late ? -100 : 0, `<div class="fin-tk" onclick="${finOpenJs(c.code, 'tasks')}">Задача: ${esc(String(t.text).slice(0, 80))}<small>${n} · ${esc(t.to)}${t.due ? ' · ' + (t.late ? `<span style="color:var(--bad)">просрочено, срок ${esc(t.due)}</span>` : 'срок ' + esc(t.due)) : ''}</small></div>`]));
     const ticks = (list, box, pref) => list.forEach(([k, txt]) => { const b = (box || {})[k]; if (b) col.done.push([0, `<div class="fin-tk done">${pref}${txt}<small>${n} · ${esc([b.by, b.at].filter(Boolean).join(' '))}</small></div>`]); });
@@ -3514,7 +3574,7 @@ function finFlowHtml() {
   const chips = `<div class="chips" style="margin-bottom:10px;align-items:center"><select onchange="FIN.flow.cli=this.value;finDraw()" style="font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit;max-width:260px"><option value="">Все клиенты</option>${all.map(c => `<option value="${esc(c.code)}"${F.cli === c.code ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select><button class="chip ${F.add ? 'on' : ''}" style="margin-left:auto" onclick="FIN.flow.add=!FIN.flow.add;finDraw()">+ Дело</button></div>`;
   const form = F.add ? `<div class="card" style="margin-bottom:10px"><b>Новое дело финансиста</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><select id="flCli" style="font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit">${all.map(c => `<option value="${esc(c.code)}"${c.code === (F.cli || '') ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select><input id="flText" placeholder="что сделать" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')finFlowAdd()"><input id="flDue" type="date" style="width:170px"></div><div class="chips" style="margin-top:6px"><button class="chip on" onclick="finFlowAdd()">Добавить</button><button class="chip" onclick="FIN.flow.add=false;finDraw()">Отмена</button></div><div class="muted">Дело видят все финансисты этого клиента. Клиенту оно не приходит (для задачи сотруднику клиента есть вкладка «Задачи» у клиента).</div></div>` : '';
   return chips + form + (loadingN ? `<div class="muted" style="margin-bottom:6px">Загружаю ${loadingN} клиент.…</div>` : '') + `<div class="fin-kan">${box('Надо сделать', col.todo, 'Всё сделано.')}${box('В работе', col.work, 'Нажмите «Беру» на деле, и оно перейдёт сюда.')}${box('Ждём клиента', col.wait, 'Клиент никому ничего не должен.')}${box('Готово', col.done, 'Здесь появятся отмеченные шаги недели и месяца.')}</div>
-    <div class="muted" style="margin-top:10px">Дела в «Надо сделать» появляются сами: пришёл чек, есть операции без статьи, неделя без выписки, не сходятся остатки, новое сообщение клиента, начался месяц (отчёт до 10 числа). Когда дело сделано, оно уходит само. Нажмите на дело, чтобы открыть нужный экран.</div>`;
+    ${finCalHtml(cl)}<div class="muted" style="margin-top:10px">Дела в «Надо сделать» появляются сами: пришёл чек, есть операции без статьи, неделя без выписки, не сходятся остатки, новое сообщение клиента, начался месяц (отчёт до 10 числа). Когда дело сделано, оно уходит само. Нажмите на дело, чтобы открыть нужный экран.</div>`;
 }
 function finTaskAdd() {
   const to = (document.getElementById('ftTo') || {}).value || '', text = ((document.getElementById('ftText') || {}).value || '').trim(), dv = (document.getElementById('ftDue') || {}).value || '', code = FIN.cur;
