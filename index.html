@@ -2955,6 +2955,24 @@ function finBalHtml(b) {
   return `<h2 style="margin-top:0">Проверка выписок</h2><div class="muted" style="margin-bottom:6px">Остаток на начало + все приходы − все расходы должен быть равен остатку на конец. Остатки взяты из самих выписок, приходы и расходы из загруженных операций.</div>
     <div class="fin-piv"><table><tr><th style="text-align:left">Счёт</th><th>На начало</th><th>Приходы</th><th>Расходы</th><th>Должно быть</th><th>На конец по выписке</th><th style="text-align:left">Итог</th></tr>${b.map(row).join('')}</table></div>`;
 }
+// Altegio против журнала (по дням) и безнал Altegio против банка (итогом за период с выписками)
+function finAltHtml(x, r) {
+  const a = x.alt;
+  if (!a) return '';
+  if (x.altErr && !a.all) return `<h2>Altegio, журнал и банк</h2><div class="muted" style="margin-bottom:10px">${esc(x.altErr)}</div>`;
+  const bc = a.bankCheck;
+  const kpi = `<div class="fin-k"><div><b>${money(a.all)}</b><span class="muted">оплаты в Altegio за месяц</span></div><div><b>${money(a.cash)}</b><span class="muted">из них наличными</span></div><div><b>${money(a.bank)}</b><span class="muted">безналом</span></div><div><b style="color:${a.bad ? 'var(--bad)' : 'var(--ok)'}">${a.bad}</b><span class="muted">дней Altegio не совпал с журналом</span></div></div>`;
+  const bank = bc ? `<div class="fin-item"><b>Безнал Altegio и банк, 1-${esc(bc.to)}:</b> Altegio ${money(bc.altBank)}, в банк пришло ${money(bc.bank)} (Kaspi Pay и терминал Halyk)${bc.gold ? ', переводы на Kaspi Gold ' + money(bc.gold) : ''}.
+      Разница <b style="color:${Math.abs(bc.pct) > 3 ? 'var(--bad)' : 'var(--ok)'}">${bc.diff > 0 ? '+' : ''}${money(bc.diff)} (${bc.pct > 0 ? '+' : ''}${bc.pct}%)</b>.
+      <div class="muted" style="font-size:12px">По дням не сравниваем: Halyk зачисляет оплаты картой пачками и за вычетом комиссии. Нормально, если разница небольшая; больше 3% стоит разобрать. Период до последнего дня, по которому есть обе выписки.</div></div>` : '<div class="muted">Для сравнения с банком загрузите выписки Kaspi Pay и счёта Halyk.</div>';
+  const rows = x.rows.filter(d => r.all || d.st2 === 'bad');
+  const col = { bad: 'var(--bad)', info: 'var(--muted, #888)', ok: 'var(--ok)', wait: 'var(--muted, #888)' };
+  const table = `<div class="fin-piv"><table><tr><th>День</th><th>Altegio: наличные</th><th>Altegio: безнал</th><th>Altegio всего</th><th>Журнал: доходы</th><th>Kaspi Pay</th><th>Halyk терминал</th><th style="text-align:left">Итог</th></tr>` +
+    (rows.length ? rows.map(d => `<tr><td>${esc(d.date.slice(0, 5))}</td><td>${d.altCash == null ? '-' : money(d.altCash)}</td><td>${d.altBank == null ? '-' : money(d.altBank)}</td><td>${d.altAll == null ? '-' : money(d.altAll)}</td><td>${money(d.jour)}</td><td>${money(d.kaspi)}</td><td>${money(d.halyk)}</td><td style="text-align:left;white-space:normal;color:${col[d.st2] || 'inherit'}">${esc(d.note2 || 'сходится')}</td></tr>`).join('')
+      : `<tr><td colspan="8" style="text-align:left">Altegio и журнал совпадают во все дни. Нажмите «Все дни», чтобы увидеть таблицу.</td></tr>`) + `</table></div>`;
+  return `<h2>Altegio, журнал и банк</h2><div class="muted" style="margin-bottom:8px">Оплаты в Altegio (касса наличных и безнал) по дням должны совпадать с доходами в журнале администратора. Наличные Altegio по дням пригодятся для сверки кассы.</div>${kpi}${bank}
+    <div class="chips" style="margin:6px 0"><button class="chip ${!r.all ? 'on' : ''}" onclick="FIN.rec.all=false;finDraw()">Только что не сошлось</button><button class="chip ${r.all ? 'on' : ''}" onclick="FIN.rec.all=true;finDraw()">Все дни</button></div>${table}`;
+}
 function finRecMain(x, up) {
   const r = FIN.rec;
   const intro = `<h2>Журнал администратора и Kaspi Pay</h2><div class="muted" style="margin-bottom:8px">Выручка по дням: продажи Kaspi Pay по выписке (по дню продажи) и доходы по журналу администратора. В журнале есть и наличные, поэтому обычно журнал больше. Красным дни, где по Kaspi пришло больше, чем записано в журнале.</div>`;
@@ -2968,7 +2986,7 @@ function finRecMain(x, up) {
   const col = { bad: 'var(--bad)', info: 'var(--muted, #888)', ok: 'var(--ok)', wait: 'var(--muted, #888)' };
   const table = `<div class="fin-piv"><table><tr><th>День</th><th>Kaspi Pay</th><th>Журнал: доходы</th><th>Разница</th><th style="text-align:left">Что это значит</th></tr>` +
     (rows.length ? rows.map(d => `<tr><td>${esc(d.date.slice(0, 5))}</td><td>${money(d.kaspi)}</td><td>${money(d.jour)}</td><td style="color:${d.st === 'bad' ? 'var(--bad)' : 'inherit'}">${money(d.diff)}</td><td style="text-align:left;white-space:normal;color:${col[d.st]}">${esc(d.note || 'сходится')}</td></tr>`).join('') : `<tr><td colspan="5" style="text-align:left">Расхождений нет.</td></tr>`) + `</table></div>`;
-  return up + intro + mon + sum + `<div class="chips" style="margin:6px 0"><button class="chip ${!r.all ? 'on' : ''}" onclick="FIN.rec.all=false;finDraw()">Только что не сошлось</button><button class="chip ${r.all ? 'on' : ''}" onclick="FIN.rec.all=true;finDraw()">Все дни</button></div>` + table +
+  return up + mon + finAltHtml(x, r) + intro + sum + `<div class="chips" style="margin:6px 0"><button class="chip ${!r.all ? 'on' : ''}" onclick="FIN.rec.all=false;finDraw()">Только что не сошлось</button><button class="chip ${r.all ? 'on' : ''}" onclick="FIN.rec.all=true;finDraw()">Все дни</button></div>` + table +
     `<div class="muted" style="margin-top:6px">Расходы журнала с выпиской Kaspi Pay не сравниваются: с этого счёта деньги в основном уходят на карту Kaspi Gold. Их сверим, когда будет выписка Kaspi Gold.</div>`;
 }
 // ----- Пары «туда и обратно» (займы, возвраты): одна статья обеим операциям -----
@@ -3153,7 +3171,7 @@ function finCloseHtml() {
     const ok = b => b ? '<span style="color:var(--ok)">да</span>' : '<span style="color:var(--bad)">нет</span>';
     const hint = {
       all: `счета с операциями: ${esc(a.accounts.join(', ') || 'нет')}; выписка до конца месяца: ${esc(a.fullTo.join(', ') || 'нет')}`,
-      rec: `остатки выписок: ${a.balances.length ? a.balances.map(b => esc(b.acc) + ' ' + (b.ok == null ? 'без начала' : b.ok ? 'сходится' : 'не сходится')).join(', ') : 'нет данных'}${a.jour ? `; журнал против Kaspi: ${a.jour.bad ? 'не сошлось дней: ' + a.jour.bad : 'сходится'} (журнал по ${esc(a.jour.lastJour || '-')})` : ''}`,
+      rec: `остатки выписок: ${a.balances.length ? a.balances.map(b => esc(b.acc) + ' ' + (b.ok == null ? 'без начала' : b.ok ? 'сходится' : 'не сходится')).join(', ') : 'нет данных'}${a.jour ? `; журнал против Kaspi: ${a.jour.bad ? 'не сошлось дней: ' + a.jour.bad : 'сходится'} (журнал по ${esc(a.jour.lastJour || '-')})` : ''}${a.jour && a.jour.altBad != null && !a.jour.altErr ? `; Altegio против журнала: ${a.jour.altBad ? 'не совпало дней: ' + a.jour.altBad : 'совпадает'}` : ''}${a.jour && a.jour.bank ? `; безнал Altegio и банк до ${esc(a.jour.bank.to)}: ${a.jour.bank.pct > 0 ? '+' : ''}${a.jour.bank.pct}%` : ''}`,
       cat: `без статьи: ${a.opsOpen} из ${a.ops}; чеков на проверке: ${a.wait}`,
       zp: 'по Altegio и журналу (таблица сверки зарплаты)',
       viv: 'ниже: итоги месяца и выводы для клиента',
