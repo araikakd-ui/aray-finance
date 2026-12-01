@@ -2829,7 +2829,7 @@ function finOpsHtml(d) {
   const qLine = op => {
     if (op.q) return `<div class="fin-op-h"><span class="muted">Спросили клиента: ${esc(op.q.text)}</span>${op.q.answer || op.q.comment ? `<br><b>Ответ${op.q.by ? ' (' + esc(op.q.by) + ')' : ''}:</b> ${esc([op.q.answer, op.q.comment].filter(Boolean).join('. '))}` : '<br><span class="muted">Ответа пока нет.</span>'}</div>`;
     if (o.ask !== op.id) return '';
-    const def = `Что это за ${op.sum > 0 ? 'поступление' : 'платёж'}: ${op.date}, ${op.sum > 0 ? '+' : ''}${money(op.sum)}${op.who ? ', ' + op.who : ''}? ${op.sum > 0 ? 'Откуда эти деньги' : 'За что платили'} и к какой статье отнести?`;
+    const def = `Что это за ${op.sum > 0 ? 'поступление' : 'платёж'}: ${op.date}, ${op.sum > 0 ? '+' : ''}${money(op.sum)}${op.who ? ', ' + op.who : op.text ? ', ' + op.text.slice(0, 60) : ''}? ${op.sum > 0 ? 'Откуда эти деньги' : 'За что платили'} и к какой статье отнести?`;
     return `<div class="fin-op-h fin-ask"><textarea id="finAskT" rows="3">${esc(def)}</textarea><div class="chips" style="margin-top:6px"><button class="chip on" onclick="finOpsAsk('${esc(op.id)}')">Отправить клиенту</button><button class="chip" onclick="FIN.ops.ask='';finDraw()">Отмена</button></div><div class="muted">Вопрос уйдёт проверяющим клиента (собственнику) в приложение и придёт напоминанием в 10:00. Ответ появится здесь.</div></div>`;
   };
   const rows = x.ops.map(op => `<div class="fin-op"><div class="muted">${esc(op.date)}</div>
