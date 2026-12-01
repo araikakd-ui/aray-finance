@@ -2878,6 +2878,7 @@ function finDraw() {
   if (FIN.view === 'close') { $app.innerHTML = finHead + finCloseHtml(); return; }
   if (FIN.view === 'flow') { $app.innerHTML = finHead + finFlowHtml(); return; }
   if (FIN.view === 'agents') { $app.innerHTML = finHead + finAgentsHtml(); return; }
+  if (FIN.view === 'assist') { $app.innerHTML = finHead + finAssistHtml(); return; }
   if (FIN.cur === '*') { $app.innerHTML = finHead + finStartHtml(); return; }
   const cl = ME.clients || [], d = FIN.data[FIN.cur], st = finStatus(d);
   const sum = k => cl.reduce((a, c) => { const x = FIN.data[c.code]; return a + (x && !x.error && x.mode !== 'invoices' ? (k === 'tasks' ? x.tasks.length : x[k]) : 0); }, 0);
@@ -3097,6 +3098,62 @@ function finAgentsHtml() {
     ${i.kind === 'ask' && !i.decision ? `<div class="chips" style="margin-top:6px"><button class="chip on" onclick="finAgDecide('${esc(i.id)}',true)">Одобрить</button><button class="chip" onclick="finAgDecide('${esc(i.id)}',false)">Отклонить</button></div>` : i.decision ? `<div class="muted" style="font-size:12px;margin-top:4px">${esc(i.decision)} ${esc(i.decidedAt || '')}${i.picked ? ', агент забрал' : ', ждёт агента'}</div>` : i.kind === 'error' ? '<div style="color:var(--bad);font-size:12px">ошибка</div>' : ''}</div>`;
   return head + `<h2>Ждут вашего решения <span class="muted">${wait.length}</span></h2><div class="card">${wait.map(card).join('') || '<div class="muted">Ничего не ждёт.</div>'}</div>
     <h2>Что сделали агенты</h2><div class="card">${rest.slice(0, 40).map(card).join('') || '<div class="muted">Агенты ещё ничего не присылали. Их подключает сессия «сервер» на ноутбуке.</div>'}</div>`;
+}
+// ----- v42 Ассистент (только администратор, просьба Арайлым 30.11, «да» 02.12): то же, что панель «Ассистент EsepDos» на ноутбуке.
+// Сводку присылает ноутбук (после проверки и раз в минуту, пока запущены «Мониторинг кнопки»). Кнопки встают в очередь,
+// ноутбук забирает их и выполняет сам (подпись ЭЦП только там), итог виден здесь и приходит в Telegram.
+FIN.as = { data: null };
+function finAsLoad() { if (!FIN.as.data) finDraw(); apiFor(CLIENT, 'assist').then(r => { FIN.as.data = r; if (FIN.view === 'assist') finDraw(); }).catch(e => { FIN.as.data = { error: e.message }; if (FIN.view === 'assist') finDraw(); }); }
+function finAsPress(b64) {
+  let b; try { b = JSON.parse(decodeURIComponent(escape(atob(b64)))); } catch (e) { return; }
+  if (b.confirm && !confirm(b.confirm)) return;
+  let note = '';
+  if (b.note) { note = prompt('Что поправить? Коротко:'); if (note === null) return; }
+  if (b.inp) { const x = document.getElementById(b.inp); note = (x && x.value || '').trim(); if (!note) { if (x) x.focus(); return; } }
+  apiFor(CLIENT, 'assistAct', { data: b.data, note, label: b.label }).then(() => { toast('Принято. Выполнит ноутбук, когда будет включён'); finAsLoad(); }).catch(e => toast(e.message));
+}
+function finAsBtn(b, extra) {
+  if (!b || !b.data) return '';
+  const x = Object.assign({}, b, extra || {}), enc = btoa(unescape(encodeURIComponent(JSON.stringify(x))));
+  const q = /^stadd:/.test(b.data) ? null : (FIN.as.data && FIN.as.data.queue || []).find(i => i.data === b.data && i.status !== 'выполнено');
+  if (q) return `<span class="badge b-wait" style="margin-right:4px">${esc(b.label)}: ${esc(q.status)}</span>`;
+  return `<button class="chip ${b.ok ? 'on' : ''}" onclick="finAsPress('${enc}')">${esc(b.label)}</button>`;
+}
+function finAssistHtml() {
+  const x = FIN.as.data;
+  const head = `<div class="chips" style="margin-bottom:10px;align-items:center"><button class="chip" onclick="finAsLoad()">Обновить</button>${x && x.at ? `<span class="muted" style="font-size:12px">Ноутбук прислал сводку ${esc(x.at)}${x.snap && x.snap.time ? ', проверка ' + esc(x.snap.time) : ''}</span>` : ''}</div>`;
+  if (!x) return head + '<div class="muted">Загружаю…</div>';
+  if (x.error) return head + `<div class="muted">${esc(x.error)}</div>`;
+  const S = x.snap;
+  if (!S) return head + '<div class="card">Ноутбук ещё не присылал сводку. Она появится, когда на ноутбуке запущена задача «Мониторинг кнопки».</div>';
+  const T = S.tiles || {}, tile = (l, n, c) => `<div><b style="color:${n ? c : 'var(--ok)'}">${n || 0}</b><span class="muted">${esc(l)}</span></div>`;
+  const soon = d => d ? `<span class="muted" style="white-space:nowrap;font-size:12px">${esc(d)}</span>` : '';
+  let h = head + `<div class="fin-k">${tile('ждёт одобрения', T.wait, 'var(--accent,#3b82f6)')}${tile('в работе в кабинетах', T.inWork, 'var(--bad)')}${tile('ЭАВР ждут покупателя', T.eavrWait, 'var(--warn)')}${tile('ЭСФ к выписке', T.esfNeed, 'var(--bad)')}${tile('ключи ЭЦП меньше 30 дней', T.keysSoon, 'var(--warn)')}</div>`;
+  const q = (x.queue || []).filter(i => i.status !== 'выполнено' || (i.doneAt && i.doneAt.slice(0, 10) === new Date().toLocaleDateString('ru-RU')));
+  if (q.length) h += `<h2>Нажато здесь</h2><div class="card">${q.map(i => `<div class="row" style="padding:4px 0;align-items:flex-start"><span>${esc(i.label || i.data)}${i.note ? ' <span class="muted">(' + esc(i.note) + ')</span>' : ''}${i.text ? `<div class="muted" style="font-size:12px;white-space:pre-wrap">${esc(i.text)}</div>` : ''}</span><span class="badge ${i.status === 'выполнено' ? 'b-ok' : 'b-wait'}">${esc(i.status)}</span></div>`).join('')}</div>`;
+  h += `<h2>🧭 Что важно сегодня</h2><div class="card">${S.aiError ? `<div class="muted">ИИ сегодня не ответил: ${esc(S.aiError)}</div>` : (S.important || []).length ? S.important.map(i => `<div class="row" style="padding:4px 0"><span>${esc(i.task)}<div class="muted" style="font-size:12px">${esc(i.company)}</div></span>${soon(i.due ? 'до ' + i.due : '')}</div>`).join('') : '<div class="muted">Срочного нет.</div>'}</div>`;
+  const wj = (S.journal || []).map(r => `<div class="fin-item"><div>📒 ${esc(r.agent)} · ${esc(r.client)}: изменений ${r.changes}, вопросов ${r.questions} <span class="muted" style="font-size:12px">${esc(r.time)}</span></div><div class="chips" style="margin-top:6px">${finAsBtn({ label: '✅ Принять всё и внести', data: r.ok, ok: true, confirm: 'Принять все изменения агента и внести в модель?' })}${finAsBtn({ label: '✖️ Отклонить всё', data: r.no, confirm: 'Отклонить всё?' })}</div><div class="muted" style="font-size:12px">По одному пункту: «Журнал агентов» на ноутбуке.</div></div>`).join('');
+  const ww = (S.waiting || []).map(a => `<div class="fin-item"><div>${esc(a.what)}</div><div class="muted" style="font-size:12px">${esc(a.agent)} · ${esc(a.company)}${a.budget ? ' · бюджет ' + esc(a.budget) : ''} · с ${esc(a.created)}${a.draft ? ' · черновик PDF пришёл в Telegram' : ''}</div>${a.detail ? `<div style="white-space:pre-wrap;font-size:12px;margin-top:4px">${esc(a.detail)}</div>` : ''}<div class="chips" style="margin-top:6px">${(a.buttons || []).map(b => finAsBtn(b)).join('')}</div></div>`).join('');
+  h += `<h2>Ждёт одобрения <span class="muted">${(S.waiting || []).length + (S.journal || []).length}</span></h2><div class="card">${wj + ww || '<div class="muted">Ничего не ждёт.</div>'}</div>`;
+  if ((S.decided || []).length) h += `<details class="card"><summary>Последние решения</summary>${S.decided.map(d => `<div class="row" style="padding:4px 0"><span>${esc(d.what)}<div class="muted" style="font-size:12px">${esc(d.when)} · ${esc(d.agent)} · ${esc(d.company)}</div></span><span class="badge">${esc(d.status)}</span></div>`).join('')}</details>`;
+  h += `<h2>Сроки</h2><div class="card">${(S.deadlines || []).length ? S.deadlines.map(d => `<div class="row" style="padding:4px 0"><span>${esc(d.what)}<div class="muted" style="font-size:12px">${esc(d.where)}</div></span><span style="white-space:nowrap;${d.soon ? 'color:var(--bad)' : ''}">${esc(d.date)}</span></div>`).join('') : '<div class="muted">Ближайших сроков нет.</div>'}</div>`;
+  if ((S.news || []).length) h += `<h2>Новые сообщения КГД</h2><div class="card">${S.news.map(n => `<div class="row" style="padding:4px 0"><span>${n.relevant ? '🟠 ' : ''}${esc(n.title)}<div class="muted" style="font-size:12px">${esc(n.where)}${n.note ? ' · ' + esc(n.note) : ''}</div></span>${soon(n.date)}</div>`).join('')}</div>`;
+  (S.groups || []).forEach(g => {
+    h += `<h2>${esc(g.name)} <span class="muted">${g.items.length}</span></h2>`;
+    g.items.forEach((c, ci) => {
+      const id = 'asadd' + esc(String(c.addData || ci)).replace(/\W/g, '');
+      let b = `<details class="card"><summary><b>${esc(c.title)}</b> <span class="muted" style="font-size:12px">${esc(c.bits || '')}</span></summary>`;
+      if ((c.line || []).length) b += `<div style="font-size:13px;margin:6px 0">${c.line.map(esc).join(' · ')}</div>`;
+      (c.inWork || []).forEach(w => { b += `<div class="row" style="padding:4px 0;align-items:flex-start"><span style="color:var(--bad)">🔴 ${esc(w.what)} (висит ${esc(w.days)} дн.)${w.explain ? `<div class="muted" style="font-size:12px">ИИ: ${esc(w.explain)}</div>` : ''}</span>${finAsBtn(w.button)}</div>`; });
+      if ((c.eavr || []).length || c.eavrDone) b += `<div style="font-weight:600;margin-top:8px">ЭАВР за 90 дней: требуют внимания ${(c.eavr || []).length}, готовых ${c.eavrDone || 0}</div>` + (c.eavr || []).map(a => `<div class="row" style="padding:3px 0"><span>№${esc(a.n)} ${esc(a.buyer)}<div class="muted" style="font-size:12px">${esc(a.date)}</div></span><span style="text-align:right">${money(a.sum)}<div style="font-size:12px;${a.warn ? 'color:var(--bad)' : ''}">${esc(a.label)}</div></span></div>`).join('');
+      if (c.deals) {
+        b += `<div style="font-weight:600;margin-top:8px">Открытые дела из «Статус работы» (${c.deals.length})</div>` + c.deals.map(d => `<div class="row" style="padding:4px 0;align-items:flex-start"><span style="white-space:pre-wrap">${esc(d.text)}${d.due ? ` <span class="badge ${d.soon ? 'b-bad' : 'b-wait'}">до ${esc(d.due)}</span>` : ''}</span>${finAsBtn(d.button)}</div>`).join('');
+        if (c.addData) b += `<div style="display:flex;gap:6px;margin-top:6px"><input id="${id}" placeholder="Новое дело (срок можно: до 05.12)" maxlength="500" style="flex:1">${finAsBtn({ label: '＋ Добавить', data: c.addData, inp: id })}</div>`;
+      }
+      h += b + '</details>';
+    });
+  });
+  return h + '<div class="muted" style="font-size:12px;margin-top:10px">Кнопки выполняет ноутбук: подпись ЭЦП, кабинеты и закрытые папки только там. Если ноутбук выключен, кнопка ждёт. Чат с агентом и файлы: в Ассистенте на ноутбуке.</div>';
 }
 // «Товары и остатки»: остатки из Altegio (обновляются каждое утро в 7:00), что закончилось и что на исходе
 FIN.stock = { code: '', data: null, f: 'all' };
@@ -3592,7 +3649,7 @@ FIN.view = 'panel';
 FIN.close = { code: '', month: '', data: null, busy: '' };
 function finTabsHtml() {
   const t = (k, label, on, soon) => `<button class="chip ${on ? 'on' : ''}" ${soon ? 'disabled style="opacity:.5"' : `onclick="${k}"`}>${label}${soon ? ' <span class="muted" style="font-size:11px">скоро</span>' : ''}</button>`;
-  return `<div class="chips" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Клиенты', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}${ME.user.admin ? t("FIN.view='agents';finAgLoad()", 'Агенты', FIN.view === 'agents') : ''}<button class="chip ${SCREEN ? 'on' : ''}" style="margin-left:auto" onclick="screenToggle()">${SCREEN ? '🙈 Имена скрыты' : '🙈 Режим для скрина'}</button></div>`;
+  return `<div class="chips" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Клиенты', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}${ME.user.admin ? t("FIN.view='assist';finAsLoad()", 'Ассистент', FIN.view === 'assist') + t("FIN.view='agents';finAgLoad()", 'Агенты', FIN.view === 'agents') : ''}<button class="chip ${SCREEN ? 'on' : ''}" style="margin-left:auto" onclick="screenToggle()">${SCREEN ? '🙈 Имена скрыты' : '🙈 Режим для скрина'}</button></div>`;
 }
 function finCloseClients() { return (ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }); }
 function finCloseLoad(keep) {
