@@ -181,6 +181,16 @@
   @media (min-width: 821px) { .fin-grid.wide .fin-op { grid-template-columns: 82px minmax(0, 1fr) 130px 480px; } }
   .fin-op:focus-within { background: var(--field); border-radius: 10px; }
   .fin-keys { font-size: 12px; margin: 2px 0 6px; }
+  .fin-tr { cursor: pointer; }
+  .fin-tr:hover td { background: var(--field); }
+  .fin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-bottom: 6px; }
+  .fin-tile { cursor: pointer; border: 1px solid transparent; transition: border-color .15s; }
+  .fin-tile:hover { border-color: var(--accent); }
+  .fin-tnum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .fin-tnum > div { background: var(--field); border-radius: 10px; padding: 8px; }
+  .fin-tnum b, .fin-tnum span { display: block; }
+  .fin-open { margin-top: 10px; color: var(--accent); font-weight: 600; text-align: right; }
+  @media (max-width: 520px) { .fin-tnum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .fin-kan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
   .fin-kan > div { min-width: 0; background: var(--bg); border-radius: 14px; padding: 10px; }
   .fin-kan h2 { margin: 2px 0 8px; font-size: 15px; }
@@ -2681,6 +2691,26 @@ function sheetViewDraw() {
   const inp = document.getElementById('xlsQ');
   inp.oninput = () => { v.q = inp.value; clearTimeout(v.t); v.t = setTimeout(() => { sheetViewDraw(); const n = document.getElementById('xlsQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
 }
+// v40 «Скачать мои данные»: один Excel со всеми данными клиента (собственник и финансист)
+async function dataDownload(code) {
+  toast('Готовлю файл, это может занять до минуты…');
+  try {
+    const j = await apiFor(code || CLIENT, 'dataExport');
+    const bin = atob(j.data), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast(IN_TG ? 'Если файл не скачался, откройте app.esepdos.kz в браузере' : 'Файл скачан');
+  } catch (e) { toast('Не получилось: ' + e.message); }
+}
+function dataEntry() {
+  const old = document.getElementById('dataEntry'); if (old) old.remove();
+  if (!ME || !ME.user || !ME.user.approver || ME.user.admin || VIEW_AS || TAB !== 'reports') return;
+  $app.insertAdjacentHTML('beforeend', `<div class="card" id="dataEntry" style="display:flex;align-items:center;gap:10px;margin-top:12px"><span style="font-size:22px">📥</span><div style="flex:1"><b>Скачать мои данные</b><div class="muted" style="font-size:13px">Все операции, чеки, отчёты, товары и переписка одним файлом Excel</div></div><button class="chip on" onclick="dataDownload()">Скачать</button></div>`);
+}
+{ const _drw = drawReports; drawReports = function (...a) { const r = _drw.apply(this, a); dataEntry(); return r; }; }
 async function sheetDownload(sheet) {
   toast('Готовлю файл…');
   try {
@@ -2785,7 +2815,7 @@ function finDraw() {
   const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${roleSelHtml('fin')}<button class="chip" style="flex:none" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">Обновить</button></div>` + finTabsHtml();
   if (FIN.view === 'close') { $app.innerHTML = finHead + finCloseHtml(); return; }
   if (FIN.view === 'flow') { $app.innerHTML = finHead + finFlowHtml(); return; }
-  if (FIN.cur === '*') { $app.innerHTML = finHead + finPanelHtml(); return; }
+  if (FIN.cur === '*') { $app.innerHTML = finHead + finStartHtml(); return; }
   const cl = ME.clients || [], d = FIN.data[FIN.cur], st = finStatus(d);
   const sum = k => cl.reduce((a, c) => { const x = FIN.data[c.code]; return a + (x && !x.error && x.mode !== 'invoices' ? (k === 'tasks' ? x.tasks.length : x[k]) : 0); }, 0);
   const left = `<div class="card"><h2 style="margin-top:0">Клиенты</h2><div class="fin-row" onclick="FIN.cur='*';finDraw()"><span><b>Все клиенты</b><br><span class="muted">панель: дела, неделя, сроки</span></span><span class="muted">‹</span></div>` + cl.map(c => { const x = FIN.data[c.code], s = finStatus(x);
@@ -2803,17 +2833,26 @@ function finDraw() {
   else if (d.mode === 'invoices') right = `<div class="card"><b>${esc(name)}</b><div class="muted" style="margin:6px 0 10px">Клиент в режиме «Только счета»: учёта по нему нет, только счета на оплату.</div><button class="btn sec" onclick="finGo('home')">Открыть счета</button></div>`;
   else {
     const dm = s => { const p = String(s).split('-'); return p[2] + '.' + p[1]; }, mm = d.month.split('-');
-    const chk = (kind, list, box) => list.map(([k, t]) => `<div class="fin-chk" onclick="finTick('${kind}','${k}')"><span class="fin-box ${box[k] ? 'on' : ''}">${box[k] ? '✓' : ''}</span><span style="flex:1">${t}</span>${box[k] ? `<span class="muted">${esc([box[k].by, box[k].at].filter(Boolean).join(', '))}</span>` : ''}</div>`).join('');
+    // v40: галочка ставится квадратиком; нажатие на текст открывает экран, где шаг делается; справа подсказка, что осталось
+    const hint = finChkHint(d);
+    const chk = (kind, list, box) => list.map(([k, t]) => { const h = hint[kind + ':' + k] || hint[k] || ['', ''], go = FIN_CHK_GO[kind + ':' + k] || FIN_CHK_GO[k] || '';
+      return `<div class="fin-chk" style="cursor:default"><span class="fin-box ${box[k] ? 'on' : ''}" style="cursor:pointer" title="Отметить: шаг сделан" onclick="finTick('${kind}','${k}')">${box[k] ? '✓' : ''}</span><span style="flex:1;${go ? 'cursor:pointer' : ''}" ${go ? `onclick="${go}"` : ''}>${t}${go ? ' <span style="color:var(--accent)">›</span>' : ''}</span>${h[0] ? `<span style="font-size:13px;color:${h[1] === 'ok' ? 'var(--ok)' : h[1] === 'bad' ? 'var(--bad)' : 'var(--hint)'}">${esc(h[0])}</span>` : ''}${box[k] ? `<span class="muted" style="font-size:12px">${esc([box[k].by, box[k].at].filter(Boolean).join(', '))}</span>` : ''}</div>`; }).join('');
     const done = (list, box) => list.filter(([k]) => box[k]).length + ' из ' + list.length;
     const tabs = [['over', 'Обзор'], ['ops', 'Операции' + (d.opsNew ? ' (' + d.opsNew + ')' : '')], ['piv', 'ДДС по выпискам'], ['rec', 'Сверка'], ['docs', 'Документы' + (d.wait + d.err ? ' (' + (d.wait + d.err) + ')' : '')], ['qs', 'Вопросы' + (d.qOpen ? ' (' + d.qOpen + ')' : '')], ['chat', 'Переписка' + (d.chatNew ? ' (' + d.chatNew + ')' : '')], ['tasks', 'Задачи' + (d.tasks.length ? ' (' + d.tasks.length + ')' : '')]];
     let body = '';
     if (FIN.tab === 'over') body = `<div class="fin-k"><div style="cursor:pointer" onclick="FIN.tab='ops';finDraw();finOpsLoad()"><b>${d.opsNew || 0}</b><span class="muted">операции без статьи</span></div><div><b>${d.wait + d.err}</b><span class="muted">документы на проверке</span></div><div><b>${d.qOpen}</b><span class="muted">вопросы без ответа</span></div><div><b>${d.tasks.length}</b><span class="muted">открытые задачи${d.tasksLate ? ', просрочено ' + d.tasksLate : ''}</span></div></div>
       <div class="muted" style="margin-bottom:10px">Последний документ от клиента: ${esc(d.lastDoc || 'нет')}</div>
-      <div class="chips" style="margin-bottom:6px"><button class="chip" onclick="FIN.tab='ops';finDraw();finOpsLoad()">Выписки и операции</button><button class="chip" onclick="finGo('docs')">Документы</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="finGo('reports')">Отчёты</button><button class="chip" onclick="finGo('sheets')">Таблицы (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
+      <div class="chips" style="margin-bottom:6px"><button class="chip" onclick="FIN.tab='ops';finDraw();finOpsLoad()">Выписки и операции</button><button class="chip" onclick="finGo('docs')">Документы</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="finGo('reports')">Отчёты</button><button class="chip" onclick="finGo('sheets')">Таблицы (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные</button></div>
       <h2>Неделя с ${dm(d.week)} <span class="muted">${done(FIN_W, d.checksWeek)}</span></h2>${chk('w', FIN_W, d.checksWeek)}
       <h2>Закрытие месяца: ${MONTHS[Number(mm[1]) - 1].toLowerCase()} ${mm[0]} <span class="muted">${done(FIN_M, d.checksMonth)}</span></h2>${chk('m', FIN_M, d.checksMonth)}
-      <div class="muted" style="margin-top:8px">Галочки ставите вы сами, когда шаг сделан. Их видят все финансисты этого клиента.</div>`;
+      <div class="muted" style="margin-top:8px">Нажмите на название шага, чтобы перейти туда, где он делается. Галочку в квадратике ставите сами, когда шаг сделан. Галочки видят все финансисты этого клиента.</div>`;
     if (FIN.tab === 'ops') body = finOpsHtml(d);
+    if (FIN.tab === 'stock') body = finStockHtml();
+    if (FIN.tab === 'rep') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="finGo('reports')">ОПиУ и ДДС (отчёты клиента)</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="FIN.tab='piv';finDraw();finPivLoad()">ДДС по выпискам</button><button class="chip" onclick="FIN.view='close';finDraw();finCloseLoad()">Закрытие месяца</button><button class="chip" onclick="finMoney()">💰 Деньги и мастера</button></div>
+      <div class="chips"><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
+      <div class="muted" style="margin-top:8px">ОПиУ и аналитика открываются экраном клиента, назад через «Сводку».</div>`;
+    if (FIN.tab === 'ref') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="FIN.tab='ops';FIN.ops.rules=true;finDraw();finOpsLoad()">Правила статей</button><button class="chip" onclick="finGo('sheets')">Все таблицы клиента (Excel)</button></div>
+      <div class="muted">Статьи, товары, сотрудники и настройки клиента пока правятся через «Таблицы (Excel)»: скачать лист, поправить, загрузить обратно.</div>`;
     if (FIN.tab === 'piv') body = finPivHtml();
     if (FIN.tab === 'rec') body = finRecHtml();
     if (FIN.tab === 'chat') body = chatHtml(FIN.cur);
@@ -2826,10 +2865,70 @@ function finDraw() {
         <div class="chips" style="margin-top:6px"><button class="chip on" onclick="finTaskAdd()">Поставить</button></div><div class="muted">Сотруднику придёт сообщение в Telegram (если клиент не на паузе).</div></div>`;
     right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">${esc(d.name)}</b><span style="display:flex;gap:8px;align-items:center"><button class="chip fin-wbtn" onclick="finWide()">${FIN.wide ? 'Показать список клиентов' : 'Во всю ширину'}</button><span class="fb ${st[1]}">${esc(st[0])}</span></span></div>
       ${d.paused ? '<div class="muted" style="margin-bottom:8px">Клиент на паузе: сотрудники сейчас не присылают документы.</div>' : ''}
-      <div class="chips" style="margin-bottom:12px">${tabs.map(([k, t]) => `<button class="chip ${k === FIN.tab ? 'on' : ''}" onclick="FIN.tab='${k}';finDraw();if(FIN.tab==='ops')finOpsLoad();if(FIN.tab==='piv')finPivLoad();if(FIN.tab==='rec')finRecLoad();if(FIN.tab==='chat'){CHAT.mode='fin';CHAT.data=null;chatLoad(FIN.cur,finDraw)}">${t}</button>`).join('')}</div>${body}</div>`;
+      ${finSectHtml(tabs)}${body}</div>`;
   }
   $app.innerHTML = finHead + `
     <div class="fin-grid${FIN.wide ? ' wide' : ''}"><div>${left}</div><div>${right}</div></div>`;
+}
+// ----- v40 Разделы как в 1С: сверху разделы, под ними вкладки раздела. Внутри просто, по одному экрану. -----
+const FIN_SECT = [
+  ['over', 'Обзор', ['over']],
+  ['bank', 'Банк и выписки', ['ops', 'piv', 'rec']],
+  ['buy', 'Покупки и склад', ['docs', 'stock']],
+  ['zp', 'Зарплата', null],
+  ['os', 'Основные средства', null],
+  ['link', 'Связь с клиентом', ['qs', 'chat', 'tasks']],
+  ['rep', 'Отчёты', ['rep']],
+  ['ref', 'Справочники', ['ref']],
+];
+// куда ведёт шаг недели (w:) и месяца (m:) и что по нему осталось
+const FIN_CHK_GO = {
+  'w:vyp': "finTabGo('ops')", 'w:sv': "finTabGo('rec')", 'w:chk': "finTabGo('docs')", 'w:st': "FIN.ops.status='open';finTabGo('ops')", 'w:q': "finTabGo('qs')",
+  'm:all': "finTabGo('ops')", 'm:rec': "finTabGo('rec')", 'm:cat': "FIN.ops.status='open';finTabGo('ops')", 'm:zp': 'finMoney()', 'm:viv': "finTabGo('rep')",
+  'm:send': "FIN.view='close';FIN.close.code=FIN.cur;finDraw();finCloseLoad()" };
+function finChkHint(d) {
+  const ops = d.opsNew || 0, docs = (d.wait || 0) + (d.err || 0), q = d.qOpen || 0, rec = d.recon || 'нет';
+  const vyp = d.opDays == null ? ['выписок нет', 'bad'] : [`выписка по ${String(d.lastOp).slice(0, 5)}`, d.opDays > 7 ? 'bad' : 'ok'];
+  return { vyp: vyp, all: vyp, sv: [`остатки: ${rec}`, rec === 'сошлось' ? 'ok' : /не сходится/.test(rec) ? 'bad' : ''], rec: [`остатки: ${rec}`, rec === 'сошлось' ? 'ok' : /не сходится/.test(rec) ? 'bad' : ''],
+    chk: docs ? [`на проверке ${docs}`, 'bad'] : ['чеков нет ✓', 'ok'], st: ops ? [`без статьи ${ops}`, 'bad'] : ['всё разнесено ✓', 'ok'],
+    cat: ops + docs ? [`без статьи ${ops}, чеков ${docs}`, 'bad'] : ['всё разнесено ✓', 'ok'], q: q ? [`без ответа ${q}`, ''] : ['вопросов нет', 'ok'] };
+}
+function finTabGo(k) {
+  FIN.tab = k; finDraw();
+  if (k === 'ops') finOpsLoad(); if (k === 'piv') finPivLoad(); if (k === 'rec') finRecLoad(); if (k === 'stock') finStockLoad();
+  if (k === 'chat') { CHAT.mode = 'fin'; CHAT.data = null; chatLoad(FIN.cur, finDraw); }
+}
+async function finMoney() { finLeave(); if (FIN.cur && FIN.cur !== '*' && FIN.cur !== CLIENT) await switchClient(FIN.cur); openMoney(); }
+function finSectHtml(tabs) {
+  const name = {}; tabs.forEach(([k, t]) => name[k] = t); name.stock = 'Товары и остатки'; name.rep = 'Отчёты'; name.ref = 'Справочники';
+  const cur = FIN_SECT.find(x => x[2] && x[2].indexOf(FIN.tab) >= 0) || FIN_SECT[0];
+  const cnt = sec => (sec[2] || []).reduce((a, k) => { const m = String(name[k] || '').match(/\((\d+)\)$/); return a + (m ? +m[1] : 0); }, 0);
+  const top = FIN_SECT.map(sec => { const n = cnt(sec);
+    return sec[2] ? `<button class="chip ${sec === cur ? 'on' : ''}" style="font-weight:600" onclick="finTabGo('${sec[2][0]}')">${sec[1]}${n && sec[0] !== 'over' ? ` <span style="opacity:.7">${n}</span>` : ''}</button>`
+      : `<button class="chip" disabled style="opacity:.45">${sec[1]} <span style="font-size:11px">скоро</span></button>`; }).join('');
+  const sub = cur[2].length > 1 ? `<div class="chips" style="margin:-4px 0 12px;padding-left:10px;border-left:3px solid var(--accent)">${cur[2].map(k => `<button class="chip ${k === FIN.tab ? 'on' : ''}" onclick="finTabGo('${k}')">${name[k] || k}</button>`).join('')}</div>` : '';
+  return `<div class="chips" style="margin-bottom:10px">${top}</div>${sub}`;
+}
+// «Товары и остатки»: остатки из Altegio (обновляются каждое утро в 7:00), что закончилось и что на исходе
+FIN.stock = { code: '', data: null, f: 'all' };
+function finStockLoad() {
+  const S = FIN.stock, code = FIN.cur; if (S.code !== code) S.data = null; S.code = code;
+  apiFor(code, 'goods').then(r => { if (FIN.cur !== code) return; S.data = r; if (FIN.on && FIN.tab === 'stock') finDraw(); }).catch(e => { S.data = { error: e.message }; if (FIN.on) finDraw(); });
+}
+function finStockHtml() {
+  const S = FIN.stock, x = S.code === FIN.cur ? S.data : null;
+  if (!x) return '<div class="muted">Загружаю товары…</div>';
+  if (x.error) return `<div class="muted">${esc(x.error)}</div>`;
+  const L = (x.goods || []).map(g => Object.assign({}, g, { st: g.stock == null ? 'no' : g.stock < 0 ? 'neg' : g.stock === 0 ? 'out' : g.min && g.stock <= g.min ? 'low' : 'ok' }));
+  if (!L.length) return '<div class="muted">Товаров нет: у клиента не подключён Altegio или склад пустой.</div>';
+  const n = k => L.filter(g => g.st === k).length, F = S.f;
+  const O = { neg: 0, out: 1, low: 2, ok: 3, no: 4 }, show = L.filter(g => F === 'all' || g.st === F || (F === 'low' && (g.st === 'out' || g.st === 'neg')) || (F === 'out' && g.st === 'neg')).sort((a, b) => (O[a.st] - O[b.st]) || a.title.localeCompare(b.title, 'ru'));
+  const lab = { neg: ['минус: проверить', 'ls'], out: ['закончился', 'ls'], low: ['мало', 'at'], ok: ['есть', 'ok'], no: ['нет данных', 'no'] };
+  const sum = L.reduce((a, g) => a + (g.stock > 0 && g.buy ? g.stock * g.buy : 0), 0);
+  return `<div class="fin-k"><div><b>${L.length}</b><span class="muted">товаров</span></div><div><b style="color:var(--bad)">${n('out') + n('neg')}</b><span class="muted">закончились${n('neg') ? ', из них с минусом ' + n('neg') : ''}</span></div><div><b style="color:var(--warn)">${n('low')}</b><span class="muted">меньше минимума</span></div><div><b>${money(sum)}</b><span class="muted">на складе по закупочной цене</span></div></div>
+    <div class="chips" style="margin-bottom:6px">${[['all', 'Все'], ['low', 'Закончились и мало'], ['out', 'Закончились']].map(([k, t]) => `<button class="chip ${F === k ? 'on' : ''}" onclick="FIN.stock.f='${k}';finDraw()">${t}</button>`).join('')}</div>
+    <div class="fin-piv"><table><tr><th style="text-align:left">Товар</th><th>Остаток</th><th>Минимум</th><th>Закуп, ₸</th><th style="text-align:left">Статус</th></tr>${show.map(g => `<tr><td style="text-align:left;white-space:normal">${esc(g.title)}</td><td>${g.stock == null ? '-' : g.stock + ' ' + esc(g.unit === 'pc' ? 'шт' : g.unit || '')}</td><td>${g.min || '<span class="muted">-</span>'}</td><td>${g.buy ? money(g.buy) : '<span class="muted">-</span>'}</td><td style="text-align:left"><span class="fb ${lab[g.st][1]}">${lab[g.st][0]}</span></td></tr>`).join('')}</table></div>
+    <div class="muted" style="margin-top:8px">Остатки из Altegio, обновляются каждое утро в 7:00. «Мало» видно, только если у товара задан минимальный остаток.</div>`;
 }
 // ----- Операции из выписок: загрузить выписку, разнести по статьям -----
 FIN.ops = { code: '', status: 'open', month: '', data: null, busy: '', ask: '', rules: false, focus: '' };
@@ -3146,6 +3245,27 @@ function finChatAbout(id) {
   CHAT.thread = ''; FIN.tab = 'chat'; CHAT.mode = 'fin'; CHAT.data = null; finDraw(); chatLoad(FIN.cur, finDraw);
 }
 // ----- Панель «всё сразу» (v39, макет 1): стартовый экран финансиста по всем клиентам -----
+// v40 Первый экран рабочего места (просьба Арайлым 01.12): сначала выбрать клиента. Крупные карточки клиентов
+// с главными цифрами, ниже дела по всем клиентам, внизу служебное одной строкой.
+function finStartHtml() {
+  // v40 вариант Г (решение Арайлым 01.12): первый экран: таблица клиентов, нажатие на строку открывает страницу клиента
+  const cl = ME.clients || [], D = c => FIN.data[c.code], pm = finPrevMonth();
+  const red = (v, bad) => `<td style="${v && bad ? 'color:var(--bad);font-weight:600' : ''}">${v || 0}</td>`;
+  const rows = cl.map(c => { const d = D(c), s = finStatus(d), open = `FIN.view='panel';FIN.cur='${esc(c.code)}';FIN.tab='over';finDraw()`;
+    const name = `<td style="text-align:left"><b>${esc(c.name)}</b></td>`;
+    if (!d || d.error || d.mode === 'invoices') return `<tr class="fin-tr" onclick="${open}">${name}<td>${esc(d && d.fin || 'Арайлым')}</td><td colspan="7" class="muted" style="text-align:left">${!d ? 'загружаю…' : d.error ? esc(d.error) : 'только счета на оплату, учёта нет'}</td><td style="text-align:left"><span class="fb ${s[1]}">${esc(s[0])}</span></td></tr>`;
+    const old = d.opDays == null || d.opDays > 7, rep = (d.checksMonth || {}).send ? '<span style="color:var(--ok)">отправлен ✓</span>' : 'до 10.' + pm.mm;
+    return `<tr class="fin-tr" onclick="${open}">${name}<td>${esc(d.fin || 'Арайлым')}</td>${red(d.opsNew, true)}${red(d.wait + d.err, true)}${red(d.qOpen)}${red(d.tasks.length)}${red(d.chatNew, true)}
+      <td style="${old ? 'color:var(--bad)' : ''}">${d.opDays == null ? 'нет' : esc(d.lastOp.slice(0, 5))}</td><td style="${/не сходится/.test(d.recon || '') ? 'color:var(--bad)' : ''}">${esc(d.recon || 'нет')}</td><td>${rep}</td><td style="text-align:left"><span class="fb ${s[1]}">${esc(s[0])}</span></td></tr>`; }).join('');
+  const eavr = cl.filter(c => D(c) && D(c).noEavr);
+  const adm = ME.user.admin ? `<div class="chips" style="margin-top:6px">
+      <button class="chip" onclick="finLeave();openFeedback()">Предложения и заявки с сайта${FB_UNREAD ? ' <b style="color:var(--bad)">' + FB_UNREAD + '</b>' : ''}</button>
+      <button class="chip" onclick="finLeave();openUsers()">Пользователи и доступы</button><button class="chip" onclick="finLeave();openUsers()">+ Новый клиент</button>
+      ${eavr.map(c => `<button class="chip" onclick="FIN.view='panel';FIN.cur='${esc(c.code)}';finDraw()">Счета без акта (ЭАВР), «${esc(c.name)}»: ${D(c).noEavr}</button>`).join('')}</div>
+      <div class="muted" style="font-size:12px;margin-top:2px">Эта строка видна только вам.</div>` : '';
+  return `<h1 style="margin:4px 0 10px">Клиенты <span class="muted" style="font-size:14px;font-weight:400">нажмите на строку, чтобы открыть клиента</span></h1>
+    <div class="card fin-piv"><table><tr><th style="text-align:left">Клиент</th><th>Финансист</th><th>Без статьи</th><th>Чеки</th><th>Вопросы</th><th>Задачи</th><th>Сообщения</th><th>Выписка по</th><th>Остатки</th><th>Отчёт за ${pm.name}</th><th style="text-align:left">Статус</th></tr>${rows}</table></div>${adm}`;
+}
 function finPanelHtml() {
   const cl = ME.clients || [], D = c => FIN.data[c.code], acc = cl.filter(c => { const d = D(c); return d && !d.error && d.mode !== 'invoices'; });
   const prevM = (() => { const t = new Date(); const d = new Date(t.getFullYear(), t.getMonth() - 1, 1); return { name: MONTHS[d.getMonth()].toLowerCase(), mm: ('0' + (t.getMonth() + 1)).slice(-2) }; })();
@@ -3260,7 +3380,7 @@ FIN.view = 'panel';
 FIN.close = { code: '', month: '', data: null, busy: '' };
 function finTabsHtml() {
   const t = (k, label, on, soon) => `<button class="chip ${on ? 'on' : ''}" ${soon ? 'disabled style="opacity:.5"' : `onclick="${k}"`}>${label}${soon ? ' <span class="muted" style="font-size:11px">скоро</span>' : ''}</button>`;
-  return `<div class="chips" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Панель', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}${ME.user.admin ? t('', 'Агенты', false, true) : ''}</div>`;
+  return `<div class="chips" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Клиенты', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}${ME.user.admin ? t('', 'Агенты', false, true) : ''}</div>`;
 }
 function finCloseClients() { return (ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }); }
 function finCloseLoad(keep) {
@@ -3425,7 +3545,92 @@ function finOpsAccept() {
   if (!ids.length) { toast('В этом списке подсказок нет. Откройте «С подсказкой».'); return; }
   apiFor(FIN.cur, 'opsSet', { ids, accept: true }).then(r => { toast('Принято: ' + r.changed); finOpsLoad(true); }).catch(e => toast(e.message));
 }
-{ const _dh = drawHome; drawHome = function (...a) { const r = _dh.apply(this, a); finEntry(); chatEntry(); return r; }; }
+// ===== v40: «Деньги и мастера» (собственник) и «Что заканчивается» (администратор центра) =====
+function homeExtraEntry() {
+  ['moneyEntry', 'stockEntry'].forEach(i => { const o = document.getElementById(i); if (o) o.remove(); });
+  if (!ME || !ME.user || ME.user.admin || TAB !== 'home' || CUR) return;
+  if (ME.client && ME.client.mode === 'invoices') return;
+  const card = (id, ico, t, sub, fn) => `<div class="card" id="${id}" onclick="${fn}" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">${ico}</span><div style="flex:1"><b>${t}</b><div class="muted" style="font-size:13px">${sub}</div></div><span class="muted">›</span></div>`;
+  const anchor = document.getElementById('botTip') || document.getElementById('chatEntry');
+  const html = ME.user.approver ? card('moneyEntry', '💰', 'Деньги и мастера', 'Хватит ли денег до конца месяца, выручка каждого мастера', 'openMoney()')
+    : card('stockEntry', '📦', 'Что заканчивается', 'Отметьте, что нужно заказать', 'openStock()');
+  if (anchor) anchor.insertAdjacentHTML('afterend', html); else $app.insertAdjacentHTML('afterbegin', html);
+}
+const MONEY = { data: null, m: 'cur', staff: null };
+function openMoney() { TAB = 'money'; MONEY.data = null; MONEY.staff = null; drawMoney(); window.scrollTo(0, 0);
+  api('money').then(r => { MONEY.data = r; drawMoney(); }).catch(e => { MONEY.data = { error: e.message }; drawMoney(); }); moneyStaffLoad(); }
+function moneyStaffLoad() {
+  const t = new Date(), f = MONEY.m === 'cur' ? new Date(t.getFullYear(), t.getMonth(), 1) : new Date(t.getFullYear(), t.getMonth() - 1, 1);
+  const to = MONEY.m === 'cur' ? t : new Date(t.getFullYear(), t.getMonth(), 0), want = MONEY.m;
+  MONEY.staff = null; drawMoney();
+  api('daily', { from: ymd(f), to: ymd(to) }).then(d => { if (MONEY.m !== want) return; MONEY.staff = d; drawMoney(); }).catch(e => { MONEY.staff = { error: e.message }; drawMoney(); });
+}
+function drawMoney() {
+  if (TAB !== 'money') return;
+  const x = MONEY.data, back = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div>`;
+  let cash = '<div class="card"><div class="muted">Считаю…</div></div>';
+  if (x && x.error) cash = `<div class="card"><div class="muted">${esc(x.error)}</div></div>`;
+  else if (x) {
+    const rem = x.days - x.day + 1, share = rem / x.days, last = `${x.days}.${x.month.slice(5)}`;
+    const have = x.balances.reduce((a, b) => a + b.sum, 0) + (x.cash ? x.cash.sum : 0);
+    const zp = Math.round((x.planZp || 0) * share), other = Math.max(0, (x.plan || 0) - (x.spent || 0)), need = zp + other;
+    const free = have - need, rev = Math.round((x.planRev || 0) * share), end = free + rev;
+    const col = v => v < 0 ? 'var(--bad)' : 'var(--ok)';
+    const kv = (a, b, muted) => `<div class="kv"><span${muted ? ' class="muted"' : ''}>${a}</span><b>${b}</b></div>`;
+    cash = `<h2>Хватит ли денег до ${last}</h2><div class="card">
+      ${kv('<b>Сейчас на счетах и в кассе</b>', tg0(have))}
+      ${x.balances.map(b => kv(esc(b.acc) + ` <span class="muted" style="font-size:12px">на ${esc(b.at.slice(0, 5))}</span>`, tg0(b.sum), true)).join('')}
+      ${x.cash ? kv(`Касса <span class="muted" style="font-size:12px">подсчёт ${esc(x.cash.at.slice(0, 5))}</span>`, tg0(x.cash.sum), true) : ''}
+      <div style="border-top:1px solid var(--line);margin:8px 0"></div>
+      ${kv(`<b>Нужно заплатить до ${last}</b> <span class="muted" style="font-size:12px">по плану</span>`, tg0(need))}
+      ${kv(`Зарплата мастерам за ${rem} дн.`, tg0(zp), true)}
+      ${kv(`Остальные расходы месяца${x.spent ? ' (план ' + tg0(x.plan) + ', уже потрачено ' + tg0(x.spent) + ')' : ''}`, tg0(other), true)}
+      <details style="margin:2px 0 6px"><summary class="muted" style="font-size:13px;cursor:pointer">из чего план расходов</summary>${(x.planLines || []).map(l => kv(esc(l.name), tg0(l.sum), true)).join('')}</details>
+      <div style="border-top:1px solid var(--line);margin:8px 0"></div>
+      ${kv('<b>Останется, если новой выручки не будет</b>', `<span style="color:${col(free)}">${tg0(free)}</span>`)}
+      ${kv(`Выручка до ${last} по плану`, '+' + tg0(rev), true)}
+      ${kv('<b>Останется на конец месяца</b>', `<span style="color:${col(end)}">${tg0(end)}</span>`)}
+      ${free < 0 ? `<div style="color:var(--bad);margin-top:6px">⚠️ Без новой выручки денег не хватит на ${tg0(-free)}. Не откладывайте крупные покупки до поступлений.</div>` : `<div style="color:var(--ok);margin-top:6px">✅ Обязательные платежи месяца покрыты деньгами, которые уже есть.</div>`}
+      ${x.installments.length ? `<div class="muted" style="margin-top:8px;font-size:13px">Рассрочки в этом месяце: ${x.installments.map(i => esc(i.name) + ' ' + tg0(i.sum)).join(', ')}. Платятся с Kaspi Кредита.</div>` : ''}
+      ${x.planTax ? `<div class="muted" style="margin-top:6px;font-size:13px">Налог по упрощёнке: откладывайте около ${tg0(x.planTax)} в месяц, платится до 25 февраля и 25 августа.</div>` : ''}
+      <div class="muted" style="margin-top:8px;font-size:12px">Это оценка: остатки по последним загруженным выпискам (дата рядом со счётом), расходы и выручка по плану финмодели. Чем свежее выписки, тем точнее.</div></div>`;
+  }
+  const S = MONEY.staff;
+  let staff = '<div class="card"><div class="muted">Считаю по Altegio…</div></div>';
+  if (S && S.error) staff = `<div class="card"><div class="muted">${esc(S.error)}</div></div>`;
+  else if (S) {
+    const by = {}; (S.days || []).forEach(dd => Object.entries(dd.staff || {}).forEach(([n, v]) => { const k = n.trim(); by[k] = by[k] || { sum: 0, visits: 0 }; by[k].sum += v.sum || 0; by[k].visits += v.visits || 0; }));
+    const tot = Object.values(by).reduce((a, v) => a + v.sum, 0), m = monthNow();
+    const rows = Object.entries(by).sort((a, b) => b[1].sum - a[1].sum).map(([n, v]) => { const r = ruleFor(S.staff || [], n, m), pct = r && r.pct > 0 && !/собственни/i.test(r.role || '') ? r.pct : 0;
+      return `<tr><td style="text-align:left">${esc(n)}</td><td>${tg0(v.sum)}</td><td>${v.visits || '-'}</td><td>${v.visits ? tg0(Math.round(v.sum / v.visits)) : '-'}</td><td>${tot ? Math.round(v.sum / tot * 100) + '%' : '-'}</td><td>${pct ? tg0(Math.round(v.sum * pct / 100)) + ` <span class="muted">(${pct}%)</span>` : '<span class="muted">-</span>'}</td></tr>`; }).join('');
+    staff = `<div class="card"><div class="fin-piv"><table><tr><th style="text-align:left">Мастер</th><th>Выручка</th><th>Клиентов</th><th>Средний чек</th><th>Доля</th><th>Начислено</th></tr>${rows || '<tr><td colspan="6" class="muted">Нет данных за этот период.</td></tr>'}<tr class="t"><td style="text-align:left">Всего</td><td>${tg0(tot)}</td><td></td><td></td><td></td><td></td></tr></table></div>
+      <div class="muted" style="margin-top:6px;font-size:12px">По Altegio: услуги, где клиент пришёл. «Начислено» по проценту мастера из листа «Сотрудники».</div></div>`;
+  }
+  $app.innerHTML = back + cash + `<h2>Мастера</h2><div class="chips" style="margin-bottom:6px"><button class="chip ${MONEY.m === 'cur' ? 'on' : ''}" onclick="MONEY.m='cur';moneyStaffLoad()">Этот месяц</button><button class="chip ${MONEY.m === 'prev' ? 'on' : ''}" onclick="MONEY.m='prev';moneyStaffLoad()">Прошлый месяц</button></div>` + staff;
+}
+// администратор центра: что закончилось, отметить и попросить заказать
+const STOCKV = { data: null, all: false, sel: {} };
+function openStock() { TAB = 'stock'; STOCKV.data = null; STOCKV.sel = {}; drawStock(); window.scrollTo(0, 0);
+  api('goods').then(r => { STOCKV.data = r; drawStock(); }).catch(e => { STOCKV.data = { error: e.message }; drawStock(); }); }
+function drawStock() {
+  if (TAB !== 'stock') return;
+  const x = STOCKV.data, back = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div>`;
+  if (!x || x.error) { $app.innerHTML = back + `<div class="card"><div class="muted">${x ? esc(x.error) : 'Загружаю товары…'}</div></div>`; return; }
+  const L = (x.goods || []).filter(g => g.stock != null), low = g => g.stock <= 0 || (g.min && g.stock <= g.min);
+  const show = L.filter(g => STOCKV.all || low(g)).sort((a, b) => (low(b) - low(a)) || a.title.localeCompare(b.title, 'ru'));
+  const n = Object.keys(STOCKV.sel).filter(k => STOCKV.sel[k]).length;
+  $app.innerHTML = back + `<h2>Что заканчивается</h2><div class="card">
+    <div class="chips" style="margin-bottom:6px"><button class="chip ${!STOCKV.all ? 'on' : ''}" onclick="STOCKV.all=false;drawStock()">Закончились и мало (${L.filter(low).length})</button><button class="chip ${STOCKV.all ? 'on' : ''}" onclick="STOCKV.all=true;drawStock()">Все товары (${L.length})</button></div>
+    ${show.map(g => `<label class="fin-chk" style="cursor:pointer"><input type="checkbox" style="width:20px;height:20px;flex:none;margin:0" ${STOCKV.sel[g.title] ? 'checked' : ''} onchange="STOCKV.sel[${JSON.stringify(g.title).replace(/"/g, '&quot;')}]=this.checked;drawStock()"><span style="flex:1;text-align:left">${esc(g.title)}</span><span class="${low(g) ? 'fb ls' : 'muted'}" style="flex:none">${g.stock <= 0 ? 'нет' : g.stock + ' шт'}${g.min ? ' · мин ' + g.min : ''}</span></label>`).join('') || '<div class="muted">Всё есть 👍</div>'}
+    <textarea id="stNote" rows="2" placeholder="комментарий, например: срочно, клиент ждёт" style="width:100%;box-sizing:border-box;margin-top:8px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"></textarea>
+    <button class="btn" style="margin-top:8px" ${n ? '' : 'disabled'} onclick="stockOrder()">Нужно заказать${n ? ' (' + n + ')' : ''}</button>
+    <div class="muted" style="margin-top:6px;font-size:12px">Список уйдёт финансисту в переписку и собственнику в Telegram. Остатки из Altegio, обновляются каждое утро.</div></div>`;
+}
+function stockOrder() {
+  const items = Object.keys(STOCKV.sel).filter(k => STOCKV.sel[k]), note = (document.getElementById('stNote') || {}).value || '';
+  api('stockOrder', { items, note }).then(r => { toast('Отправлено: ' + r.n + ' поз.'); STOCKV.sel = {}; drawStock(); }).catch(e => toast('Не отправилось: ' + e.message));
+}
+{ const _dh = drawHome; drawHome = function (...a) { const r = _dh.apply(this, a); finEntry(); chatEntry(); homeExtraEntry(); return r; }; }
 
 viewAsBar();
 start();
