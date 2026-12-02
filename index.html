@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="theme-color" content="#0f1216">
+<meta name="theme-color" content="#0b1422">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EsepDos">
@@ -15,18 +15,20 @@
 <style>
   /* Свой вид «Финансы с Арайлым»: темная тема по умолчанию, светлая ниже (html.light) */
   :root {
-    --bg: #1a1e25;          /* карточки */
-    --bg2: #0f1216;         /* фон страницы */
-    --field: #242a33;       /* поля ввода */
-    --text: #f2f4f6;
-    --hint: #8f97a3;
-    --accent: #2fd1b2;      /* бирюзовый */
-    --accent-text: #08201b;
-    --gold: #f4c542;        /* акцент для главных цифр */
+    --bg: #13203a;          /* карточки (синий бренд, 03.12.2026) */
+    --bg2: #0b1422;         /* фон страницы */
+    --field: #0f1c31;       /* поля ввода */
+    --text: #e6ecf4;
+    --hint: #9fb0c6;
+    --accent: #4fd6c1;      /* бирюзовый: ссылки, выделенный текст */
+    --accent-text: #0f2440; /* текст на кнопках */
+    --btn: #2ed3b5;         /* кнопки */
+    --btn-h: #4fe0c6;
+    --gold: #4fd6c1;        /* главные цифры (жёлтый больше не используем) */
     --ok: #3ccf7f;
     --warn: #f0a92e;
     --bad: #ff6b6b;
-    --line: rgba(143, 151, 163, .18);
+    --line: #22324d;
     --radius: 18px;
     --top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
   }
@@ -34,7 +36,7 @@
   html, body { margin: 0; background: var(--bg2); color: var(--text);
     font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
   main { padding: calc(var(--top) + 12px) 12px 96px; max-width: 640px; margin: 0 auto; }
-  .hero .big { color: #062019; }
+  .hero .big { color: #0f2440; }
   .gold { color: var(--gold); }
   .stock .big { color: var(--gold); }
   .qa { border: 0; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); font-size: 20px; font-weight: 700; flex: 0 0 auto; }
@@ -51,7 +53,7 @@
   .muted { color: var(--hint); font-size: 13px; }
   .big { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .hero { background: linear-gradient(135deg, #2fd1b2 0%, #17a58b 100%); color: var(--accent-text); }
+  .hero { background: linear-gradient(135deg, #2ed3b5 0%, #1f9e90 100%); color: var(--accent-text); }
   .hero .muted { color: color-mix(in srgb, var(--accent-text) 80%, transparent); }
   .bar { height: 6px; border-radius: 3px; background: var(--bg2); overflow: hidden; margin-top: 6px; }
   .bar > i { display: block; height: 100%; background: var(--accent); }
@@ -64,8 +66,9 @@
   .doc + .doc { margin-top: -2px; }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 2px 8px; }
   .chip { border: 0; background: var(--bg); color: var(--text); padding: 7px 12px; border-radius: 99px; font: inherit; font-size: 14px; white-space: nowrap; }
-  .chip.on { background: var(--accent); color: var(--accent-text); }
-  button.btn { border: 0; width: 100%; padding: 13px; border-radius: 12px; font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-text); }
+  .chip.on { background: var(--btn); color: var(--accent-text); }
+  button.btn { border: 0; width: 100%; padding: 13px; border-radius: 12px; font: inherit; font-weight: 600; background: var(--btn); color: var(--accent-text); }
+  @media (hover: hover) { button.btn:not(.sec):not(.ok):not(.bad):not(:disabled):hover, .chip.on:hover { background: var(--btn-h); } }
   button.btn.sec { background: var(--field); color: var(--text); }
   button.btn.ok { background: var(--ok); } button.btn.bad { background: var(--bad); }
   button.btn:disabled { opacity: .5; }
@@ -105,7 +108,7 @@
   .notes { background: color-mix(in srgb, var(--warn) 12%, transparent); border-radius: 10px; padding: 10px; font-size: 13px; margin-top: 8px; }
   .period { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .period select { background: var(--bg); font-size: 14px; padding: 8px; }
-  .toast { background: #2b323d; }
+  .toast { background: #22324d; }
   .rep td { padding: 6px 3px; }
   .rep td:first-child { width: 46%; }
   .rep tr.g td { font-weight: 700; border-top: 2px solid var(--line); }
@@ -124,7 +127,7 @@
   .alert:first-child { border-top: 0; }
   .kv b, .alert b { white-space: nowrap; }
   .hero .kv { border-color: color-mix(in srgb, var(--accent-text) 25%, transparent); }
-  .refresh { position: fixed; top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); background: #2b323d; color: #cfd6e0; font-size: 12px; padding: 4px 12px; border-radius: 10px; z-index: 9; opacity: .92; pointer-events: none; }
+  .refresh { position: fixed; top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); background: #22324d; color: #e6ecf4; font-size: 12px; padding: 4px 12px; border-radius: 10px; z-index: 9; opacity: .92; pointer-events: none; }
   .photos .muted.wait { padding: 10px 0; }
   .tg { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .arr { display: inline-block; width: 13px; color: var(--hint); font-size: 11px; }
@@ -148,21 +151,21 @@
   .hm i { font-style: normal; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text); cursor: pointer; }
   .hm i.fut { background: transparent; border: 1px dashed var(--line); color: var(--hint); cursor: default; }
   .sbar { display: flex; gap: 2px; height: 24px; margin: 8px 0 6px; }
-  .sbar i { display: flex; align-items: center; justify-content: center; border-radius: 5px; font-size: 11px; font-style: normal; font-weight: 700; color: #10151a; min-width: 3px; }
+  .sbar i { display: flex; align-items: center; justify-content: center; border-radius: 5px; font-size: 11px; font-style: normal; font-weight: 700; color: #0f2440; min-width: 3px; }
   .pf { position: relative; height: 8px; background: var(--bg2); border-radius: 4px; margin: 3px 0 8px; }
   .pf i { position: absolute; left: 0; top: 0; height: 8px; border-radius: 4px; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 7px; }
   .pf u { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text); }
   /* Светлая тема: включается, когда в Telegram светлая тема. Блоки те же, меняются только цвета */
   html.light {
-    --bg: #ffffff; --bg2: #eceef1; --field: #e9ebef; --text: #0e1116; --hint: #545b66;
-    --accent: #0f8a7d; --accent-text: #ffffff; --gold: #9a6c00; --ok: #17864a; --warn: #a96800; --bad: #d23a40;
-    --line: rgba(30, 35, 45, .14);
+    --bg: #ffffff; --bg2: #eef2f7; --field: #e8edf3; --text: #0f2440; --hint: #4d5f78;
+    --accent: #1f9e90; --accent-text: #ffffff; --btn: #1f9e90; --btn-h: #17877b; --gold: #1e3a5f; --ok: #17864a; --warn: #a96800; --bad: #d23a40;
+    --line: rgba(15, 36, 64, .13);
   }
   html.light body { -webkit-font-smoothing: auto; }
-  html.light .card { box-shadow: 0 1px 3px rgba(20, 25, 35, .08); border: 1px solid #dde0e5; }
+  html.light .card { box-shadow: 0 1px 3px rgba(15, 36, 64, .08); border: 1px solid #dbe3ec; }
   html.light input[type="checkbox"] { accent-color: var(--accent); }
-  html.light .hero { border: 0; color: #fff; }
+  html.light .hero { border: 0; color: #fff; background: linear-gradient(135deg, #1e3a5f 0%, #0f2440 100%); }
   html.light .hero .big { color: #fff; }
   html.light input, html.light select, html.light textarea { color-scheme: light; }
   html.light nav { background: #ffffff; }
@@ -189,7 +192,9 @@
   .fin-ai { flex: none; width: 250px; padding: 10px 14px; box-sizing: border-box; }
   .fin-ai .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
   @media (max-width: 700px) { .fin-top { flex-direction: column; } .fin-ai { width: auto; } }
-  #finBack { padding: calc(var(--top) + 10px) 12px 0; max-width: 640px; margin: 0 auto; }
+  #finBack { padding: calc(var(--top) + 10px) 12px 0; max-width: 640px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .chip.thm { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 34px; padding: 0; flex: none; color: var(--text); }
+  .chip.thm svg { display: block; }
   body:not(.fin) #finBack + main { padding-top: 8px; }
   body.fin #finBack { display: none; }
   .fin-cards { display: none; }
@@ -231,7 +236,7 @@
   @media (max-width: 520px) { .fin-k { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .fin-chk { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--field); cursor: pointer; }
   .fin-box { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--hint); flex: none; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
-  .fin-box.on { background: var(--ok); border-color: var(--ok); color: #08201b; }
+  .fin-box.on { background: var(--ok); border-color: var(--ok); color: #0f2440; }
   .fin-item { padding: 10px 0; border-top: 1px solid var(--field); }
   .fin-op { display: grid; grid-template-columns: 82px minmax(0, 1fr) 130px 340px; gap: 10px; align-items: center; padding: 10px 6px; border-top: 1px solid var(--field); }
   .fin-op-s { text-align: right; font-weight: 600; white-space: nowrap; }
@@ -2467,7 +2472,8 @@ function applyTheme() {
   const q = new URLSearchParams(location.search).get('theme'), p = themePref();
   const light = q ? q === 'light' : p === 'tg' ? (IN_TG ? tg.colorScheme === 'light' : !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) : p === 'light';
   document.documentElement.classList.toggle('light', light);
-  const bg = light ? '#eceef1' : '#0f1216', bar = light ? '#ffffff' : '#1a1e25';
+  document.querySelectorAll('.thm').forEach(b => { b.outerHTML = thmBtn(); });   // значок день / ночь
+  const bg = light ? '#eef2f7' : '#0b1422', bar = light ? '#ffffff' : '#13203a';
   if (tg) {
     try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
     try { if (tg.setBottomBarColor) tg.setBottomBarColor(bar); } catch (e) {}
@@ -2897,10 +2903,22 @@ async function apiFor(code, action, data) {
   if (j.error) throw new Error(j.error === 'inv_only' ? 'только счета' : j.error);
   return j;
 }
+// Луна днём (перейти в ночь), солнце ночью (перейти в день). Нарисованы, а не эмодзи: одинаковы на всех телефонах.
+const THM_MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const THM_SUN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+function thmBtn() {
+  const light = document.documentElement.classList.contains('light');
+  return `<button class="chip thm" onclick="thmToggle()" aria-label="Дневная или ночная тема" title="${light ? 'Ночная тема' : 'Дневная тема'}">${light ? THM_MOON : THM_SUN}</button>`;
+}
+function thmToggle() {
+  setThemePref(document.documentElement.classList.contains('light') ? 'dark' : 'light');
+  const p = themePref(); document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === p));
+}
+// Полоска вверху экранов (не на рабочем месте): слева «‹ Рабочее место» для администратора, справа день / ночь
 function finBackBar() {
-  if (document.getElementById('finBack') || !ME || !ME.user || !ME.user.admin || VIEW_AS) return;
+  if (document.getElementById('finBack') || !ME || !ME.user) return;
   const b = document.createElement('div'); b.id = 'finBack';
-  b.innerHTML = '<button class="chip" onclick="finOpen()">‹ Рабочее место</button>';
+  b.innerHTML = (ME.user.admin && !VIEW_AS ? '<button class="chip" onclick="finOpen()">‹ Рабочее место</button>' : '<span></span>') + thmBtn();
   $app.parentNode.insertBefore(b, $app);
 }
 function finEntry() {
@@ -2945,7 +2963,7 @@ function finTick(kind, key) {
     .catch(e => { if (on) delete box[key]; toast('Не сохранилось: ' + e.message); if (FIN.on) finDraw(); });
 }
 function finDraw() {
-  const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${roleSelHtml('fin')}<button class="chip" style="flex:none" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">Обновить</button></div>` + finTabsHtml();
+  const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${roleSelHtml('fin')}<button class="chip" style="flex:none" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">Обновить</button>${thmBtn()}</div>` + finTabsHtml();
   if (FIN.view === 'close') { $app.innerHTML = finHead + finCloseHtml(); return; }
   if (FIN.view === 'flow') { $app.innerHTML = finHead + finFlowHtml(); return; }
   if (FIN.view === 'agents') { $app.innerHTML = finHead + finAgentsHtml(); return; }
