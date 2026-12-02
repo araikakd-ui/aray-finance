@@ -182,6 +182,7 @@
   .fin-op:focus-within { background: var(--field); border-radius: 10px; }
   .fin-keys { font-size: 12px; margin: 2px 0 6px; }
   .fin-tr { cursor: pointer; }
+  .fin-tabs { flex-wrap: wrap; overflow-x: visible; }
   .fin-cards { display: none; }
   .fin-cc { cursor: pointer; }
   .fin-ccn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
@@ -3570,15 +3571,22 @@ function finStartHtml() {
       <div class="muted" style="margin-top:2px;font-size:13px">${esc(d.fin || 'Арайлым')} · выписка <span style="${old ? 'color:var(--bad)' : ''}">${d.opDays == null ? 'нет' : 'по ' + esc(d.lastOp.slice(0, 5))}</span>${bad ? ' · <span style="color:var(--bad)">остатки не сходятся</span>' : ''}</div>
       ${m.length ? `<div class="fin-ccn">${m.map(x => `<div><b style="${x[2] ? 'color:var(--bad)' : ''}">${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>` : '<div style="margin-top:8px;color:var(--ok)">Всё разнесено ✓</div>'}
       <div class="muted" style="margin-top:8px;font-size:13px">Отчёт за ${pm.name}: ${sent ? '<span style="color:var(--ok)">отправлен ✓</span>' : 'до 10.' + pm.mm}</div></div>`; }).join('');
+  // v43 сверху: что сделать сегодня по всем клиентам и новые заявки (просьба Арайлым 02.12.2026)
+  const acc = cl.map(D).filter(d => d && !d.error && d.mode !== 'invoices');
+  const sum = f => acc.reduce((a, d) => a + (f(d) || 0), 0);
+  const tot = [['без статьи', sum(d => d.opsNew), 1], ['чеков на проверке', sum(d => d.wait + d.err), 1], ['сообщений', sum(d => d.chatNew), 1], ['вопросов без ответа', sum(d => d.qOpen), 0], ['задач', sum(d => d.tasks.length), 0]].filter(x => x[1]);
+  const todo = acc.length ? `<div class="card" style="margin-bottom:10px"><div class="muted" style="font-size:13px;margin-bottom:6px">Сегодня по всем клиентам</div>${tot.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:6px 16px">${tot.map(x => `<span><b style="font-size:18px${x[2] ? ';color:var(--bad)' : ''}">${x[1]}</b> ${x[0]}</span>`).join('')}</div>` : '<span style="color:var(--ok)">Всё разнесено и проверено ✓</span>'}</div>` : '';
+  const newIn = ME.user.admin && (LEAD_NEW || FB_UNREAD) ? `<div class="card" style="margin-bottom:10px;border:1.5px solid var(--accent);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      ${LEAD_NEW ? `<button class="chip on" onclick="finLeave();openLeads()">📞 Новые заявки с сайта: ${LEAD_NEW}</button>` : ''}${FB_UNREAD ? `<button class="chip on" onclick="finLeave();openFeedback()">📬 Новые предложения: ${FB_UNREAD}</button>` : ''}</div>` : '';
   const eavr = cl.filter(c => D(c) && D(c).noEavr);
   const adm = ME.user.admin ? `<div class="chips" style="margin-top:6px">
       <button class="chip" onclick="finLeave();openLeads()">📞 Заявки с сайта${LEAD_NEW ? ' <b style="color:var(--bad)">' + LEAD_NEW + '</b>' : ''}</button>
       <button class="chip" onclick="finLeave();openFeedback()">📬 Предложения с сайта${FB_UNREAD ? ' <b style="color:var(--bad)">' + FB_UNREAD + '</b>' : ''}</button>
-      <button class="chip" onclick="finLeave();openUsers()">Пользователи и доступы</button><button class="chip" onclick="finLeave();openUsers()">+ Новый клиент</button>
-      ${eavr.map(c => `<button class="chip" onclick="FIN.view='panel';FIN.cur='${esc(c.code)}';finDraw()">Счета без акта (ЭАВР), «${esc(c.name)}»: ${D(c).noEavr}</button>`).join('')}</div>
-      <div class="muted" style="font-size:12px;margin-top:2px">Эта строка видна только вам.</div>` : '';
+      <button class="chip" onclick="finLeave();openUsers()">Пользователи, доступы, новый клиент</button>
+      ${eavr.map(c => `<button class="chip" onclick="FIN.view='panel';FIN.cur='${esc(c.code)}';finDraw()">Счета без акта (ЭАВР), «${esc(c.name)}»: ${D(c).noEavr}</button>`).join('')}</div>` : '';
   return `<h1 style="margin:4px 0 10px">Клиенты <span class="muted" style="font-size:14px;font-weight:400">нажмите, чтобы открыть клиента</span></h1>
-    <div class="fin-cards">${cards}</div>
+    ${newIn}${todo}<div class="fin-cards">${cards}</div>
     <div class="card fin-piv fin-wtab"><table><tr><th style="text-align:left">Клиент</th><th>Финансист</th><th>Без статьи</th><th>Чеки</th><th>Вопросы</th><th>Задачи</th><th>Сообщения</th><th>Выписка по</th><th>Остатки</th><th>Отчёт за ${pm.name}</th><th style="text-align:left">Статус</th></tr>${rows}</table></div>${adm}`;
 }
 function finPanelHtml() {
@@ -3718,7 +3726,7 @@ FIN.view = 'panel';
 FIN.close = { code: '', month: '', data: null, busy: '' };
 function finTabsHtml() {
   const t = (k, label, on, soon) => `<button class="chip ${on ? 'on' : ''}" ${soon ? 'disabled style="opacity:.5"' : `onclick="${k}"`}>${label}${soon ? ' <span class="muted" style="font-size:11px">скоро</span>' : ''}</button>`;
-  return `<div class="chips" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Клиенты', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}${ME.user.admin ? t("FIN.view='assist';finAsLoad()", 'Ассистент', FIN.view === 'assist') + t("FIN.view='agents';finAgLoad()", 'Агенты', FIN.view === 'agents') : ''}<button class="chip ${SCREEN ? 'on' : ''}" style="margin-left:auto" onclick="screenToggle()">${SCREEN ? '🙈 Имена скрыты' : '🙈 Режим для скрина'}</button></div>`;
+  return `<div class="chips fin-tabs" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Клиенты', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}${ME.user.admin ? t("FIN.view='assist';finAsLoad()", 'Ассистент', FIN.view === 'assist') + t("FIN.view='agents';finAgLoad()", 'Агенты', FIN.view === 'agents') : ''}<button class="chip ${SCREEN ? 'on' : ''}" style="margin-left:auto" onclick="screenToggle()">${SCREEN ? '🙈 Имена скрыты' : '🙈 Режим для скрина'}</button></div>`;
 }
 function finCloseClients() { return (ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }); }
 function finCloseLoad(keep) {
