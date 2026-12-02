@@ -2972,7 +2972,7 @@ function finDraw() {
     if (FIN.tab === 'os') body = finOsHtml();
     if (FIN.tab === 'rep') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="finGo('reports')">ОПиУ и ДДС (отчёты клиента)</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="FIN.tab='piv';finDraw();finPivLoad()">ДДС по выпискам</button><button class="chip" onclick="FIN.view='close';finDraw();finCloseLoad()">Закрытие месяца</button><button class="chip" onclick="finMoney()">💰 Деньги и мастера</button></div>
       <div class="chips" style="margin-top:4px"><button class="chip on" onclick="finTabGo('pl')">🔄 Обновить отчёт за месяц из журнала</button></div>
-      <div class="chips"><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
+      <div class="chips"><button class="chip" onclick="finLeave();openSheets(FIN.cur)">📊 Таблицы клиента (Excel)</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
       <div class="muted" style="margin-top:8px">ОПиУ и аналитика открываются экраном клиента, назад через «Сводку».</div>${finRepChart()}`;
     if (FIN.tab === 'ref') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="FIN.tab='ops';FIN.ops.rules=true;finDraw();finOpsLoad()">Правила статей</button><button class="chip" onclick="finGo('sheets')">Все таблицы клиента (Excel)</button></div>
       <div class="muted">Статьи, товары, сотрудники и настройки клиента пока правятся через «Таблицы (Excel)»: скачать лист, поправить, загрузить обратно.</div>`;
@@ -3583,7 +3583,7 @@ function finStartHtml() {
   const adm = ME.user.admin ? `<div class="chips" style="margin-top:6px">
       <button class="chip" onclick="finLeave();openLeads()">📞 Заявки с сайта${LEAD_NEW ? ' <b style="color:var(--bad)">' + LEAD_NEW + '</b>' : ''}</button>
       <button class="chip" onclick="finLeave();openFeedback()">📬 Предложения с сайта${FB_UNREAD ? ' <b style="color:var(--bad)">' + FB_UNREAD + '</b>' : ''}</button>
-      <button class="chip" onclick="finLeave();openUsers()">Пользователи, доступы, новый клиент</button>
+      <button class="chip" onclick="finLeave();openSheets()">📊 Таблицы (Excel)</button><button class="chip" onclick="finLeave();openUsers()">Пользователи, доступы, новый клиент</button>
       ${eavr.map(c => `<button class="chip" onclick="FIN.view='panel';FIN.cur='${esc(c.code)}';finDraw()">Счета без акта (ЭАВР), «${esc(c.name)}»: ${D(c).noEavr}</button>`).join('')}</div>` : '';
   return `<h1 style="margin:4px 0 10px">Клиенты <span class="muted" style="font-size:14px;font-weight:400">нажмите, чтобы открыть клиента</span></h1>
     ${newIn}${todo}<div class="fin-cards">${cards}</div>
