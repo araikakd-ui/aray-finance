@@ -2515,8 +2515,12 @@ async function fbCall(path) {
 async function fbCheck() {
   if (!ME || !ME.user || !ME.user.admin) return;
   try { const j = await fbCall('/count'); FB_UNREAD = j.unread || 0; fbBanner(); } catch (e) {}
+  try { const j = await leadCall('/count'); LEAD_NEW = j.new || 0; fbBanner(); } catch (e) {}
 }
 function fbBanner() {
+  const oldL = document.getElementById('leadBan'); if (oldL) oldL.remove();
+  if (ME && ME.user && ME.user.admin && LEAD_NEW && TAB === 'home' && !CUR)
+    $app.insertAdjacentHTML('afterbegin', `<div class="card" id="leadBan" onclick="openLeads()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">📞</span><div style="flex:1"><b>Заявки с сайта</b><div class="muted" style="font-size:13px">Новых: ${LEAD_NEW}</div></div><span class="muted">›</span></div>`);
   const old = document.getElementById('fbBan'); if (old) old.remove();
   if (!ME || !ME.user || !ME.user.admin || !FB_UNREAD || TAB !== 'home' || CUR) return;
   $app.insertAdjacentHTML('afterbegin', `<div class="card" id="fbBan" onclick="openFeedback()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">📬</span><div style="flex:1"><b>Предложения с сайта</b><div class="muted" style="font-size:13px">Новых: ${FB_UNREAD}</div></div><span class="muted">›</span></div>`);
@@ -2537,6 +2541,49 @@ async function openFeedback() {
     window.scrollTo(0, 0);
     if (items.some(x => !x.is_read)) { await fbCall('/read'); FB_UNREAD = 0; }
   } catch (e) { $app.innerHTML = `<div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; }
+}
+// ====== v42 Заявки с сайта (только администратор): счётчик на главной, список, статус, «Написать» (сервер: сессия «Сервер», 02.12.2026) ======
+const LEAD_URL = 'https://esepdos.kz/api/lead';
+let LEAD_NEW = 0, LEADS = null, LEAD_F = 'all';
+const LEAD_ST = ['новая', 'в работе', 'клиент', 'отказ'];
+async function leadCall(path, extra) {
+  const body = Object.assign(JSON.parse(fbAuth()), extra || {});
+  const r = await fetch(LEAD_URL + path, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
+  const j = await r.json(); if (j.error) throw new Error(j.error === 'no_access' ? 'Раздел только для администратора' : j.error); return j;
+}
+function leadWrite(x) {
+  const c = String(x.contact || '').trim(), w = String(x.contact_way || '').toLowerCase(), d = c.replace(/\D/g, '');
+  if (/whats|wa|ватс/.test(w) && d) return 'https://wa.me/' + (d.length === 11 && d[0] === '8' ? '7' + d.slice(1) : d);
+  if (/tele|tg|телеграм/.test(w)) { const n = c.replace(/^@/, '').replace(/^https?:\/\/t\.me\//, ''); if (/^\w{4,}$/.test(n)) return 'https://t.me/' + n; if (d) return 'https://t.me/+' + d; }
+  if (d) return 'tel:+' + (d.length === 11 && d[0] === '8' ? '7' + d.slice(1) : d);
+  return '';
+}
+async function openLeads() {
+  TAB = 'leads'; CUR = null;
+  if (!LEADS) loading('Загружаю заявки…');
+  try { LEADS = (await leadCall('/list')).items || []; drawLeads(); } catch (e) { $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; }
+}
+async function leadSet(id, status) {
+  try { await leadCall('/status', { id, status }); const x = (LEADS || []).find(i => String(i.id) === String(id)); if (x) x.status = status; LEAD_NEW = (LEADS || []).filter(i => i.status === 'новая').length; toast('Статус: ' + status); drawLeads(); } catch (e) { toast(e.message); }
+}
+function drawLeads() {
+  if (TAB !== 'leads') return;
+  const all = LEADS || [], items = all.filter(x => LEAD_F === 'all' || x.status === LEAD_F);
+  const cnt = s => all.filter(x => x.status === s).length;
+  const calc = c => c && typeof c === 'object' ? Object.entries(c).filter(([k, v]) => v !== '' && v !== null && v !== undefined).map(([k, v]) => `<div class="row" style="padding:2px 0;font-size:13px"><span class="muted">${esc(k)}</span><span>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</span></div>`).join('') : '';
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button><button class="chip" onclick="openLeads()">Обновить</button></div><h1>Заявки с сайта</h1>
+    <div class="chips" style="margin-bottom:10px"><button class="chip ${LEAD_F === 'all' ? 'on' : ''}" onclick="LEAD_F='all';drawLeads()">Все ${all.length}</button>${LEAD_ST.map(s => `<button class="chip ${LEAD_F === s ? 'on' : ''}" onclick="LEAD_F='${s}';drawLeads()">${s} ${cnt(s)}</button>`).join('')}</div>` +
+    (items.length ? items.map(x => { const w = leadWrite(x), cl = calc(x.calc);
+      return `<div class="card"${x.status === 'новая' ? ' style="border-left:3px solid var(--accent,#1f9e90)"' : ''}>
+      <div class="muted" style="font-size:12px">${esc(new Date(x.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}${x.page ? ' · ' + esc(x.page) : ''}</div>
+      <div style="margin-top:4px"><b>${esc(x.name || 'Без имени')}</b>${x.businessTitle || x.business ? ' · ' + esc(x.businessTitle || x.business) : ''}</div>
+      <div style="margin-top:4px">${esc(x.contact || '')}${x.wayTitle || x.contact_way ? ' <span class="muted">(' + esc(x.wayTitle || x.contact_way) + ')</span>' : ''}</div>
+      ${x.note ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(x.note)}</div>` : ''}
+      ${cl ? `<details style="margin-top:6px"><summary>Калькулятор</summary>${cl}</details>` : ''}
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><select onchange="leadSet('${esc(String(x.id)).replace(/'/g, '')}',this.value)" style="flex:1;min-width:140px">${LEAD_ST.map(s => `<option ${x.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      ${w ? `<a class="chip on" href="${esc(w)}" target="_blank" rel="noopener" style="text-decoration:none">Написать</a>` : ''}</div></div>`; }).join('')
+      : '<div class="card">Заявок нет.</div>');
+  window.scrollTo(0, 0);
 }
 // ====== Пользователи и доступы (только администратор): кто что видит в приложении ======
 let USERS = null;
@@ -3508,6 +3555,7 @@ function finStartHtml() {
       <td style="${old ? 'color:var(--bad)' : ''}">${d.opDays == null ? 'нет' : esc(d.lastOp.slice(0, 5))}</td><td style="${/не сходится/.test(d.recon || '') ? 'color:var(--bad)' : ''}">${esc(d.recon || 'нет')}</td><td>${rep}</td><td style="text-align:left"><span class="fb ${s[1]}">${esc(s[0])}</span></td></tr>`; }).join('');
   const eavr = cl.filter(c => D(c) && D(c).noEavr);
   const adm = ME.user.admin ? `<div class="chips" style="margin-top:6px">
+      <button class="chip" onclick="finLeave();openLeads()">📞 Заявки с сайта${LEAD_NEW ? ' <b style="color:var(--bad)">' + LEAD_NEW + '</b>' : ''}</button>
       <button class="chip" onclick="finLeave();openFeedback()">Предложения и заявки с сайта${FB_UNREAD ? ' <b style="color:var(--bad)">' + FB_UNREAD + '</b>' : ''}</button>
       <button class="chip" onclick="finLeave();openUsers()">Пользователи и доступы</button><button class="chip" onclick="finLeave();openUsers()">+ Новый клиент</button>
       ${eavr.map(c => `<button class="chip" onclick="FIN.view='panel';FIN.cur='${esc(c.code)}';finDraw()">Счета без акта (ЭАВР), «${esc(c.name)}»: ${D(c).noEavr}</button>`).join('')}</div>
