@@ -183,6 +183,12 @@
   .fin-keys { font-size: 12px; margin: 2px 0 6px; }
   .fin-tr { cursor: pointer; }
   .fin-tabs { flex-wrap: wrap; overflow-x: visible; }
+  .fin-top { display: flex; gap: 12px; align-items: stretch; margin-bottom: 10px; }
+  .fin-top > :first-child { flex: 1; min-width: 0; }
+  .fin-top > .card { margin: 0 !important; }
+  .fin-ai { flex: none; width: 250px; padding: 10px 14px; box-sizing: border-box; }
+  .fin-ai .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
+  @media (max-width: 700px) { .fin-top { flex-direction: column; } .fin-ai { width: auto; } }
   #finBack { padding: calc(var(--top) + 10px) 12px 0; max-width: 640px; margin: 0 auto; }
   body:not(.fin) #finBack + main { padding-top: 8px; }
   body.fin #finBack { display: none; }
@@ -3047,6 +3053,31 @@ function finFolderSave() {
   apiFor(code, 'finFolder', { url }).then(r => { if (FIN.data[code]) FIN.data[code].folder = r.folder; const b = document.getElementById('finFolderBox'); if (b) b.innerHTML = r.folder ? '<div class="muted" style="font-size:13px">Ссылка сохранена. Нажмите «📁 Папка клиента», чтобы открыть.</div>' : ''; })
     .catch(e => { msg.textContent = 'Не сохранилось: ' + e.message; });
 }
+// v45 «Балансы ИИ»: маленькая карточка справа на первом экране рабочего места, только администратору
+const AI_LINKS = { anth: 'https://platform.claude.com/settings/billing', gem: 'https://console.cloud.google.com/billing' };
+FIN.ai = null;
+function aiOpen(k) { const u = AI_LINKS[k]; if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank'); }
+function aiBalHtml() {
+  if (!ME || !ME.user || !ME.user.admin) return '';
+  if (FIN.ai === null) { FIN.ai = { loading: true }; apiFor(CLIENT, 'aiBal').then(r => { FIN.ai = r.bal || {}; if (FIN.on) finDraw(); }).catch(() => { FIN.ai = {}; if (FIN.on) finDraw(); }); }
+  const a = (FIN.ai && FIN.ai.anth) || null, low = a && a.sum < 10;
+  const sum = FIN.ai && FIN.ai.loading ? '<span class="muted">…</span>' : a ? `<b style="${low ? 'color:var(--bad)' : ''}">≈ ${a.sum} $</b>` : '<span class="muted">не указан</span>';
+  const look = k => `<a href="#" style="color:var(--accent);font-size:13px;white-space:nowrap" onclick="aiOpen('${k}');return false">посмотреть ›</a>`;
+  return `<div class="card fin-ai"${low ? ' style="border:1.5px solid var(--bad)"' : ''}><b style="font-size:15px">Балансы ИИ</b>
+    <div class="muted" style="font-size:12px;margin:2px 0 6px">${a ? 'Anthropic вписан ' + esc(a.at) : 'видите только вы'}</div>
+    <div class="r"><span>Anthropic</span><span style="display:flex;gap:8px;align-items:center">${sum}${look('anth')}</span></div>
+    <div class="r"><span>Gemini</span>${look('gem')}</div>
+    <div id="aiBalBox" style="font-size:12px;margin-top:4px"><a href="#" class="muted" onclick="aiBalEdit();return false">изменить сумму Anthropic</a></div></div>`;
+}
+function aiBalEdit() {
+  const b = document.getElementById('aiBalBox'); if (!b) return;
+  const a = FIN.ai && FIN.ai.anth;
+  b.innerHTML = `<div style="display:flex;gap:6px;margin-top:4px"><input id="aiBalSum" inputmode="decimal" placeholder="сумма, $" value="${a ? a.sum : ''}" style="flex:1;min-width:0;padding:6px"><button class="chip on" onclick="aiBalSave()">OK</button></div><div id="aiBalMsg" class="muted"></div>`;
+}
+function aiBalSave() {
+  const v = document.getElementById('aiBalSum').value, m = document.getElementById('aiBalMsg'); m.textContent = 'Сохраняю…';
+  apiFor(CLIENT, 'aiBalSet', { sum: v }).then(r => { FIN.ai = r.bal || {}; if (FIN.on) finDraw(); }).catch(e => { m.textContent = 'Не сохранилось: ' + e.message; });
+}
 async function finMoney() { finLeave(); if (FIN.cur && FIN.cur !== '*' && FIN.cur !== CLIENT) await switchClient(FIN.cur); openMoney(); }
 function finSectHtml(tabs) {
   const name = {}; tabs.forEach(([k, t]) => name[k] = t); name.stock = 'Товары и остатки'; name.rep = 'Отчёты'; name.ref = 'Справочники'; name.pl = 'Обновить отчёт месяца'; name.zp = 'Зарплата мастеров'; name.os = 'Основные средства';
@@ -3612,7 +3643,7 @@ function finStartHtml() {
       <button class="chip" onclick="finLeave();openSheets()">📊 Таблицы (Excel)</button><button class="chip" onclick="finLeave();openUsers()">Пользователи, доступы, новый клиент</button>
       ${eavr.map(c => `<button class="chip" onclick="FIN.view='panel';FIN.cur='${esc(c.code)}';finDraw()">Счета без акта (ЭАВР), «${esc(c.name)}»: ${D(c).noEavr}</button>`).join('')}</div>` : '';
   return `<h1 style="margin:4px 0 10px">Клиенты <span class="muted" style="font-size:14px;font-weight:400">нажмите, чтобы открыть клиента</span></h1>
-    ${newIn}${todo}<div class="fin-cards">${cards}</div>
+    ${newIn}<div class="fin-top">${todo || '<div></div>'}${aiBalHtml()}</div><div class="fin-cards">${cards}</div>
     <div class="card fin-piv fin-wtab"><table><tr><th style="text-align:left">Клиент</th><th>Финансист</th><th>Без статьи</th><th>Чеки</th><th>Вопросы</th><th>Задачи</th><th>Сообщения</th><th>Выписка по</th><th>Остатки</th><th>Отчёт за ${pm.name}</th><th style="text-align:left">Статус</th></tr>${rows}</table></div>${adm}`;
 }
 function finPanelHtml() {
