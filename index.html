@@ -2579,10 +2579,14 @@ function cashHtml(c) {
   if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
   h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, ₸"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
   h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Собственник забрал, ₸"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
+  // v77 расход наличными прямо в «Кассе» (просьба Арайлым 03.12.2026): на что, сумма, сегодня или вчера
+  h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><div class="muted" style="margin-bottom:6px">Расход наличными из кассы</div>
+    <div class="chips" id="cxDay" style="margin:0 0 6px"><button class="chip on" data-cd="0">Сегодня</button><button class="chip" data-cd="1">Вчера</button></div>
+    <div style="display:flex;gap:6px"><input id="cxWhat" placeholder="на что, например: вода" style="flex:1.4"><input id="cxSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="cxSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><div class="muted" style="margin-bottom:6px">Выдала наличными из кассы</div>
     <div class="chips" id="giveWhy" style="margin:0 0 6px">${['ЗП', 'Бонус', 'Аванс', 'Другое'].map((t, k) => `<button class="chip ${k ? '' : 'on'}" data-gw="${t}">${t}</button>`).join('')}</div>
     <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
-  h += '<div class="muted" style="margin-top:6px">Расходы наличными вносите через бота или «Расход без чека» со способом «Наличные», иначе касса не сойдётся.</div>';
+  h += '<div class="muted" style="margin-top:6px">Расход с чеком удобнее внести фото через «+»: способ оплаты «Наличные».</div>';
   h += '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день (когда все расходы внесены)</button>';   // v76 одна кнопка, внизу кассы: закрывают после расходов
   h += cashXlsBtns();
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
@@ -2604,6 +2608,21 @@ function bindCash() {
   };
   const cs = document.getElementById('cashSave'); if (cs) cs.onclick = () => go2('count', 'cashSum', 'cashSave');
   const ts = document.getElementById('takeSave'); if (ts) ts.onclick = () => go2('take', 'takeSum', 'takeSave');
+  const cd = document.getElementById('cxDay');
+  if (cd) cd.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => cd.querySelectorAll('[data-cd]').forEach(x => x.classList.toggle('on', x === b)));
+  const cx = document.getElementById('cxSave');
+  if (cx) cx.onclick = async () => {
+    const v = Math.round(Number(String(document.getElementById('cxSum').value).replace(/\s/g, '')) || 0), what = document.getElementById('cxWhat').value.trim();
+    if (!what) return toast('Напишите, на что потратили'); if (!v) return toast('Укажите сумму');
+    const back = +((cd.querySelector('.on') || {}).dataset || {}).cd || 0, t = new Date(Date.now() - back * 864e5);
+    const date = String(t.getDate()).padStart(2, '0') + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + t.getFullYear();
+    cx.disabled = true;
+    try {
+      await api('manual', { amount: v, description: what + ' (Наличные)', payment: 'Наличные', date, category: '', counterparty: '' });
+      haptic('success'); toast('Записано: ' + what + ', ' + tg0(v) + (back ? ' (вчера)' : ''));
+      put(await api('cash', {}));
+    } catch (e) { if (e.message !== 'no_access') toast(e.message); cx.disabled = false; }
+  };
   // v64 «Выдала»: за что (ЗП, бонус, аванс) и кому; вычитается из того, что должно быть в кассе
   const gw = document.getElementById('giveWhy');
   if (gw) gw.querySelectorAll('[data-gw]').forEach(b => b.onclick = () => gw.querySelectorAll('[data-gw]').forEach(x => x.classList.toggle('on', x === b)));
