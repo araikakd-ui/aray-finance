@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Финансы с Арайлым</title>
+<title>EsepDos</title>
+<meta property="og:image" content="https://esepdos.kz/og-esepdos-prilozhenie.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -13,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="EsepDos">
 <meta name="robots" content="noindex"><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  /* Свой вид «Финансы с Арайлым»: темная тема по умолчанию, светлая ниже (html.light) */
+  /* Свой вид EsepDos: темная тема по умолчанию, светлая ниже (html.light) */
   :root {
     --bg: #262626;          /* карточки (серая ночь как на сайте, 03.12.2026) */
     --bg2: #181818;         /* фон страницы */
@@ -441,7 +442,7 @@ function withOvr(docs, filter) {
 function showPaused() {
   $nav.hidden = true;
   const wa = 'https://wa.me/77052747373?text=' + encodeURIComponent('Здравствуйте! Пишу по приложению.');
-  $app.innerHTML = `<div class="card center"><div style="font-size:42px">🛠</div><h1>Технические работы</h1><p>Мы обновляем приложение, скоро откроем.</p><p>Если что-то срочное, напишите Арайлым.</p><p><a class="btn" href="${wa}" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:700">Написать в WhatsApp</a></p></div>`;
+  $app.innerHTML = `<div class="card center"><div style="font-size:42px">🛠</div><h1>Технические работы</h1><p>Мы обновляем приложение, скоро откроем.</p><p>Если что-то срочное, напишите финансисту.</p><p><a class="btn" href="${wa}" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:700">Написать в WhatsApp</a></p></div>`;
 }
 function showNoAccess(j) {
   $nav.hidden = true;
@@ -2109,7 +2110,7 @@ function qHtml(t) {
     <div class="muted">✓ ${esc([q.answer, q.comment].filter(Boolean).join(': '))}${q.photo ? ' · 📎' : ''}${q.by ? ' · ' + esc(q.by) + ' ' + esc(q.at) : ''}</div></div>`;
   const doneBlock = done.length ? `<div style="border-top:1px solid var(--line);padding:8px 0;cursor:pointer" data-qopen class="row"><span class="muted">${QOPEN ? '▾' : '▸'} Отвечено (${done.length})</span><span class="muted" style="font-size:12px">${QOPEN ? 'свернуть' : 'показать'}</span></div>${QOPEN ? done.map(row).join('') : ''}` : '';
   const own = ME.user.approver && !ME.user.admin, my = t && t.motto && t.motto.length ? t.motto : MOTTO;
-  return `<h2>❓ Вопросы от ${esc(window.FIN_FROM || 'Арайлым')}${open.length ? ` <span class="muted" style="font-weight:400">${open.length}</span>` : ''}</h2>${own && open.length ? `<div style="margin:-4px 4px 8px;font-size:14px;color:var(--gold)">${esc(mottoOf(my))}</div>` : ''}<div class="card">
+  return `<h2>❓ Вопросы от ${esc(window.FIN_FROM || 'финансиста')}${open.length ? ` <span class="muted" style="font-weight:400">${open.length}</span>` : ''}</h2>${own && open.length ? `<div style="margin:-4px 4px 8px;font-size:14px;color:var(--gold)">${esc(mottoOf(my))}</div>` : ''}<div class="card">
     ${open.length ? `<div class="muted" style="margin-bottom:2px">Что это за операции? Нажмите подходящий ответ, комментарий и фото по желанию.</div>${open.map(card).join('')}` : `<div class="under">${own ? esc(mottoOf(MOTTO_DONE)) : 'На все вопросы ответили ✓'}</div>`}${doneBlock}${own ? `<div class="muted" style="font-size:13px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px">${esc(BOT_TIP)}</div>` : ''}</div>`;
 }
 function bindQ() {
@@ -2339,7 +2340,7 @@ async function fillToday(s) {
           : '<div class="under">Все записи на завтра подтверждены ✓</div>';
       const mi = document.getElementById('tdMine'), x = t.mine;
       if (mi) {
-        if (!x) mi.innerHTML = '<div class="muted">Условий оплаты для вас на листе «Сотрудники» не нашла. Спросите Арайлым.</div>';
+        if (!x) mi.innerHTML = '<div class="muted">Условий оплаты для вас на листе «Сотрудники» не нашла. Спросите финансиста.</div>';
         else {
           const wAll = workdays(m, x.off), o = offDays(x.off);
           let wPast = 0; for (let k = 1; k <= now.getDate(); k++) if (!o.includes(new Date(now.getFullYear(), now.getMonth(), k).getDay())) wPast++;
@@ -2752,7 +2753,7 @@ async function start() {
 // ====== Вход в обычном браузере (app.esepdos.kz) ======
 function webLogin() {
   $nav.style.display = 'none';
-  $app.innerHTML = `<div class="card center"><h1>EsepDos</h1><p>Финансы с Арайлым</p>
+  $app.innerHTML = `<div class="card center"><h1>EsepDos</h1><p>Учёт и отчёты вместе с финансистом</p>
     <p class="muted">Войдите тем же аккаунтом Telegram, что и в боте. Пароль придумывать не нужно.</p>
     <div id="tgLogin" style="margin:18px 0;min-height:48px"></div>
     <p class="muted" style="font-size:13px">Нет доступа? Напишите своему финансисту.</p></div>`;
@@ -3885,18 +3886,18 @@ function finStartHtml() {
   const red = (v, bad) => `<td style="${v && bad ? 'color:var(--bad);font-weight:600' : ''}">${v || 0}</td>`;
   const rows = cl.map(c => { const d = D(c), s = finStatus(d), open = `FIN.view='panel';FIN.cur='${esc(c.code)}';FIN.tab='over';finDraw()`;
     const name = `<td style="text-align:left"><b>${esc(c.name)}</b></td>`;
-    if (!d || d.error || d.mode === 'invoices') return `<tr class="fin-tr" onclick="${open}">${name}<td>${esc(d && d.fin || 'Арайлым')}</td><td colspan="7" class="muted" style="text-align:left">${!d ? 'загружаю…' : d.error ? esc(d.error) : 'только счета на оплату, учёта нет'}</td><td style="text-align:left"><span class="fb ${s[1]}">${esc(s[0])}</span></td></tr>`;
+    if (!d || d.error || d.mode === 'invoices') return `<tr class="fin-tr" onclick="${open}">${name}<td>${esc(d && d.fin || 'Финансист')}</td><td colspan="7" class="muted" style="text-align:left">${!d ? 'загружаю…' : d.error ? esc(d.error) : 'только счета на оплату, учёта нет'}</td><td style="text-align:left"><span class="fb ${s[1]}">${esc(s[0])}</span></td></tr>`;
     const old = d.opDays == null || d.opDays > 7, rep = (d.checksMonth || {}).send ? '<span style="color:var(--ok)">отправлен ✓</span>' : 'до 10.' + pm.mm;
-    return `<tr class="fin-tr" onclick="${open}">${name}<td>${esc(d.fin || 'Арайлым')}</td>${red(d.opsNew, true)}${red(d.wait + d.err, true)}${red(d.qOpen)}${red(d.tasks.length)}${red(d.chatNew, true)}
+    return `<tr class="fin-tr" onclick="${open}">${name}<td>${esc(d.fin || 'Финансист')}</td>${red(d.opsNew, true)}${red(d.wait + d.err, true)}${red(d.qOpen)}${red(d.tasks.length)}${red(d.chatNew, true)}
       <td style="${old ? 'color:var(--bad)' : ''}">${d.opDays == null ? 'нет' : esc(d.lastOp.slice(0, 5))}</td><td style="${/не сходится/.test(d.recon || '') ? 'color:var(--bad)' : ''}">${esc(d.recon || 'нет')}</td><td>${rep}</td><td style="text-align:left"><span class="fb ${s[1]}">${esc(s[0])}</span></td></tr>`; }).join('');
   // v43 телефон (уже 700px): карточка на клиента, только то, что требует внимания (просьба Арайлым 02.12.2026)
   const cards = cl.map(c => { const d = D(c), s = finStatus(d), open = `FIN.view='panel';FIN.cur='${esc(c.code)}';FIN.tab='over';finDraw()`;
     const head = `<div class="row" style="align-items:center;gap:8px"><b style="font-size:17px">${esc(c.name)}</b><span class="fb ${s[1]}">${esc(s[0])}</span></div>`;
-    if (!d || d.error || d.mode === 'invoices') return `<div class="card fin-cc" onclick="${open}">${head}<div class="muted" style="margin-top:4px">${esc(d && d.fin || 'Арайлым')} · ${!d ? 'загружаю…' : d.error ? esc(d.error) : 'только счета на оплату'}</div></div>`;
+    if (!d || d.error || d.mode === 'invoices') return `<div class="card fin-cc" onclick="${open}">${head}<div class="muted" style="margin-top:4px">${esc(d && d.fin || 'Финансист')} · ${!d ? 'загружаю…' : d.error ? esc(d.error) : 'только счета на оплату'}</div></div>`;
     const old = d.opDays == null || d.opDays > 7, bad = /не сходится/.test(d.recon || ''), sent = (d.checksMonth || {}).send;
     const m = [['Без статьи', d.opsNew, 1], ['Чеки', d.wait + d.err, 1], ['Сообщения', d.chatNew, 1], ['Вопросы', d.qOpen, 0], ['Задачи', d.tasks.length, 0]].filter(x => x[1]);
     return `<div class="card fin-cc" onclick="${open}">${head}
-      <div class="muted" style="margin-top:2px;font-size:13px">${esc(d.fin || 'Арайлым')} · выписка <span style="${old ? 'color:var(--bad)' : ''}">${d.opDays == null ? 'нет' : 'по ' + esc(d.lastOp.slice(0, 5))}</span>${bad ? ' · <span style="color:var(--bad)">остатки не сходятся</span>' : ''}</div>
+      <div class="muted" style="margin-top:2px;font-size:13px">${esc(d.fin || 'Финансист')} · выписка <span style="${old ? 'color:var(--bad)' : ''}">${d.opDays == null ? 'нет' : 'по ' + esc(d.lastOp.slice(0, 5))}</span>${bad ? ' · <span style="color:var(--bad)">остатки не сходятся</span>' : ''}</div>
       ${m.length ? `<div class="fin-ccn">${m.map(x => `<div><b style="${x[2] ? 'color:var(--bad)' : ''}">${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>` : '<div style="margin-top:8px;color:var(--ok)">Всё разнесено ✓</div>'}
       <div class="muted" style="margin-top:8px;font-size:13px">Отчёт за ${pm.name}: ${sent ? '<span style="color:var(--ok)">отправлен ✓</span>' : 'до 10.' + pm.mm}</div></div>`; }).join('');
   // v43 сверху: что сделать сегодня по всем клиентам и новые заявки (просьба Арайлым 02.12.2026)
@@ -3948,7 +3949,7 @@ function finPanelHtml() {
   const stat = c => finStatus(D(c));
   const left = `<div class="card"><h2 style="margin-top:0">Клиенты</h2>${cl.map(c => { const d = D(c), s = stat(c);
       return `<div class="fin-row" onclick="${open(c.code)}"><span><b>${esc(c.name)}</b><br><span class="muted">${esc(d && d.fin ? d.fin : '')}${d && d.mode === 'invoices' ? ' · только счета' : ''}</span></span><span class="fb ${s[1]}">${esc(s[0])}</span></div>`; }).join('')}</div>` +
-    (ME.user.admin ? `<div class="card"><h2 style="margin-top:0">Финансисты <span class="muted" style="font-size:12px">только вы</span></h2>${Object.entries(acc.reduce((a, c) => { const f = D(c).fin || 'Арайлым'; a[f] = (a[f] || 0) + 1; return a; }, {})).map(([f, n]) => `<div class="row"><span>${esc(f)}</span><span class="muted">${n} клиент.</span></div>`).join('') || '<div class="muted">-</div>'}</div>
+    (ME.user.admin ? `<div class="card"><h2 style="margin-top:0">Финансисты <span class="muted" style="font-size:12px">только вы</span></h2>${Object.entries(acc.reduce((a, c) => { const f = D(c).fin || 'Финансист'; a[f] = (a[f] || 0) + 1; return a; }, {})).map(([f, n]) => `<div class="row"><span>${esc(f)}</span><span class="muted">${n} клиент.</span></div>`).join('') || '<div class="muted">-</div>'}</div>
       <div class="card"><h2 style="margin-top:0">Ещё <span class="muted" style="font-size:12px">только вы</span></h2><div class="fin-row" onclick="finLeave();openFeedback()"><span>Предложения и заявки с сайта</span><span class="fb ${FB_UNREAD ? 'at' : 'no'}">${FB_UNREAD ? FB_UNREAD + ' новых' : 'нет новых'}</span></div><div class="fin-row" onclick="finLeave();openUsers()"><span>Пользователи и доступы</span><span class="muted">›</span></div><div class="fin-row" onclick="finLeave();openUsers()"><span>Новый клиент</span><span class="muted">+</span></div></div>` : '');
   // правая колонка
   const qs = [];
