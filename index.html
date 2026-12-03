@@ -2731,7 +2731,7 @@ function dcDraw(c, inc) {
     <div class="muted" style="font-size:12px">ЗП, бонус или аванс наличными записывайте в карточке «Касса» на Сводке.</div></div>`;
   h += `<div class="card"><b>4. Касса</b>${c.expected !== null && !c.first ? `<div class="kv"><span>Должно быть в кассе</span><b class="gold">${tg0(c.expected)}</b></div>` : ''}
     <label class="f"><span>Сколько наличных сейчас в кассе, ₸</span><input id="dcCash" inputmode="numeric" placeholder="пересчитайте" value="${c.counted ? c.counted.sum : ''}" style="font-size:22px;font-weight:700"></label>
-    <label class="f"><span>Комментарий (необязательно)</span><input id="dcNote" placeholder="например: оплату Kaspi провели наличными"></label>
+    <label class="f"><span>Комментарий к дню (необязательно)</span><textarea id="dcNote" rows="3" maxlength="280" placeholder="что было необычного: возврат, оплата не той кассой, кто взял наличные" style="resize:vertical"></textarea></label>
     <button class="btn" id="dcGo" style="margin-top:6px">✅ Закрыть день и отправить</button><div id="dcRes"></div></div>`;
   h += `<div class="card">${cashXlsBtns()}</div>`;
   box.innerHTML = h;
