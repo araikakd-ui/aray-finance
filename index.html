@@ -2268,21 +2268,24 @@ function drawHome(s) {
   document.body.classList.toggle('wide-home', !!A); finBackBar();
   if (A) {
     $app.innerHTML = head + `
-      <div id="tdKpi">${REP ? homeKpiHtml(REP, s) : ''}</div>
-      <div class="card rep-it" id="tdCashTop" hidden></div>
-      <div class="card" id="tdInc" hidden></div>
+      <!-- v80 порядок у собственника (решение Арайлым 03.12.2026): внимание, касса, сегодня и неделя, потом месяц -->
       <div class="home-cols"><div>
       <h2 style="margin-top:0">Требует внимания</h2>
       <div class="card" id="tdAttn">${attnHtml(s, TODAY)}</div>
+      <h2>Касса</h2>
+      <div class="card rep-it" id="tdCashTop" hidden></div>
+      <div class="card" id="tdCash"><div class="muted">Считаю…</div></div>
+      </div><div>
+      <h2 style="margin-top:0">Сегодня и неделя</h2>
+      <div class="card" id="tdAlt"><div class="row"><span class="muted">Сегодня (Altegio)</span><b>…</b></div></div>
+      <div class="card" id="tdInc" hidden></div>
+      <div id="tdWage"></div>
+      </div></div>
+      <h2>Месяц</h2>
+      <div id="tdKpi">${REP ? homeKpiHtml(REP, s) : ''}</div>
       <div id="tdMain">${REP ? mainCardHtml(REP) : ''}</div>
       <div id="tdFlow">${REP ? flowHtml(REP) : ''}</div>
       <div id="tdPay">${REP ? payCardHtml(REP) : ''}</div>
-      </div><div>
-      <div class="card" id="tdAlt"><div class="row"><span class="muted">Сегодня (Altegio)</span><b>…</b></div></div>
-      <h2>Касса</h2>
-      <div class="card" id="tdCash"><div class="muted">Считаю…</div></div>
-      <div id="tdWage"></div>
-      </div></div>
       ${(() => { const o = BLK.has('hdocs+');   // по умолчанию свёрнуто
         return `<h2 class="tg blk" data-blk="hdocs+"><span>${arrow(o)}Документы за месяц</span>${o ? '' : `<span class="bsum">${money(s.approved)}</span>`}</h2>${o ? docsHtml : ''}`; })()}`;
     mainCard();
