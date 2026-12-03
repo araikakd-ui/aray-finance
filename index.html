@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="theme-color" content="#0b1422">
+<meta name="theme-color" content="#181818">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EsepDos">
@@ -15,11 +15,11 @@
 <style>
   /* Свой вид «Финансы с Арайлым»: темная тема по умолчанию, светлая ниже (html.light) */
   :root {
-    --bg: #13203a;          /* карточки (синий бренд, 03.12.2026) */
-    --bg2: #0b1422;         /* фон страницы */
-    --field: #0f1c31;       /* поля ввода */
-    --text: #e6ecf4;
-    --hint: #9fb0c6;
+    --bg: #262626;          /* карточки (серая ночь как на сайте, 03.12.2026) */
+    --bg2: #181818;         /* фон страницы */
+    --field: #1e1e1e;       /* поля ввода */
+    --text: #ececec;
+    --hint: #a8a8a8;
     --accent: #4fd6c1;      /* бирюзовый: ссылки, выделенный текст */
     --accent-text: #0f2440; /* текст на кнопках */
     --btn: #2ed3b5;         /* кнопки */
@@ -28,7 +28,7 @@
     --ok: #3ccf7f;
     --warn: #f0a92e;
     --bad: #ff6b6b;
-    --line: #22324d;
+    --line: #353535;
     --radius: 18px;
     --top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
   }
@@ -108,7 +108,7 @@
   .notes { background: color-mix(in srgb, var(--warn) 12%, transparent); border-radius: 10px; padding: 10px; font-size: 13px; margin-top: 8px; }
   .period { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .period select { background: var(--bg); font-size: 14px; padding: 8px; }
-  .toast { background: #22324d; }
+  .toast { background: #353535; }
   .rep td { padding: 6px 3px; }
   .rep td:first-child { width: 46%; }
   .rep tr.g td { font-weight: 700; border-top: 2px solid var(--line); }
@@ -127,7 +127,7 @@
   .alert:first-child { border-top: 0; }
   .kv b, .alert b { white-space: nowrap; }
   .hero .kv { border-color: color-mix(in srgb, var(--accent-text) 25%, transparent); }
-  .refresh { position: fixed; top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); background: #22324d; color: #e6ecf4; font-size: 12px; padding: 4px 12px; border-radius: 10px; z-index: 9; opacity: .92; pointer-events: none; }
+  .refresh { position: fixed; top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); background: #353535; color: #ececec; font-size: 12px; padding: 4px 12px; border-radius: 10px; z-index: 9; opacity: .92; pointer-events: none; }
   .photos .muted.wait { padding: 10px 0; }
   .tg { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .arr { display: inline-block; width: 13px; color: var(--hint); font-size: 11px; }
@@ -2473,7 +2473,7 @@ function applyTheme() {
   const light = q ? q === 'light' : p === 'tg' ? (IN_TG ? tg.colorScheme === 'light' : !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) : p === 'light';
   document.documentElement.classList.toggle('light', light);
   document.querySelectorAll('.thm').forEach(b => { b.outerHTML = thmBtn(); });   // значок день / ночь
-  const bg = light ? '#eef2f7' : '#0b1422', bar = light ? '#ffffff' : '#13203a';
+  const bg = light ? '#eef2f7' : '#181818', bar = light ? '#ffffff' : '#262626';
   if (tg) {
     try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
     try { if (tg.setBottomBarColor) tg.setBottomBarColor(bar); } catch (e) {}
