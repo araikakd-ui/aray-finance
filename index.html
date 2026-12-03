@@ -2598,6 +2598,11 @@ function cashHtml(c) {
     h += `<div class="kv"><span><b>Приход минус расход</b></span><b class="gold">${T ? tg0(iC + iB - eC - eB) : '…'}</b></div>`;
     if (c.from !== c.today && !c.first) h += `<div class="muted" style="font-size:12px">Наличные считаются с последнего пересчёта (${dmT === c.from.slice(8, 10) + '.' + c.from.slice(5, 7) ? 'сегодня' : 'с ' + c.from.slice(8, 10) + '.' + c.from.slice(5, 7)}), итог дня только за сегодня.</div>`;
   }
+  // v85 выровнять кассу: «наличные на начало дня», если давно не пересчитывали
+  const agoS = c.last ? Math.round((new Date(c.today + 'T12:00:00') - new Date(c.last.date + 'T12:00:00')) / 864e5) : null;
+  if (!c.counted && (c.first || agoS > 1)) h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg)"><b>Выровнять кассу</b>
+    <div class="muted" style="font-size:13px;margin:2px 0 6px">Кассу не пересчитывали${c.last ? ' с ' + c.last.date.slice(8, 10) + '.' + c.last.date.slice(5, 7) : ''}. Впишите, сколько наличных было на начало сегодняшнего дня: дальше касса считается от этой суммы.</div>
+    <div style="display:flex;gap:6px"><input id="startSum" inputmode="numeric" placeholder="на начало дня, ₸"><button class="btn" id="startSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
   h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, ₸"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
   h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Собственник забрал, ₸"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
@@ -2632,6 +2637,13 @@ function bindCash() {
   };
   const cs = document.getElementById('cashSave'); if (cs) cs.onclick = () => go2('count', 'cashSum', 'cashSave');
   const ts = document.getElementById('takeSave'); if (ts) ts.onclick = () => go2('take', 'takeSum', 'takeSave');
+  const st = document.getElementById('startSave');
+  if (st) st.onclick = async () => {
+    const raw = document.getElementById('startSum').value.trim(); if (raw === '') return toast('Впишите сумму на начало дня');
+    st.disabled = true;
+    try { const r = await api('cashSave', { kind: 'start', sum: raw }); haptic('success'); put(r); toast('Записано: на начало дня ' + tg0(r.saved.sum)); }
+    catch (e) { if (e.message !== 'no_access') toast(e.message); st.disabled = false; }
+  };
   const cd = document.getElementById('cxDay');
   if (cd) cd.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => cd.querySelectorAll('[data-cd]').forEach(x => x.classList.toggle('on', x === b)));
   const cx = document.getElementById('cxSave');
