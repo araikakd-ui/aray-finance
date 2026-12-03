@@ -576,7 +576,11 @@ function drawRepList() {
       const tile = ([k, ic, t]) => `<button class="ctile" data-rl="${k}"><span class="ci">${ic}</span><b>${t}</b><span class="cs">${SH[k] || ''}</span></button>`;
       // v69 у тарифа «Бизнес + личные» вверху «Бизнес | Личное», как «Показатели | Отчёты» в ПланФакте
       const seg = ME.user.personal ? `<div class="chips seg" style="margin-bottom:6px">${[['biz', 'Бизнес'], ['pers', 'Личное']].map(([k, t]) => `<button class="chip ${k === REPSEG ? 'on' : ''}" data-rseg="${k}">${t}</button>`).join('')}</div>` : '';
-      if (ME.user.personal && REPSEG === 'pers') return seg + `<h2>Личные финансы</h2>${card(by('personal'))}<div class="muted" style="padding:0 6px">Траты по статьям, лимиты, вопросы и платежи. Видите только вы и финансист.</div>`;
+      // v70 «Личное»: каждый личный отчёт отдельной строкой (раньше одна карточка)
+      const PL = [['pm', '👛', 'Траты за месяц', 'Пришло, личные траты по группам, лимиты, по месяцам'], ['pq', '❓', 'Вопросы и платежи', 'Что уточнить по тратам и что скоро платить'],
+        ['pc', '💳', 'Кредиты и рассрочки', 'Сколько осталось, переплата, порядок погашения'], ['pg', '🎯', 'Цели', 'Куда направлять доход и план действий'],
+        ['pr', '🔁', 'Регулярные платежи', 'Что повторяется каждый месяц'], ['pa', '💡', 'Аналитика личная', 'Выводы финансиста по личным деньгам']];
+      if (ME.user.personal && REPSEG === 'pers') return seg + `<h2>Личные отчёты</h2>${PL.map(([k, ic, t, d]) => card([k, ic, t, d, ''])).join('')}<div class="muted" style="padding:0 6px">Видите только вы и финансист.</div>`;
       return seg + `<h2>Главное</h2>${['main', 'an'].map(by).map(card).join('')}
         <h2>Подробно</h2><div class="ctiles rtiles">${['staff', 'days', 'years'].map(by).map(tile).join('')}</div>
         <h2>Финансовые отчёты</h2>${['opiu', 'dds', 'alerts'].map(by).map(card).join('')}`; })()}`;
@@ -587,6 +591,9 @@ function drawRepList() {
     if (k === 'an') { ANV = 'biz'; goFrom('an'); return; }
     if (k === 'docs') { DOCFILTER = 'Все'; goFrom('docs'); return; }
     if (k === 'personal') { goFrom('personal'); return; }
+    const PG = { pm: ['main'], pq: ['main', 'ptodo'], pc: ['cred'], pg: ['goal'], pr: ['reg'] }[k];
+    if (PG) { PTAB = PG[0]; PSCROLL = PG[1] || 'top'; if (PG[1]) BLK.delete(PG[1]); goFrom('personal'); return; }
+    if (k === 'pa') { ANV = 'pers'; goFrom('an'); return; }
     if (k === 'opiu' || k === 'dds' || k === 'alerts') { REPVIEW = 'fin'; REPONE = k; }
     else REPVIEW = k;
     renderReports(); window.scrollTo(0, 0);
@@ -4159,6 +4166,7 @@ function chatHtml(code) {
       <div style="max-width:78%;padding:8px 12px;border-radius:14px;background:${mine(m) ? 'var(--accent, #2a9d8f)' : 'var(--field)'};color:${mine(m) ? '#fff' : 'inherit'}">
         ${m.about ? `<div style="font-size:12px;opacity:.8;margin-bottom:3px">📎 ${esc(m.about)}</div>` : ''}
         <div style="white-space:pre-wrap">${esc(m.text)}</div>
+        ${m.file && /^https:\/\//.test(m.file) ? `<a href="${esc(m.file)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;color:inherit;font-weight:600">📎 Открыть файл</a>` : ''}
         <div style="font-size:11px;opacity:.7;margin-top:3px;text-align:right">${esc(m.who)} · ${esc(m.at)}${mine(m) ? (m.read ? ' · прочитано' : '') : ''}</div></div></div>`).join('')
     : `<div class="muted" style="padding:10px 0">Сообщений пока нет. ${x.me === 'fin' ? (x.thread ? 'Напишите сотруднику: вопрос по чеку, операции или журналу.' : 'Напишите собственнику: вопрос, вывод по отчёту, напоминание.') : x.me === 'emp' ? 'Напишите финансисту: вопрос по чеку, операции или журналу.' : x.canWrite ? 'Напишите финансисту: вопрос по деньгам, отчёту или операции.' : 'Здесь переписка сотрудника с финансистом.'}</div>`;
   const d = CHAT.draft;
@@ -4166,7 +4174,9 @@ function chatHtml(code) {
   return tabs + `<div id="chatBox" style="max-height:52vh;overflow-y:auto;padding:4px 2px">${list}</div>
     ${d ? `<div class="muted" style="margin-top:8px">📎 ${esc(d.about)} <a href="#" onclick="CHAT.draft=null;chatRedraw();return false">убрать</a></div>` : ''}
     <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end"><textarea id="chatT" rows="2" style="flex:1;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit" placeholder="Сообщение" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey))chatSend('${esc(code)}')"></textarea>
+    <label style="width:auto;padding:9px 12px;cursor:pointer;background:var(--field);border-radius:12px;font-size:20px;line-height:1" title="Прикрепить фото, скрин или PDF">📎<input type="file" accept="image/*,application/pdf" id="chatF" style="display:none" onchange="chatPick(this)"></label>
     <button class="btn" style="width:auto" ${CHAT.busy ? 'disabled' : ''} onclick="chatSend('${esc(code)}')">Отправить</button></div>
+    ${CHAT.file ? `<div class="muted" style="margin-top:6px">📎 ${esc(CHAT.file.name || 'файл')} прикреплён · <a href="#" onclick="CHAT.file=null;chatRedraw();return false">убрать</a></div>` : ''}
     <div class="muted" style="font-size:12px;margin-top:4px">${whoTo[0].toUpperCase() + whoTo.slice(1)} придёт уведомление${x.me === 'fin' ? ' в Telegram' : ''}.${x.me === 'own' && ths.length > 1 ? ' Сотрудники пишут финансисту в свои переписки, вы их видите.' : ''} Ctrl+Enter тоже отправляет.</div>`;
 }
 function chatThread(t) { CHAT.thread = t; CHAT.data = null; chatRedraw(); chatLoad(CHAT.code, chatRedraw); }
@@ -4177,12 +4187,19 @@ function chatAbout(about, link) {
   openChatOwner();
 }
 function chatRedraw() { if (CHAT.mode === 'fin') finDraw(); else drawChatOwner(); }
+// v71 скрепка: фото (сжимается) или PDF до 8 МБ
+async function chatPick(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const t = document.getElementById('chatT'); if (t) CHAT.typed = t.value;
+  try { CHAT.file = Object.assign(await prepareFile(f), { name: f.name }); chatRedraw(); const t2 = document.getElementById('chatT'); if (t2 && CHAT.typed) t2.value = CHAT.typed; }
+  catch (e) { toast(e.message); }
+}
 function chatSend(code) {
   const t = document.getElementById('chatT'), text = t ? t.value.trim() : '';
-  if (!text) { toast('Напишите сообщение'); return; }
+  if (!text && !CHAT.file) { toast('Напишите сообщение или прикрепите файл'); return; }
   CHAT.busy = true;
   const d = CHAT.draft || {};
-  apiFor(code, 'chatSend', { text, about: d.about || '', link: d.link || '', thread: CHAT.thread || '' }).then(() => { CHAT.busy = false; CHAT.draft = null; chatLoad(code, chatRedraw); })
+  apiFor(code, 'chatSend', { text, about: d.about || '', link: d.link || '', thread: CHAT.thread || '', file: CHAT.file || null }).then(() => { CHAT.busy = false; CHAT.draft = null; CHAT.file = null; CHAT.typed = ''; chatLoad(code, chatRedraw); })
     .catch(e => { CHAT.busy = false; toast('Не отправилось: ' + e.message); chatRedraw(); });
 }
 // собственник: карточка на главной и отдельный экран
