@@ -505,6 +505,7 @@ function go(tab) {
   if (tab === 'home') renderHome();
   if (tab === 'upload') { renderUpload(); if (tg) tg.BackButton.show(); }
   if (tab === 'manual') { renderManual(); if (tg) tg.BackButton.show(); }
+  if (tab === 'close') renderClose();
   if (tab === 'docs') renderDocs();
   if (tab === 'reports') { REP = null; DAYDATA = null; renderReports(); }   // прошлые цифры сразу, свежие следом
   if (tab === 'buy') renderBuy();
@@ -1826,17 +1827,18 @@ function drawBuy() {
 // ====== Расход без чека (форма) ======
 // v62 «Расход без чека» как «Новая операция» в ПланФакте (решение Арайлым 03.12.2026): сумма крупно, счёт кнопками,
 // статья по желанию (тогда обязателен комментарий), у собственника с личными финансами «Бизнес / Личное», ниже «одной строкой»
-const PAY_ACC = [['Kaspi Pay', 'Kaspi'], ['Kaspi Gold', 'Kaspi'], ['Наличные', 'Наличные']];
+const PAY_ACC = [['Kaspi Pay', 'Kaspi'], ['Kaspi Gold', 'Kaspi'], ['Halyk бизнес', 'Перевод'], ['Halyk личный', 'Личная карта'], ['Freedom личный', 'Личная карта'], ['Наличные', 'Наличные']];   // v72 счета Podo: Halyk бизнес, личные Halyk и Freedom (03.12.2026)
 function renderManual() {
   const today = new Date(), d = String(today.getDate()).padStart(2, '0') + '.' + String(today.getMonth() + 1).padStart(2, '0') + '.' + today.getFullYear();
   const P = ME.user.personal && ME.user.approver;
+  const ACC = PAY_ACC.filter(a => ME.user.approver || !/личный/.test(a[0]));   // v72 личные карты собственника сотруднику не показываем
   let acc = '', pers = false;
   $app.innerHTML = `
     <h1>Расход без чека</h1>
     <div class="card" id="mform">
       <label class="f"><span>Сумма, ₸</span><input name="amount" inputmode="decimal" placeholder="0" style="font-size:28px;font-weight:700;padding:10px 12px"></label>
       ${P ? `<div class="f"><span>Чей расход</span><div class="chips" id="mPers" style="margin:0"><button class="chip on" data-p="0">💼 Бизнес</button><button class="chip" data-p="1">🙋 Личное</button></div></div>` : ''}
-      <div class="f"><span>Счёт</span><div class="chips" id="mAcc" style="margin:0">${PAY_ACC.map(([a], k) => `<button class="chip" data-a="${k}">${esc(a)}</button>`).join('')}</div></div>
+      <div class="f"><span>Счёт</span><div class="chips" id="mAcc" style="margin:0">${ACC.map(([a], k) => `<button class="chip" data-a="${k}">${esc(a)}</button>`).join('')}</div></div>
       <label class="f" id="mCatF"><span>Статья (необязательно)</span><select name="category"><option value="">не знаю, пусть решит финансист</option>${ME.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
       <label class="f"><span id="mDl">Комментарий: на что потратили</span><input name="description" placeholder="например: такси за товаром"></label>
       <div class="grid2">
@@ -1853,7 +1855,7 @@ function renderManual() {
       <div id="mLineRes" class="muted" style="white-space:pre-line;font-size:14px;margin-top:8px"></div>
     </div>`;
   const $ = id => document.getElementById(id);
-  const setAcc = k => { acc = PAY_ACC[k][0]; $('mAcc').querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', +b.dataset.a === k)); };
+  const setAcc = k => { acc = ACC[k][0]; $('mAcc').querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', +b.dataset.a === k)); };
   $('mAcc').querySelectorAll('[data-a]').forEach(b => b.onclick = () => setAcc(+b.dataset.a));
   if (P) $('mPers').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
     pers = b.dataset.p === '1'; $('mPers').querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b));
@@ -2268,6 +2270,7 @@ function drawHome(s) {
     $app.innerHTML = head + `
       <div id="tdKpi">${REP ? homeKpiHtml(REP, s) : ''}</div>
       <div class="card rep-it" id="tdCashTop" hidden></div>
+      <div class="card" id="tdInc" hidden></div>
       <div class="home-cols"><div>
       <h2 style="margin-top:0">Требует внимания</h2>
       <div class="card" id="tdAttn">${attnHtml(s, TODAY)}</div>
@@ -2291,6 +2294,7 @@ function drawHome(s) {
         <button class="btn sec" data-man style="padding:16px 8px">✍️ Расход без чека</button>
       </div>
       <div class="card rep-it" id="tdCashTop" hidden style="margin-top:12px"></div>
+      <div class="card" id="tdInc" hidden></div>
       <div class="card" id="tdAttn" style="margin-top:12px">${attnEHtml(TODAY)}</div>
       <h2>Касса за сегодня</h2>
       <div class="card" id="tdCash"><div class="muted">Считаю…</div></div>
@@ -2514,6 +2518,24 @@ function bindAttn() {
 
 // ---------- Касса за день ----------
 let CASH = null;
+// v73 «Приходы» по кассам Altegio (наличные, Kaspi, Народный): сегодня, вчера, неделя (решение Арайлым 03.12.2026)
+let INCP = 'today';
+function incDraw(r) {
+  const el = document.getElementById('tdInc'); if (!el) return;
+  if (!r || r.err) { el.hidden = !r || !/кас/.test(r.err || ''); if (r && r.err) el.innerHTML = `<div class="muted">Приходы из Altegio: ${esc(r.err)}</div>`; return; }
+  const P = [['today', 'Сегодня'], ['yesterday', 'Вчера'], ['week', '7 дней']];
+  el.innerHTML = `<div class="row" style="margin-bottom:6px"><b>Приходы (Altegio)</b><div class="chips" style="margin:0">${P.map(([k, t]) => `<button class="chip ${k === INCP ? 'on' : ''}" data-incp="${k}" style="padding:5px 10px;font-size:13px">${t}</button>`).join('')}</div></div>
+    ${r.items.map(x => `<div class="kv"><span>${x.kind === 'cash' ? '💵' : '💳'} ${esc(x.name)}${x.n ? ` <span class="muted">· ${x.n} ${plural(x.n, 'оплата', 'оплаты', 'оплат')}</span>` : ''}</span><b>${tg0(x.sum)}</b></div>`).join('')}
+    <div class="kv"><span><b>Итого</b></span><b class="gold">${tg0(r.total)}</b></div>
+    <div class="muted" style="font-size:12px;margin-top:4px">Что проведено в Altegio. Если оплату провели не той кассой, здесь будет видно.</div>
+    ${INCP === 'today' ? '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день</button>' : ''}`;
+  el.hidden = false;
+  el.querySelectorAll('[data-incp]').forEach(b => b.onclick = () => { INCP = b.dataset.incp; incLoad(); });
+}
+function incLoad() {
+  const key = ckey('income', { period: INCP }); incDraw(cget(key));
+  api('income', { period: INCP }).then(r => { cput(key, r); if (TAB === 'home') incDraw(r); }).catch(() => {});
+}
 // v67 короткая «Касса» сверху Сводки (решение Арайлым 03.12.2026): сколько должно быть, приход и выдачи, напоминание, если давно не считали; подробно ниже
 function cashTop(c) {
   const el = document.getElementById('tdCashTop'); if (!el) return;
@@ -2562,6 +2584,7 @@ function cashHtml(c) {
     <div class="chips" id="giveWhy" style="margin:0 0 6px">${['ЗП', 'Бонус', 'Аванс', 'Другое'].map((t, k) => `<button class="chip ${k ? '' : 'on'}" data-gw="${t}">${t}</button>`).join('')}</div>
     <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   h += '<div class="muted" style="margin-top:6px">Расходы наличными вносите через бота или «Расход без чека» со способом «Наличные», иначе касса не сойдётся.</div>';
+  h += '<button class="btn sec" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день: приходы, расходы, касса</button>';
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
   return h;
 }
@@ -2594,7 +2617,52 @@ function bindCash() {
     catch (e) { toast(e.message); gs.disabled = false; }
   };
 }
+// v74 «Закрытие дня»: приходы по кассам (Altegio и по факту), расходы дня, выдано, пересчёт наличных; итог уходит финансисту и собственнику
+function renderClose() {
+  const t = new Date(), dd = String(t.getDate()).padStart(2, '0') + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + t.getFullYear();
+  $app.innerHTML = `<h1>Закрытие дня ${dd}</h1><div class="muted" style="margin:-4px 0 10px">Проверьте приходы, расходы и пересчитайте кассу. Итог одним сообщением уйдёт финансисту и собственнику.</div><div id="dcBox"><div class="card muted">Собираю день…</div></div>`;
+  const kc = ckey('cash', {}), ki = ckey('income', { period: 'today' });
+  let c = cget(kc), inc = cget(ki);
+  const draw = () => { if (TAB === 'close' && c) dcDraw(c, inc); };
+  draw();
+  api('cash', {}).then(r => { c = r; cput(kc, r); draw(); }).catch(e => { if (!c) document.getElementById('dcBox').innerHTML = `<div class="card muted">${esc(e.message)}</div>`; });
+  api('income', { period: 'today' }).then(r => { inc = r; cput(ki, r); draw(); }).catch(e => { inc = { err: e.message }; draw(); });
+}
+function dcDraw(c, inc) {
+  const box = document.getElementById('dcBox'); if (!box || box.contains(document.activeElement)) return;
+  const S = a => (a || []).reduce((x, y) => x + y.sum, 0), dm = d => d.slice(8, 10) + '.' + d.slice(5, 7);
+  const td = c.todayDocs || [], G = c.gave || [];
+  let h = `<div class="card"><div class="kv"><span>На начало наличными</span><b>${c.first || !c.last ? 'первый подсчёт' : tg0(c.last.sum)}</b></div>${c.last && !c.first ? `<div class="muted" style="font-size:12px">посчитано ${dm(c.last.date)}</div>` : ''}</div>`;
+  h += `<div class="card"><b>1. Приходы</b><div class="muted" style="font-size:13px;margin:2px 0 6px">Сколько прошло в Altegio. По Kaspi и банку впишите, сколько реально пришло, если отличается.</div>`;
+  if (!inc) h += '<div class="muted">Загружаю из Altegio…</div>';
+  else if (inc.err) h += `<div class="muted">Altegio: ${esc(inc.err)}</div>`;
+  else {
+    h += inc.items.map((x, k) => `<div class="kv" style="align-items:center"><span>${x.kind === 'cash' ? '💵' : '💳'} ${esc(x.name)}</span><span style="display:flex;gap:8px;align-items:center"><b>${tg0(x.sum)}</b>${x.kind === 'cash' ? '' : `<input data-dcf="${k}" inputmode="numeric" placeholder="по факту" style="width:96px;padding:6px 8px">`}</span></div>`).join('');
+    h += `<div class="kv"><span><b>Итого</b></span><b class="gold">${tg0(inc.total)}</b></div>`;
+  }
+  h += '</div>';
+  h += `<div class="card"><b>2. Расходы сегодня</b>${td.length ? td.map(x => `<div class="kv"><span>${esc(x.what || x.id)} <span class="muted">· ${esc(x.payment || '')}</span></span><b>${tg0(x.sum)}</b></div>`).join('') + `<div class="kv"><span><b>Всего</b></span><b>${tg0(S(td))}</b></div>` : '<div class="muted" style="margin:4px 0">Пока ничего не внесено</div>'}
+    <button class="btn sec" style="margin-top:8px" onclick="goFrom('manual')">+ Добавить расход</button></div>`;
+  h += `<div class="card"><b>3. Выдано из кассы</b>${G.length ? G.map(x => `<div class="kv"><span>${esc(x.note)}</span><b>${tg0(x.sum)}</b></div>`).join('') : '<div class="muted" style="margin:4px 0">Ничего</div>'}
+    <div class="muted" style="font-size:12px">ЗП, бонус или аванс наличными записывайте в карточке «Касса» на Сводке.</div></div>`;
+  h += `<div class="card"><b>4. Касса</b>${c.expected !== null && !c.first ? `<div class="kv"><span>Должно быть в кассе</span><b class="gold">${tg0(c.expected)}</b></div>` : ''}
+    <label class="f"><span>Сколько наличных сейчас в кассе, ₸</span><input id="dcCash" inputmode="numeric" placeholder="пересчитайте" value="${c.counted ? c.counted.sum : ''}" style="font-size:22px;font-weight:700"></label>
+    <label class="f"><span>Комментарий (необязательно)</span><input id="dcNote" placeholder="например: оплату Kaspi провели наличными"></label>
+    <button class="btn" id="dcGo" style="margin-top:6px">✅ Закрыть день и отправить</button><div id="dcRes"></div></div>`;
+  box.innerHTML = h;
+  document.getElementById('dcGo').onclick = async () => {
+    const v = document.getElementById('dcCash').value.trim(); if (v === '') return toast('Пересчитайте наличные в кассе');
+    const facts = inc && !inc.err ? inc.items.map((x, k) => { const el = box.querySelector(`[data-dcf="${k}"]`); return { name: x.name, fact: el ? el.value.trim() : '' }; }) : [];
+    const b = document.getElementById('dcGo'); b.disabled = true; b.textContent = 'Отправляю…';
+    try {
+      const r = await api('dayClose', { cash: v, facts, note: document.getElementById('dcNote').value.trim() });
+      haptic('success'); cput(ckey('cash', {}), r); CASH = r;
+      box.innerHTML = `<div class="card"><b>День закрыт ✓</b><div class="muted" style="margin:4px 0 8px">Отправлено финансисту и собственнику:</div><div style="white-space:pre-wrap;font-size:14px">${esc(r.closed || '')}</div><button class="btn sec" style="margin-top:10px" onclick="go('home')">На Сводку</button></div>`;
+    } catch (e) { if (e.message !== 'no_access') { haptic('error'); toast(e.message); } b.disabled = false; b.textContent = '✅ Закрыть день и отправить'; }
+  };
+}
 async function fillCash() {
+  if (document.getElementById('tdInc')) incLoad();   // v73
   const key = ckey('cash', {});
   const put = c => { if (!c || TAB !== 'home' || CUR) return; CASH = c; const el = document.getElementById('tdCash'); if (el && !el.contains(document.activeElement)) { el.innerHTML = cashHtml(c); bindCash(); cashTop(c); } };
   put(cget(key));
