@@ -2148,12 +2148,21 @@ function bindTiles() { $app.querySelectorAll('[data-ct]').forEach(b => b.onclick
 // v59 статьи как в ПланФакте: Доходы и Расходы за месяц, сумма, сколько оплат, доля; нажать: что попадает сюда само
 function compCats() {
   const S = COMPDATA.stat;
-  const back = `<div class="chips" style="margin-bottom:10px"><button class="chip" id="cBack">‹ Компания</button></div><h1>🗂 Статьи</h1>`;
+  const back = `<div class="chips" style="margin-bottom:10px"><button class="chip" id="cBack">‹ Компания</button></div><h1>🗂 Статьи</h1>`
+    + (ME.user.approver || ME.user.admin ? `<div class="card"><b>+ Новая статья</b><div class="muted" style="font-size:13px;margin:2px 0 6px">Появится в «Расходе без чека» и в чеках.</div>
+      <div style="display:flex;gap:6px"><input id="catNew" placeholder="например: Зарплата" style="flex:1"><button class="btn" id="catAdd" style="width:auto;padding:8px 12px">Добавить</button></div></div>` : '');
   const bind = () => { document.getElementById('cBack').onclick = () => { renderMe(); window.scrollTo(0, 0); };
     $app.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { COMPDATA.stat = null; $app.innerHTML = back + '<div class="center"><div class="spin"></div>Считаю…</div>'; bind();
       api('company', { month: b.dataset.cm }).then(r => { COMPDATA = Object.assign(r, { code: CLIENT }); compCats(); }).catch(e => toast(e.message)); });
     $app.querySelectorAll('[data-cc]').forEach(r => r.onclick = () => { const x = r.nextElementSibling; x.hidden = !x.hidden; });
-    const nq = document.getElementById('cNone'); if (nq) nq.onclick = () => goFrom('ask'); };
+    const nq = document.getElementById('cNone'); if (nq) nq.onclick = () => goFrom('ask');
+    const ca = document.getElementById('catAdd'); if (ca) ca.onclick = async () => {   // v93 добавить статью
+      const n = document.getElementById('catNew').value.trim(); if (!n) return toast('Напишите название статьи');
+      ca.disabled = true;
+      try { const r = await api('catAdd', { name: n }); ME.cats = r.cats; COMPDATA.cats = r.cats; haptic('success'); toast('Статья «' + n + '» добавлена'); document.getElementById('catNew').value = ''; }
+      catch (e) { if (e.message !== 'no_access') toast(e.message); }
+      ca.disabled = false;
+    }; };
   if (!S || !S.month) { $app.innerHTML = back + `<div class="card">${(COMPDATA.cats || []).map(c => `<div style="padding:8px 0;border-top:1px solid var(--line)">${esc(c)}</div>`).join('')}</div><div class="muted" style="padding:0 6px">Цифры по статьям появятся после первой выписки.</div>`; bind(); return; }
   const sec = (title, list, color) => { const tot = list.reduce((a, x) => a + Math.abs(x.sum), 0); if (!list.length) return '';
     return `<div class="card"><div class="row" style="margin-bottom:6px"><b style="font-size:17px">${title}</b><b style="font-size:17px">${money(tot)}</b></div>
