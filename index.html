@@ -2641,7 +2641,7 @@ function bindCash() {
 // v75 касса, приходы и расходы по дням в Excel: этот и прошлый месяц
 function cashXlsBtns() {
   const t = new Date(), p = new Date(t.getFullYear(), t.getMonth() - 1, 1), k = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-  return `<div class="muted" style="margin-top:10px;font-size:13px">Касса, приходы и расходы по дням в Excel:</div><div class="chips" style="margin:6px 0 0">
+  return `<div class="muted" style="margin-top:10px;font-size:13px">ДДС по дням (Excel): приходы, расходы, касса</div><div class="chips" style="margin:6px 0 0">
     <button class="chip" onclick="cashXls('${k(t)}')">📥 ${MONTHS[t.getMonth()]}</button><button class="chip" onclick="cashXls('${k(p)}')">📥 ${MONTHS[p.getMonth()]}</button></div>`;
 }
 async function cashXls(month) {
