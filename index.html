@@ -2527,8 +2527,7 @@ function incDraw(r) {
   el.innerHTML = `<div class="row" style="margin-bottom:6px"><b>Приходы (Altegio)</b><div class="chips" style="margin:0">${P.map(([k, t]) => `<button class="chip ${k === INCP ? 'on' : ''}" data-incp="${k}" style="padding:5px 10px;font-size:13px">${t}</button>`).join('')}</div></div>
     ${r.items.map(x => `<div class="kv"><span>${x.kind === 'cash' ? '💵' : '💳'} ${esc(x.name)}${x.n ? ` <span class="muted">· ${x.n} ${plural(x.n, 'оплата', 'оплаты', 'оплат')}</span>` : ''}</span><b>${tg0(x.sum)}</b></div>`).join('')}
     <div class="kv"><span><b>Итого</b></span><b class="gold">${tg0(r.total)}</b></div>
-    <div class="muted" style="font-size:12px;margin-top:4px">Что проведено в Altegio. Если оплату провели не той кассой, здесь будет видно.</div>
-    ${INCP === 'today' ? '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день</button>' : ''}`;
+    <div class="muted" style="font-size:12px;margin-top:4px">Что проведено в Altegio. Если оплату провели не той кассой, здесь будет видно.</div>`;
   el.hidden = false;
   el.querySelectorAll('[data-incp]').forEach(b => b.onclick = () => { INCP = b.dataset.incp; incLoad(); });
 }
@@ -2584,7 +2583,7 @@ function cashHtml(c) {
     <div class="chips" id="giveWhy" style="margin:0 0 6px">${['ЗП', 'Бонус', 'Аванс', 'Другое'].map((t, k) => `<button class="chip ${k ? '' : 'on'}" data-gw="${t}">${t}</button>`).join('')}</div>
     <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   h += '<div class="muted" style="margin-top:6px">Расходы наличными вносите через бота или «Расход без чека» со способом «Наличные», иначе касса не сойдётся.</div>';
-  h += '<button class="btn sec" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день: приходы, расходы, касса</button>';
+  h += '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день (когда все расходы внесены)</button>';   // v76 одна кнопка, внизу кассы: закрывают после расходов
   h += cashXlsBtns();
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
   return h;
