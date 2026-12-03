@@ -1842,7 +1842,7 @@ function renderManual() {
       <label class="f" id="mCatF"><span>Статья (необязательно)</span><select name="category"><option value="">не знаю, пусть решит финансист</option>${ME.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
       <label class="f"><span id="mDl">Комментарий: на что потратили</span><input name="description" placeholder="например: такси за товаром"></label>
       <div class="grid2">
-        <label class="f"><span>Дата</span><input name="date" value="${d}" inputmode="numeric"></label>
+        <label class="f"><span>Дата</span><input name="date" type="date" value="${d.split('.').reverse().join('-')}" max="${d.split('.').reverse().join('-')}"></label>
         <label class="f" id="mCpF"><span>У кого (необязательно)</span><input name="counterparty" placeholder="магазин, человек"></label>
       </div>
       <div class="grid2"><button class="btn" id="msave">Сохранить</button><button class="btn sec" id="mmore">Сохранить и ещё</button></div>
@@ -1864,6 +1864,8 @@ function renderManual() {
   });
   const save = async more => {
     const f = {}; document.querySelectorAll('#mform [name]').forEach(el => f[el.name] = el.value.trim());
+    if (/^\d{4}-\d\d-\d\d$/.test(f.date)) f.date = f.date.split('-').reverse().join('.');   // v90 календарь телефона: 2026-12-01 → 01.12.2026
+    if (!f.date) return toast('Выберите дату');
     if (!(Number(String(f.amount).replace(/\s/g, '').replace(',', '.')) > 0)) return toast('Укажите сумму');
     if (!acc) return toast('Выберите счёт');
     if (!f.description) return toast(f.category ? 'Напишите пару слов, на что потратили' : 'Статью можно не выбирать, но тогда напишите комментарий');
