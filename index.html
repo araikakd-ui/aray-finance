@@ -2289,15 +2289,16 @@ function drawHome(s) {
     wageCard();
   } else {
     $app.innerHTML = head + `
-      <div class="grid2">
-        <button class="btn" data-up style="padding:16px 8px">📷 Загрузить чек</button>
-        <button class="btn sec" data-man style="padding:16px 8px">✍️ Расход без чека</button>
-      </div>
       <div class="card rep-it" id="tdCashTop" hidden style="margin-top:12px"></div>
       <div class="card" id="tdInc" hidden></div>
       <div class="card" id="tdAttn" style="margin-top:12px">${attnEHtml(TODAY)}</div>
       <h2>Касса за сегодня</h2>
       <div class="card" id="tdCash"><div class="muted">Считаю…</div></div>
+      <!-- v78 чек и расход без чека под кассой, рядом с расходами (решение Арайлым 03.12.2026) -->
+      <div class="grid2">
+        <button class="btn" data-up style="padding:16px 8px">📷 Загрузить чек</button>
+        <button class="btn sec" data-man style="padding:16px 8px">✍️ Расход без чека</button>
+      </div>
       <h2>Записи на завтра: подтвердить</h2>
       <div class="card" id="tdUnc"><div class="muted">Загружаю из Altegio…</div></div>
       <h2>Мой заработок за ${MONTHS[now.getMonth()].toLowerCase()}</h2>
