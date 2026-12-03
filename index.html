@@ -3635,7 +3635,7 @@ function roleRow(b) {
   r.innerHTML = `<div class="chips" style="margin:0">
       <button class="chip ${VIEW_AS ? '' : 'on'}" data-rme>Я</button>
       ${roles.map(x => `<button class="chip ${x === curR ? 'on' : ''}" data-rr="${esc(x)}">${esc(cap(x))}</button>`).join('')}
-      ${VIEW_AS ? '<span class="muted" style="font-size:13px;align-self:center">👁 только просмотр</span>' : ''}</div>
+      ${VIEW_AS ? `<span class="muted" style="font-size:13px;align-self:center">${VIEW_AS.role === 'собственник' ? '✏️ можно менять' : '👁 только просмотр'}</span>` : ''}</div>
     ${names.length ? `<div class="chips" style="margin:6px 0 0">${names.map((p, i) => `<button class="chip ${VIEW_AS && p.id === VIEW_AS.id ? 'on' : ''}" data-rp="${i}" style="font-size:13px">${esc(p.name)}</button>`).join('')}</div>` : ''}`;
   const open = p => { if (VIEW_AS && p.id === VIEW_AS.id) return; viewAsSet(Object.assign({}, p, { mates: ppl })); };
   r.querySelector('[data-rme]').onclick = () => { if (VIEW_AS) viewAsSet(null); };
