@@ -515,6 +515,7 @@ async function renderReports() {
 function drawRepView() {
   if (!REP.months.length) { $app.innerHTML = '<div class="card muted">Отчётов пока нет. Их добавляет финансист после обновления модели.</div>'; return; }
   if (!REPVIEW) REPVIEW = ME.user.admin ? 'fin' : 'list';
+  if (REPVIEW === 'fin' && !ME.user.admin) { if (!REPONE) REPONE = 'opiu'; BLK.delete(REPONE); if (REPONE === 'alerts') BLK.delete('pf'); }
   if (REPVIEW === 'list') drawRepList();
   else if (REPVIEW === 'main') drawMain();
   else if (REPVIEW === 'staff') drawStaff();
@@ -543,7 +544,7 @@ function drawRepList() {
     const k = c.dataset.rl;
     if (k === 'an') { ANV = 'biz'; goFrom('an'); return; }
     if (k === 'docs') { DOCFILTER = 'Все'; goFrom('docs'); return; }
-    if (k === 'opiu' || k === 'dds' || k === 'alerts') { REPVIEW = 'fin'; REPGO = k; BLK.delete(k); }
+    if (k === 'opiu' || k === 'dds' || k === 'alerts') { REPVIEW = 'fin'; REPONE = k; }
     else REPVIEW = k;
     renderReports(); window.scrollTo(0, 0);
   });
@@ -600,7 +601,7 @@ function bindToggles(redraw) {
 }
 function block(key, title, summary, body) {
   const open = !BLK.has(key);
-  return `<h2 class="tg blk" data-blk="${key}"><span>${arrow(open)}${title}</span>${open ? '' : `<span class="bsum">${summary}</span>`}</h2>${open ? body : ''}`;
+  return `<div data-sec="${key}"><h2 class="tg blk" data-blk="${key}"><span>${arrow(open)}${title}</span>${open ? '' : `<span class="bsum">${summary}</span>`}</h2>${open ? body : ''}</div>`;
 }
 
 // ---------- Расчёт ОПиУ за выбранные месяцы ----------
@@ -756,7 +757,7 @@ function drawReports() {
   const period = PFROM === PTO ? mLabel(PFROM) : mLabel(PFROM) + ' - ' + mLabel(PTO);
 
   $app.innerHTML = `
-    <h1>Отчёты · ${esc(ME.client.name)}</h1>
+    ${repH1()}
     ${viewChips()}
     <div class="chips">
       <button class="chip" data-q="last">Последний месяц</button>
@@ -769,7 +770,7 @@ function drawReports() {
     </div>
     ${!hasFact ? `<div class="notes">За ${esc(period)} факта ещё нет, показан только план. Факт есть по ${esc(mLabel(R.factTo))}.</div>` : (idx.length > factIdx.length ? `<div class="notes">Факт есть по ${esc(mLabel(R.factTo))}. План сравнивается только за месяцы с фактом.</div>` : '')}
 
-    <div class="grid2">
+    <div data-sec="kpi"><div class="grid2">
       <div class="card"><div class="muted">Выручка</div><div class="big" style="font-size:20px">${hasFact ? tg0(F.rev) : 'нет факта'}</div><div class="muted">план ${tg0(P.rev)} ${dev(F.rev, P.rev, true)}</div></div>
       <div class="card"><div class="muted">Чистая прибыль</div><div class="big" style="font-size:20px">${hasFact ? tg0(F.net) : 'нет факта'}</div><div class="muted">план ${tg0(P.net)} ${dev(F.net, P.net, true)}</div><div class="muted" style="font-size:11px">по записанным расходам, возможна погрешность</div></div>
     </div>
@@ -777,8 +778,8 @@ function drawReports() {
       <div class="kv"><span>ЗП собственника (35% своих услуг)</span><b>${tg0(hasFact ? F.zp : P.zp)}</b></div>
       <div class="kv"><span>Прибыль после ЗП собственника</span><b class="${(hasFact ? F.norm : P.norm) < 0 ? 'over' : ''}">${tg0(hasFact ? F.norm : P.norm)}</b></div>
     </div>
-
-    <div class="chips seg mode">
+</div>
+    <div class="chips seg mode" data-sec="mode">
       <button class="chip ${RMODE === 'short' ? 'on' : ''}" data-mode="short">Кратко</button>
       <button class="chip ${RMODE === 'full' ? 'on' : ''}" data-mode="full">Подробно</button>
       <span class="muted" style="align-self:center;font-size:12px">▸ нажмите строку, чтобы раскрыть</span>
@@ -826,8 +827,13 @@ function drawReports() {
         <div class="bar"><i style="width:${x.count ? Math.round(x.paid / x.count * 100) : 0}%"></i></div>
         ${x.note ? `<div class="muted">${esc(x.note)}</div>` : ''}
       </div>`).join('') + `<div class="kv"><span>Всего осталось</span><b>${tg0(L.left)}</b></div><div class="kv"><span>Платёж в месяц</span><b>${tg0(L.pay)}</b></div>` : '<div class="muted">Рассрочек нет</div>'}</div>`)}
-    <div class="muted" style="padding:0 6px">Факт по ${esc(mLabel(R.factTo))}. План 2026: средний месяц 2026 года с сезонностью; 2027: бюджет из модели.</div>`;
+    <div class="muted" data-sec="foot" style="padding:0 6px">Факт по ${esc(mLabel(R.factTo))}. План 2026: средний месяц 2026 года с сезонностью; 2027: бюджет из модели.</div>`;
 
+  if (!ME.user.admin) {
+    const keep = { opiu: ['kpi', 'mode', 'where', 'opiu', 'foot'], dds: ['mode', 'dds', 'loans'], alerts: ['pf', 'alerts', 'foot'] }[REPONE || 'opiu'];
+    $app.querySelectorAll('[data-sec]').forEach(el => { if (!keep.includes(el.dataset.sec)) el.remove(); });
+    const own = $app.querySelector(`[data-sec="${REPONE || 'opiu'}"] > h2.blk`); if (own) own.remove();   // заголовок уже сверху
+  }
   bindViews();
   bindToggles(drawReports);
   const pf = document.getElementById('pf'), pt = document.getElementById('pt');
@@ -848,7 +854,7 @@ let MMONTH = '';
 function drawMain() {
   loadOpen();
   const R = REP, ms = R.months, fm = ms.filter(m => m <= R.factTo);
-  if (!fm.length) { $app.innerHTML = `<h1>Отчёты · ${esc(ME.client.name)}</h1>${viewChips()}<div class="card muted">Факта пока нет.</div>`; bindViews(); return; }
+  if (!fm.length) { $app.innerHTML = `${repH1()}${viewChips()}<div class="card muted">Факта пока нет.</div>`; bindViews(); return; }
   if (!fm.includes(MMONTH)) MMONTH = R.factTo;
   const i = ms.indexOf(MMONTH), X = plCalc(R, [i]), F = X.F, P = X.P;
   const k = (f, p, isRev) => {
@@ -866,7 +872,7 @@ function drawMain() {
   const L = loansCalc(R);
   const pos = fm.indexOf(MMONTH);
   $app.innerHTML = `
-    <h1>Отчёты · ${esc(ME.client.name)}</h1>
+    ${repH1()}
     ${viewChips()}
     <div class="row" style="margin:0 2px 8px"><div class="monthsw"><button data-mm="-1" ${pos <= 0 ? 'disabled' : ''}>‹</button><b>${MONTHS[mi]} ${y}</b><button data-mm="1" ${pos >= fm.length - 1 ? 'disabled' : ''}>›</button></div></div>
     <div class="grid2">
@@ -890,7 +896,7 @@ function drawMain() {
   $app.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { MMONTH = fm[pos + Number(b.dataset.mm)] || MMONTH; drawMain(); });
   $app.querySelectorAll('[data-go]').forEach(c => c.onclick = () => {
     if (c.dataset.go === 'days') { REPVIEW = 'days'; DAYPER = 'week0'; }
-    else { REPVIEW = 'fin'; PFROM = PTO = MMONTH; }
+    else { REPVIEW = 'fin'; REPONE = 'opiu'; PFROM = PTO = MMONTH; }
     renderReports(); window.scrollTo(0, 0);
   });
   fillWeek();
@@ -951,11 +957,20 @@ async function fillWeek() {
 
 // ---------- Переключатель разделов отчётов ----------
 let REPVIEW = null;   // первый раз: Арайлым «Финансы», остальные «Главное»
+// v53 у клиента каждый отчёт отдельной страницей (как в ПланФакте): без второго ряда вкладок
+let REPONE = null;
+function repH1() { return ME.user.admin ? `<h1>Отчёты · ${esc(ME.client.name)}</h1>` : ''; }
 function viewChips() {
+  if (!ME.user.admin) {
+    const k = REPVIEW === 'fin' ? (REPONE || 'opiu') : REPVIEW, it = REP_LIST.find(x => x[0] === k) || ['', '', 'Отчёт', '', ''];
+    return `<div class="chips" style="margin-bottom:6px"><button class="chip" data-v="list">‹ Все отчёты</button></div>
+      <div class="row" style="align-items:center;gap:8px;margin:0 0 10px"><h1 style="margin:0">${it[2]}</h1>${it[4] ? `<button class="chip" data-rx="${it[4]}" style="flex:none">📥 Excel</button>` : ''}</div>`;
+  }
   return `<div class="chips" style="margin-bottom:6px"><button class="chip" data-v="list">‹ Все отчёты</button></div><div class="chips seg">${[['main', 'Главное'], ['fin', 'Финансы'], ['staff', 'Сотрудники'], ['days', 'По дням'], ['years', 'По годам']]
     .map(([k, t]) => `<button class="chip ${k === REPVIEW ? 'on' : ''}" data-v="${k}">${t}</button>`).join('')}</div>`;
 }
-function bindViews() { $app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { REPVIEW = b.dataset.v; renderReports(); window.scrollTo(0, 0); }); }
+function bindViews() { $app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { REPVIEW = b.dataset.v; REPONE = null; renderReports(); window.scrollTo(0, 0); });
+  $app.querySelectorAll('[data-rx]').forEach(b => b.onclick = () => repExcel(b.dataset.rx)); }
 
 // ---------- Условия оплаты ----------
 const WD = { 'вс': 0, 'пн': 1, 'вт': 2, 'ср': 3, 'чт': 4, 'пт': 5, 'сб': 6 };
@@ -1019,7 +1034,7 @@ function drawStaff() {
       </div></div>`;
   }).join('');
   $app.innerHTML = `
-    <h1>Отчёты · ${esc(ME.client.name)}</h1>
+    ${repH1()}
     ${viewChips()}
     <div class="period">
       <label class="f" style="margin:0"><span>С месяца</span><select id="pf">${opts}</select></label>
@@ -1069,7 +1084,7 @@ function heatCal(days, a, b) {
 
 async function renderDays() {
   const [a, b] = dayRange(DAYPER), from = ymd(a), to = ymd(b);
-  const head = `<h1>Отчёты · ${esc(ME.client.name)}</h1>${viewChips()}
+  const head = `${repH1()}${viewChips()}
     <div class="chips">${[['today', 'Сегодня'], ['yest', 'Вчера'], ['week0', 'Эта неделя'], ['week1', 'Прошлая неделя'], ['month0', 'Этот месяц'], ['month1', 'Прошлый месяц']]
       .map(([k, t]) => `<button class="chip ${k === DAYPER ? 'on' : ''}" data-dp="${k}">${t}</button>`).join('')}</div>`;
   const bindHead = () => { bindViews(); $app.querySelectorAll('[data-dp]').forEach(x => x.onclick = () => { DAYPER = x.dataset.dp; DAYDATA = null; renderDays(); }); };
@@ -1132,7 +1147,7 @@ async function renderDays() {
 let YKIND = 'revenue';
 function drawYears() {
   const Y = REP.years;
-  const head = `<h1>Отчёты · ${esc(ME.client.name)}</h1>${viewChips()}
+  const head = `${repH1()}${viewChips()}
     <div class="chips">${[['revenue', 'Выручка'], ['visits', 'Визиты']].map(([k, t]) => `<button class="chip ${k === YKIND ? 'on' : ''}" data-yk="${k}">${t}</button>`).join('')}</div>`;
   if (!Y) { $app.innerHTML = head + '<div class="card muted">Нет данных по годам</div>'; bindViews(); return; }
   const data = Y[YKIND], years = Object.keys(data).sort(), last = years[years.length - 1], prev = years[years.length - 2];
@@ -1884,7 +1899,7 @@ function bindHomeTop() {
   });
   const f = document.getElementById('flowGo');
   if (f) f.onclick = e => {
-    if (e.target.closest('#flowAll')) { REPVIEW = 'fin'; REPGO = 'dds'; BLK.delete('dds'); goFrom('reports'); return; }
+    if (e.target.closest('#flowAll')) { REPVIEW = 'fin'; REPONE = 'dds'; REPGO = ME.user.admin ? 'dds' : null; BLK.delete('dds'); goFrom('reports'); return; }
     FLOWOPEN = !FLOWOPEN; f.outerHTML = flowHtml(REP); bindHomeTop();
   };
 }
@@ -1893,14 +1908,16 @@ function bindHomeTop() {
 function attnEHtml(t) {
   const open = t && t.tasks ? t.tasks.filter(x => !x.done).length : 0, qn = t && t.questions ? t.questions.filter(x => !qAnswered(x)).length : 0;
   const it = [];
+  if (CHATN) it.push(['💬 Новое сообщение от финансиста', CHATN, 'chat']);
   if (qn) it.push(['❓ Вопросы без ответа', qn, 'q']);
   if (open) it.push(['📝 Задачи', open, 'tasks']);
   if (!it.length) return t ? '<div class="under">Вопросов и задач нет ✓</div>' : '<div class="muted">Проверяю…</div>';
   return it.map(([title, n, g]) => `<div class="kv doc" data-attn="${g}" style="padding:8px 0"><span>${title}</span><b>${n} ›</b></div>`).join('');
 }
+let CHATN = 0;   // новые сообщения финансиста в переписке
 function askCount() {
   const t = TODAY, P = ME && ME.user.personal ? (PDATA || cget(ckey('personal', {}))) : null;
-  return (t && t.questions ? t.questions.filter(x => !qAnswered(x)).length : 0) + (P ? (P.todo || []).filter(x => !isDone(x)).length : 0);
+  return CHATN + (t && t.questions ? t.questions.filter(x => !qAnswered(x)).length : 0) + (P ? (P.todo || []).filter(x => !isDone(x)).length : 0);
 }
 function askBadge() { const n = askCount(), e = document.getElementById('askNb'); if (e) { e.hidden = !n; e.textContent = n; } }
 // v52 «Кабинет» (справа в меню): кто вошёл, фирма, личные финансы (у кого включены), финансист, подсказка, тема, выход
@@ -2178,6 +2195,7 @@ function attnHtml(s, t) {
   if (open) items.push(['📝 Задачи не выполнены', open, 'tasks']);
   const qn = t && t.questions ? t.questions.filter(x => !qAnswered(x)).length : 0;
   if (qn) items.push(['❓ Вопросы без ответа', qn, 'q']);
+  if (CHATN) items.unshift(['💬 Новое сообщение от финансиста', CHATN, 'chat']);
   if (!items.length) return t ? '<div class="under">Всё в порядке ✓</div>' : '<div class="muted">Проверяю…</div>';
   return items.map(([title, n, go]) => `<div class="kv doc" data-attn="${go}" style="padding:8px 0"><span>${esc(title)}</span><b>${n}${n === '' ? '' : ' ›'}</b></div>`
     + (go === 'unc' && UNC_OPEN ? uncHtml(unc) : '')).join('');
@@ -2246,6 +2264,7 @@ function bindAttn() {
     else if (g === 'buy') goFrom('buy');
     else if (g === 'personal') goFrom('personal');
     else if (g === 'q' || g === 'tasks') goFrom('ask');
+    else if (g === 'chat') { CHATN = 0; askBadge(); openChatOwner(); }
     else if (g === 'unc') { UNC_OPEN = !UNC_OPEN; const el = document.getElementById('tdAttn'); if (el && TODAY) { el.innerHTML = attnHtml(LASTSUM, TODAY); bindAttn(); } }
   });
 }
@@ -3072,7 +3091,7 @@ function dataEntry() {
   if (!ME || !ME.user || !ME.user.approver || ME.user.admin || VIEW_AS || TAB !== 'reports') return;
   $app.insertAdjacentHTML('beforeend', `<div class="card" id="dataEntry" style="display:flex;align-items:center;gap:10px;margin-top:12px"><span style="font-size:22px">📥</span><div style="flex:1"><b>Скачать мои данные</b><div class="muted" style="font-size:13px">Все операции, чеки, отчёты, товары и переписка одним файлом Excel</div></div><button class="chip on" onclick="dataDownload()">Скачать</button></div>`);
 }
-{ const _drw = drawReports; drawReports = function (...a) { const r = _drw.apply(this, a); dataEntry(); return r; }; }
+{ const _drw = drawReports; drawReports = function (...a) { const r = _drw.apply(this, a); if (ME.user.admin) dataEntry(); return r; }; }   // v53 у клиента «Скачать мои данные» только в списке отчётов
 async function sheetDownload(sheet) {
   toast('Готовлю файл…');
   try {
@@ -3864,9 +3883,10 @@ function chatEntry() {
   const old = document.getElementById('chatEntry'); if (old) old.remove(); const ot = document.getElementById('botTip'); if (ot) ot.remove();
   if (!ME || !ME.user || ME.user.admin || TAB !== 'home' || CUR) return;   // v40: и сотрудникам (своя переписка с финансистом)
   if (ME.client && ME.client.mode === 'invoices') return;
-  $app.insertAdjacentHTML('afterbegin', `<div class="card" id="chatEntry" onclick="openChatOwner()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">💬</span><div style="flex:1"><b>Переписка с финансистом</b><div class="muted" style="font-size:13px" id="chatEntryN">${ME.user.approver ? 'Вопросы, ответы, выводы по отчётам' : 'Вопросы по чекам, операциям и журналу'}</div></div><span class="muted">›</span></div>`);
+  $app.insertAdjacentHTML('afterbegin', '<div id="chatEntry" hidden></div>'); if (false) $app.insertAdjacentHTML('afterbegin', `<div class="card" id="chatEntry" onclick="openChatOwner()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">💬</span><div style="flex:1"><b>Переписка с финансистом</b><div class="muted" style="font-size:13px" id="chatEntryN">${ME.user.approver ? 'Вопросы, ответы, выводы по отчётам' : 'Вопросы по чекам, операциям и журналу'}</div></div><span class="muted">›</span></div>`);
   if (ME.user.approver && !localStorage.getItem('esepdosBotTip')) { const c = document.getElementById('chatEntry'); if (c) c.insertAdjacentHTML('afterend', `<div class="card" id="botTip" style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><span style="flex:1">${esc(BOT_TIP)}</span><button class="chip" onclick="event.stopPropagation();localStorage.setItem('esepdosBotTip','1');document.getElementById('botTip').remove()">Понятно</button></div>`); }
-  apiFor(CLIENT, 'chatList', { peek: true }).then(r => { const n = r.messages.filter(m => m.side !== r.me && !m.read).length; const el = document.getElementById('chatEntryN'); if (el && n) el.innerHTML = `<b style="color:var(--bad)">Новых: ${n}</b>`; }).catch(() => {});
+  apiFor(CLIENT, 'chatList', { peek: true }).then(r => { const n = r.messages.filter(m => m.side !== r.me && !m.read).length; if (n === CHATN) return; CHATN = n; askBadge();
+    const at = document.getElementById('tdAttn'); if (at && TAB === 'home' && TODAY) { at.innerHTML = ME.user.approver ? attnHtml(LASTSUM, TODAY) : attnEHtml(TODAY); bindAttn(); } }).catch(() => {});
 }
 function openChatOwner() { document.body.classList.remove('wide-home'); TAB = 'chat'; CHAT.mode = 'own'; CHAT.data = null; CHAT.thread = ''; drawChatOwner(); chatLoad(CLIENT, drawChatOwner); window.scrollTo(0, 0); }
 function drawChatOwner() {
