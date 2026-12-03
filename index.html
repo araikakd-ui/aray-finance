@@ -2795,7 +2795,8 @@ async function fillToday(s) {
       const u = document.getElementById('tdUnc');
       if (u) u.innerHTML = t.errUnconfirmed ? `<div class="muted">Altegio: ${esc(t.errUnconfirmed)}</div>`
         : t.unconfirmed.length ? `<div class="muted" style="margin-bottom:4px">${t.unconfirmed.length} ${plural(t.unconfirmed.length, 'запись', 'записи', 'записей')} без подтверждения. Позвоните или напишите клиенту.</div>${uncHtml(t.unconfirmed)}`
-          : '<div class="under">Все записи на завтра подтверждены ✓</div>';
+          : t.tomorrowTotal === 0 ? '<div class="muted">На завтра записей в Altegio нет</div>'
+          : '<div class="under">Все записи на завтра подтверждены ✓' + (t.tomorrowTotal ? ' (' + t.tomorrowTotal + ')' : '') + '</div>';
       const mi = document.getElementById('tdMine'), x = t.mine;
       if (mi) {
         if (!x) mi.innerHTML = '<div class="muted">Условий оплаты для вас на листе «Сотрудники» не нашла. Спросите финансиста.</div>';
