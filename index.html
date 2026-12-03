@@ -2521,7 +2521,7 @@ function bindAttn() {
 // ---------- Касса за день ----------
 let CASH = null;
 // v73 «Приходы» по кассам Altegio (наличные, Kaspi, Народный): сегодня, вчера, неделя (решение Арайлым 03.12.2026)
-let INCP = 'today';
+let INCP = 'today', INCT = null;   // v84 INCT: приходы за сегодня для «Итога дня» в кассе
 function incDraw(r) {
   const el = document.getElementById('tdInc'); if (!el) return;
   if (!r || r.err) { el.hidden = !r || !/кас/.test(r.err || ''); if (r && r.err) el.innerHTML = `<div class="muted">Приходы из Altegio: ${esc(r.err)}</div>`; return; }
@@ -2535,7 +2535,9 @@ function incDraw(r) {
 }
 function incLoad() {
   const key = ckey('income', { period: INCP }); incDraw(cget(key));
-  api('income', { period: INCP }).then(r => { cput(key, r); if (TAB === 'home') incDraw(r); }).catch(() => {});
+  if (INCP === 'today' && cget(key)) INCT = cget(key);
+  api('income', { period: INCP }).then(r => { cput(key, r); if (TAB === 'home') incDraw(r);
+    if (INCP === 'today' && r && !r.err) { INCT = r; const el = document.getElementById('tdCash'); if (el && CASH && !el.contains(document.activeElement)) { el.innerHTML = cashHtml(CASH); bindCash(); } } }).catch(() => {});
 }
 // v67 короткая «Касса» сверху Сводки (решение Арайлым 03.12.2026): сколько должно быть, приход и выдачи, напоминание, если давно не считали; подробно ниже
 function cashTop(c) {
@@ -2568,15 +2570,33 @@ function cashHtml(c) {
   let h = '';
   if (c.first) h += '<div class="muted" style="margin-bottom:6px">Первый подсчёт: введите, сколько наличных сейчас в кассе. Со следующего дня приложение будет сверять.</div>';
   else {
+    h += '<div style="margin-bottom:2px"><b>💵 Наличные</b></div>';
     h += `<div class="kv"><span>Было в кассе (${esc(c.last.date.slice(8, 10))}.${esc(c.last.date.slice(5, 7))})</span><b>${tg0(c.last.sum)}</b></div>`;
     h += c.revenue === null ? `<div class="muted">Наличная выручка из Altegio не пришла${c.revErr ? ': ' + esc(c.revErr) : ''}</div>` : `<div class="kv"><span>+ Наличными по Altegio ${per}</span><b>${tg0(c.revenue)}</b></div>`;
-    h += `<div class="kv"><span>− Расходы наличными (через бота)</span><b>${tg0(S(c.expenses))}</b></div>`;
+    h += `<div class="kv"><span>− Расходы наличными</span><b>${tg0(S(c.expenses))}</b></div>`;
     h += c.expenses.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${tg0(x.sum)}</div>`).join('');
     h += `<div class="kv"><span>− Забрал собственник</span><b>${tg0(S(c.taken))}</b></div>`;
     const G = c.gave || [];   // v64 выдано из кассы: ЗП, бонусы, авансы
     h += `<div class="kv"><span>− Выдано (ЗП, бонусы, авансы)</span><b>${tg0(S(G))}</b></div>`;
     h += G.map(x => `<div class="muted" style="padding-left:12px">${esc(x.note)} · ${tg0(x.sum)}</div>`).join('');
     if (c.expected !== null) h += `<div class="kv"><span><b>Должно быть в кассе</b></span><b class="gold">${tg0(c.expected)}</b></div>`;
+  }
+  // v84 как тетрадь Дианы (решение Арайлым 03.12.2026): приход берём из Altegio сами, вписывают только расходы
+  {
+    const T = INCT && !INCT.err && (!INCT.from || INCT.from === c.today) ? INCT : null, td = c.todayDocs || [], dmT = c.today.slice(8, 10) + '.' + c.today.slice(5, 7);
+    const SI = k => T ? T.items.filter(x => (x.kind === 'cash') === k).reduce((a, x) => a + x.sum, 0) : null;
+    const iC = SI(true), iB = SI(false), bank = td.filter(x => x.payment !== 'Наличные');
+    const eC = S(td.filter(x => x.payment === 'Наличные')) + S((c.gave || []).filter(x => String(x.at || '').startsWith(dmT))), eB = S(bank);
+    const v = n => n === null ? '…' : tg0(n);
+    h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><b>💳 Расчётный счёт сегодня</b></div>`;
+    h += `<div class="kv"><span>+ Приход на расчётный счёт (Altegio)</span><b>${v(iB)}</b></div>`;
+    h += `<div class="kv"><span>− Расходы Kaspi и банком</span><b>${tg0(eB)}</b></div>`;
+    h += bank.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${esc(x.payment || '')} · ${tg0(x.sum)}</div>`).join('');
+    h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><b>📒 Итог дня ${dmT}</b></div>`;
+    h += `<div class="kv"><span>Приход: наличными / расчётными</span><b>${v(iC)} / ${v(iB)}</b></div>`;
+    h += `<div class="kv"><span>Расход: наличными / расчётными</span><b>${tg0(eC)} / ${tg0(eB)}</b></div>`;
+    h += `<div class="kv"><span><b>Приход минус расход</b></span><b class="gold">${T ? tg0(iC + iB - eC - eB) : '…'}</b></div>`;
+    if (c.from !== c.today && !c.first) h += `<div class="muted" style="font-size:12px">Наличные считаются с последнего пересчёта (${dmT === c.from.slice(8, 10) + '.' + c.from.slice(5, 7) ? 'сегодня' : 'с ' + c.from.slice(8, 10) + '.' + c.from.slice(5, 7)}), итог дня только за сегодня.</div>`;
   }
   if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
   h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, ₸"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
