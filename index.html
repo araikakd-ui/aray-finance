@@ -390,14 +390,21 @@ let ROLE_PEOPLE = null;
 function roleSelHtml(cur) {
   const ppl = (ROLE_PEOPLE || []).map(p => `<option value='${esc(JSON.stringify(p))}'>Смотреть как: ${esc(p.clientName)}, ${esc(p.name)} (${esc(p.role)})</option>`).join('');
   return `<select id="roleSel" style="margin-bottom:10px;font-weight:600" onchange="roleChange(this.value)">
-    <option value="fin" selected>Рабочее место финансиста</option>${ppl || (ROLE_PEOPLE ? '' : '<option disabled>Смотреть как: загружаю список…</option>')}</select>`;
+    <option value="fin" selected>Рабочее место финансиста</option>${(ME && ME.clients || []).map(c => `<option value="me:${esc(c.code)}">Я: ${esc(c.name)} (полный доступ)</option>`).join('')}${ppl || (ROLE_PEOPLE ? '' : '<option disabled>Смотреть как: загружаю список…</option>')}</select>`;
 }
 function roleSelFill() {
   if (ROLE_PEOPLE) return;
   api('viewAsList').then(r => { ROLE_PEOPLE = r.people; const el = document.getElementById('roleSel'); if (el) el.outerHTML = roleSelHtml(FIN.on ? 'fin' : 'me'); }).catch(() => { ROLE_PEOPLE = []; });
 }
+// v92 (решение Арайлым 03.12.2026): «Я: клиент (полный доступ)»: приложение клиента со всеми вкладками от имени финансиста
+function fullOpen(code) {
+  try { sessionStorage.setItem('esepdosFull', code || '1'); if (code) localStorage.setItem('client', code); } catch (e) { /* не критично */ }
+  if (VIEW_AS) return viewAsSet(null);
+  finLeave(); if (code && code !== CLIENT) switchClient(code); else go('home');
+}
 function roleChange(v) {
   if (v === 'fin') return finOpen();
+  if (String(v).indexOf('me:') === 0) return fullOpen(v.slice(3));
   if (v === 'fin') return;
   try { viewAsSet(JSON.parse(v)); } catch (e) { /* пустой выбор */ }
 }
@@ -3640,7 +3647,7 @@ function roleRow(b) {
       ${VIEW_AS ? `<span class="muted" style="font-size:13px;align-self:center">${VIEW_AS.role === 'собственник' ? '✏️ можно менять' : '👁 только просмотр'}</span>` : ''}</div>
     ${names.length ? `<div class="chips" style="margin:6px 0 0">${names.map((p, i) => `<button class="chip ${VIEW_AS && p.id === VIEW_AS.id ? 'on' : ''}" data-rp="${i}" style="font-size:13px">${esc(p.name)}</button>`).join('')}</div>` : ''}`;
   const open = p => { if (VIEW_AS && p.id === VIEW_AS.id) return; viewAsSet(Object.assign({}, p, { mates: ppl })); };
-  r.querySelector('[data-rme]').onclick = () => { if (VIEW_AS) viewAsSet(null); };
+  r.querySelector('[data-rme]').onclick = () => fullOpen(VIEW_AS ? VIEW_AS.client : CLIENT);   // v92 «Я»: полный доступ
   r.querySelectorAll('[data-rr]').forEach(x => x.onclick = () => {
     const L = ppl.filter(p => p.role === x.dataset.rr);
     if (L.length === 1) open(L[0]); else { ROLE_PICK = ROLE_PICK === x.dataset.rr ? '' : x.dataset.rr; roleRow(b); }
@@ -3651,10 +3658,12 @@ function finEntry() {
   const old = document.getElementById('finSw'); if (old) old.remove();
   finBackBar();
   if (!ME || !ME.user || !ME.user.admin || TAB !== 'home' || CUR || VIEW_AS) return;
+  try { if (sessionStorage.getItem('esepdosFull')) return; } catch (e) { /* не критично */ }   // v92 полный доступ: остаёмся в приложении клиента
   // v39 (решение Арайлым 01.12): «Я: администратор» убрано, главный экран администратора: рабочее место финансиста
   if (!FIN.on) setTimeout(finOpen, 0);
 }
 function finOpen() {
+  try { sessionStorage.removeItem('esepdosFull'); } catch (e) { /* не критично */ }
   FIN.on = true; TAB = 'fin'; CUR = null; FIN.tab = 'over';
   FIN.cur = '*'; FIN.view = 'panel';   // v39: стартовый экран финансиста: панель по всем клиентам
   document.body.classList.add('fin'); $nav.hidden = true; if (tg) tg.BackButton.hide();
