@@ -2585,6 +2585,7 @@ function cashHtml(c) {
     <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   h += '<div class="muted" style="margin-top:6px">Расходы наличными вносите через бота или «Расход без чека» со способом «Наличные», иначе касса не сойдётся.</div>';
   h += '<button class="btn sec" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день: приходы, расходы, касса</button>';
+  h += cashXlsBtns();
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
   return h;
 }
@@ -2618,6 +2619,17 @@ function bindCash() {
   };
 }
 // v74 «Закрытие дня»: приходы по кассам (Altegio и по факту), расходы дня, выдано, пересчёт наличных; итог уходит финансисту и собственнику
+// v75 касса, приходы и расходы по дням в Excel: этот и прошлый месяц
+function cashXlsBtns() {
+  const t = new Date(), p = new Date(t.getFullYear(), t.getMonth() - 1, 1), k = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  return `<div class="muted" style="margin-top:10px;font-size:13px">Касса, приходы и расходы по дням в Excel:</div><div class="chips" style="margin:6px 0 0">
+    <button class="chip" onclick="cashXls('${k(t)}')">📥 ${MONTHS[t.getMonth()]}</button><button class="chip" onclick="cashXls('${k(p)}')">📥 ${MONTHS[p.getMonth()]}</button></div>`;
+}
+async function cashXls(month) {
+  toast('Готовлю Excel…');
+  try { b64save(await api('cashExport', { month }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
+  catch (e) { toast('Не получилось: ' + e.message); }
+}
 function renderClose() {
   const t = new Date(), dd = String(t.getDate()).padStart(2, '0') + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + t.getFullYear();
   $app.innerHTML = `<h1>Закрытие дня ${dd}</h1><div class="muted" style="margin:-4px 0 10px">Проверьте приходы, расходы и пересчитайте кассу. Итог одним сообщением уйдёт финансисту и собственнику.</div><div id="dcBox"><div class="card muted">Собираю день…</div></div>`;
@@ -2649,6 +2661,7 @@ function dcDraw(c, inc) {
     <label class="f"><span>Сколько наличных сейчас в кассе, ₸</span><input id="dcCash" inputmode="numeric" placeholder="пересчитайте" value="${c.counted ? c.counted.sum : ''}" style="font-size:22px;font-weight:700"></label>
     <label class="f"><span>Комментарий (необязательно)</span><input id="dcNote" placeholder="например: оплату Kaspi провели наличными"></label>
     <button class="btn" id="dcGo" style="margin-top:6px">✅ Закрыть день и отправить</button><div id="dcRes"></div></div>`;
+  h += `<div class="card">${cashXlsBtns()}</div>`;
   box.innerHTML = h;
   document.getElementById('dcGo').onclick = async () => {
     const v = document.getElementById('dcCash').value.trim(); if (v === '') return toast('Пересчитайте наличные в кассе');
