@@ -351,7 +351,7 @@ const MONTHS = ['Январь','Февраль','Март','Апрель','Ма�
 
 function monthNow() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function money(n) { const v = Math.round((Number(n) || 0) * 100) / 100; const [i, f] = Math.abs(v).toFixed(2).split('.'); return (v < 0 ? '-' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (f === '00' ? '' : ',' + f) + ' ₸'; }
+function money(n) { const v = Math.round((Number(n) || 0) * 100) / 100; const [i, f] = Math.abs(v).toFixed(2).split('.'); return (v < 0 ? '-' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (f === '00' ? '' : ',' + f) + ' тг'; }
 function badge(s) { return `<span class="badge ${STATUS_CLASS[s] || 'b-wait'}">${esc(s)}</span>`; }
 function checkClass(c) { return /^Сумма сходится/.test(c || '') && !/не найдены/.test(c || '') ? 'check-ok' : 'check-bad'; }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
@@ -535,7 +535,7 @@ const MSHORT = ['янв','фев','мар','апр','май','июн','июл','
 function mLabel(k) { const [y, m] = k.split('-'); return MSHORT[Number(m) - 1] + ' ' + y; }
 function mDiff(a, b) { const [ay, am] = a.split('-').map(Number), [by, bm] = b.split('-').map(Number); return (by - ay) * 12 + (bm - am); }
 function tg0(n) { return money(Math.round(n || 0)); }
-function nb(n) { return money(Math.round(n || 0)).replace(' ₸', ''); }
+function nb(n) { return money(Math.round(n || 0)).replace(' тг', ''); }
 function pct(a, b) { return b ? Math.round((a - b) / Math.abs(b) * 100) : null; }
 
 async function renderReports() {
@@ -863,7 +863,7 @@ function drawReports() {
 
     ${block('opiu', `Прибыли и убытки (ОПиУ) · ${esc(period)}`, 'прибыль ' + tg0(hasFact ? F.net : P.net), `
     <div class="card" style="padding:10px"><table class="rep"><tbody>
-      <tr class="h"><td>₸</td><td class="n">Факт</td><td class="n">План</td><td class="n">Откл.</td></tr>
+      <tr class="h"><td>тг</td><td class="n">Факт</td><td class="n">План</td><td class="n">Откл.</td></tr>
       ${grpBlock('Выручка', 'Выручка', F.rev, P.rev, true)}
       ${grpBlock('Переменные', 'Переменные расходы', F.vr, P.vr)}
       ${grpBlock('Постоянные', 'Постоянные расходы', F.fx, P.fx)}
@@ -1220,7 +1220,7 @@ function drawYears() {
   const kt = prev ? g(ytd(last), ytd(prev)) : null;
   $app.innerHTML = head + `
     <div class="card" style="padding:10px"><table class="rep"><tbody>
-      <tr class="h"><td>${YKIND === 'revenue' ? 'тыс. ₸' : 'визитов'}</td>${years.map(y => `<td class="n">${y}</td>`).join('')}<td class="n">${last} к ${prev}</td></tr>
+      <tr class="h"><td>${YKIND === 'revenue' ? 'тыс. тг' : 'визитов'}</td>${years.map(y => `<td class="n">${y}</td>`).join('')}<td class="n">${last} к ${prev}</td></tr>
       ${rows}
       <tr class="g"><td>${MSHORT[filled[0]]}-${MSHORT[filled[filled.length - 1]]}</td>${years.map(y => `<td class="n">${fmt(ytd(y))}</td>`).join('')}<td class="n ${kt < 0 ? 'over' : 'under'}">${kt === null ? '' : (kt > 0 ? '+' : '') + kt + '%'}</td></tr>
     </tbody></table></div>
@@ -1843,7 +1843,7 @@ function renderManual() {
   $app.innerHTML = `
     <h1>Расход без чека</h1>
     <div class="card" id="mform">
-      <label class="f"><span>Сумма, ₸</span><input name="amount" inputmode="decimal" placeholder="0" style="font-size:28px;font-weight:700;padding:10px 12px"></label>
+      <label class="f"><span>Сумма, тг</span><input name="amount" inputmode="decimal" placeholder="0" style="font-size:28px;font-weight:700;padding:10px 12px"></label>
       ${P ? `<div class="f"><span>Чей расход</span><div class="chips" id="mPers" style="margin:0"><button class="chip on" data-p="0">💼 Бизнес</button><button class="chip" data-p="1">🙋 Личное</button></div></div>` : ''}
       <div class="f"><span>Счёт</span><div class="chips" id="mAcc" style="margin:0">${ACC.map(([a], k) => `<button class="chip" data-a="${k}">${esc(a)}</button>`).join('')}</div></div>
       <label class="f" id="mCatF"><span>Статья (необязательно)</span><select name="category"><option value="">не знаю, пусть решит финансист</option>${ME.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
@@ -2619,17 +2619,17 @@ function cashHtml(c) {
   // v87 выровнять кассу: только финансист, на начало выбранного дня
   if (ME.user.admin || VIEW_AS) h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg)"><b>Выровнять кассу</b> <span class="muted" style="font-size:12px">видите только вы</span>
     <div class="muted" style="font-size:13px;margin:2px 0 6px">Сколько наличных было на начало дня. Дальше касса считается от этой суммы.</div>
-    <div style="display:flex;gap:6px"><input id="stDay" type="date" max="${c.today}" value="${c.today}" style="flex:1.2"><input id="stSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn" id="stSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
+    <div style="display:flex;gap:6px"><input id="stDay" type="date" max="${c.today}" value="${c.today}" style="flex:1.2"><input id="stSum" inputmode="numeric" placeholder="тг" style="flex:1"><button class="btn" id="stSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
-  h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, ₸"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
-  h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Собственник забрал, ₸"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
+  h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, тг"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
+  h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Собственник забрал, тг"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
   // v77 расход наличными прямо в «Кассе» (просьба Арайлым 03.12.2026): на что, сумма, сегодня или вчера
   h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><div class="muted" style="margin-bottom:6px">Расход наличными из кассы</div>
     <div class="chips" id="cxDay" style="margin:0 0 6px"><button class="chip on" data-cd="0">Сегодня</button><button class="chip" data-cd="1">Вчера</button></div>
-    <div style="display:flex;gap:6px"><input id="cxWhat" placeholder="на что, например: вода" style="flex:1.4"><input id="cxSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="cxSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
+    <div style="display:flex;gap:6px"><input id="cxWhat" placeholder="на что, например: вода" style="flex:1.4"><input id="cxSum" inputmode="numeric" placeholder="тг" style="flex:1"><button class="btn sec" id="cxSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><div class="muted" style="margin-bottom:6px">Выдала наличными из кассы</div>
     <div class="chips" id="giveWhy" style="margin:0 0 6px">${['ЗП', 'Бонус', 'Аванс', 'Другое'].map((t, k) => `<button class="chip ${k ? '' : 'on'}" data-gw="${t}">${t}</button>`).join('')}</div>
-    <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
+    <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="тг" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   // v79 у сотрудника чек и расход без чека внутри «Кассы», перед закрытием дня (решение Арайлым 03.12.2026)
   h += A ? '<div class="muted" style="margin-top:6px">Расход с чеком удобнее внести фото через «+»: способ оплаты «Наличные».</div>'
     : `<div class="grid2" style="margin-top:10px"><button class="btn" data-up onclick="go('upload')" style="padding:14px 8px">📷 Загрузить чек</button><button class="btn sec" onclick="go('manual')" style="padding:14px 8px">✍️ Расход без чека</button></div>`;
@@ -2730,7 +2730,7 @@ function dcDraw(c, inc) {
   h += `<div class="card"><b>3. Выдано из кассы</b>${G.length ? G.map(x => `<div class="kv"><span>${esc(x.note)}</span><b>${tg0(x.sum)}</b></div>`).join('') : '<div class="muted" style="margin:4px 0">Ничего</div>'}
     <div class="muted" style="font-size:12px">ЗП, бонус или аванс наличными записывайте в карточке «Касса» на Сводке.</div></div>`;
   h += `<div class="card"><b>4. Касса</b>${c.expected !== null && !c.first ? `<div class="kv"><span>Должно быть в кассе</span><b class="gold">${tg0(c.expected)}</b></div>` : ''}
-    <label class="f"><span>Сколько наличных сейчас в кассе, ₸</span><input id="dcCash" inputmode="numeric" placeholder="пересчитайте" value="${c.counted ? c.counted.sum : ''}" style="font-size:22px;font-weight:700"></label>
+    <label class="f"><span>Сколько наличных сейчас в кассе, тг</span><input id="dcCash" inputmode="numeric" placeholder="пересчитайте" value="${c.counted ? c.counted.sum : ''}" style="font-size:22px;font-weight:700"></label>
     <label class="f"><span>Комментарий к дню (необязательно)</span><textarea id="dcNote" rows="3" maxlength="280" placeholder="что было необычного: возврат, оплата не той кассой, кто взял наличные" style="resize:vertical"></textarea></label>
     <button class="btn" id="dcGo" style="margin-top:6px">✅ Закрыть день и отправить</button><div id="dcRes"></div></div>`;
   h += `<div class="card">${cashXlsBtns()}</div>`;
@@ -3034,7 +3034,7 @@ function renderDoc(d) {
         <label class="f"><span>Вид</span><select name="kind" ${ro}>${opt(ME.kinds, d.kind)}</select></label>
         <label class="f"><span>Номер</span><input name="number" value="${esc(d.number)}" ${ro}></label>
         <label class="f"><span>Дата (ДД.ММ.ГГГГ)</span><input name="date" value="${esc(d.date)}" inputmode="numeric" ${ro}></label>
-        <label class="f"><span>Сумма, ₸</span><input name="total" value="${esc(d.total)}" inputmode="decimal" ${ro}></label>
+        <label class="f"><span>Сумма, тг</span><input name="total" value="${esc(d.total)}" inputmode="decimal" ${ro}></label>
       </div>
       <label class="f"><span>Контрагент</span><input name="counterparty" value="${esc(d.counterparty)}" ${ro}></label>
       <div class="grid2">
@@ -4062,7 +4062,7 @@ function finStockHtml() {
   const sum = L.reduce((a, g) => a + (g.stock > 0 && g.buy ? g.stock * g.buy : 0), 0);
   return `<div class="fin-k"><div><b>${L.length}</b><span class="muted">товаров</span></div><div><b style="color:var(--bad)">${n('out') + n('neg')}</b><span class="muted">закончились${n('neg') ? ', из них с минусом ' + n('neg') : ''}</span></div><div><b style="color:var(--warn)">${n('low')}</b><span class="muted">меньше минимума</span></div><div><b>${money(sum)}</b><span class="muted">на складе по закупочной цене</span></div></div>
     <div class="chips" style="margin-bottom:6px">${[['all', 'Все'], ['low', 'Закончились и мало'], ['out', 'Закончились']].map(([k, t]) => `<button class="chip ${F === k ? 'on' : ''}" onclick="FIN.stock.f='${k}';finDraw()">${t}</button>`).join('')}</div>
-    <div class="fin-piv"><table><tr><th style="text-align:left">Товар</th><th>Остаток</th><th>Минимум</th><th>Закуп, ₸</th><th style="text-align:left">Статус</th></tr>${show.map(g => `<tr><td style="text-align:left;white-space:normal">${esc(g.title)}</td><td>${g.stock == null ? '-' : g.stock + ' ' + esc(g.unit === 'pc' ? 'шт' : g.unit || '')}</td><td>${g.min || '<span class="muted">-</span>'}</td><td>${g.buy ? money(g.buy) : '<span class="muted">-</span>'}</td><td style="text-align:left"><span class="fb ${lab[g.st][1]}">${lab[g.st][0]}</span></td></tr>`).join('')}</table></div>
+    <div class="fin-piv"><table><tr><th style="text-align:left">Товар</th><th>Остаток</th><th>Минимум</th><th>Закуп, тг</th><th style="text-align:left">Статус</th></tr>${show.map(g => `<tr><td style="text-align:left;white-space:normal">${esc(g.title)}</td><td>${g.stock == null ? '-' : g.stock + ' ' + esc(g.unit === 'pc' ? 'шт' : g.unit || '')}</td><td>${g.min || '<span class="muted">-</span>'}</td><td>${g.buy ? money(g.buy) : '<span class="muted">-</span>'}</td><td style="text-align:left"><span class="fb ${lab[g.st][1]}">${lab[g.st][0]}</span></td></tr>`).join('')}</table></div>
     <div class="muted" style="margin-top:8px">Остатки из Altegio, обновляются каждое утро в 7:00. «Мало» видно, только если у товара задан минимальный остаток.</div>`;
 }
 // ----- Операции из выписок: загрузить выписку, разнести по статьям -----
