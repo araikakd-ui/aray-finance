@@ -59,10 +59,14 @@
   .flow .fv { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .fbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0 6px; gap: 2px; }
   .fbar i { display: block; height: 100%; min-width: 2px; }
-  .ctiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
-  .ctile { position: relative; text-align: left; border: 0; border-radius: 16px; background: var(--card, var(--bg2)); color: var(--text); padding: 14px 12px 40px; font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
-  .ctile .ci { display: block; font-size: 22px; margin-bottom: 6px; } .ctile b { display: block; font-size: 15px; line-height: 1.25; }
-  .ctile .cn { position: absolute; right: 10px; bottom: 10px; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 16px; background: var(--field); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+  .ctiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 6px; }
+  .ctile { position: relative; text-align: left; border: 0; border-radius: 14px; background: var(--bg); color: var(--text); padding: 10px 10px 10px; font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); min-height: 74px; }
+  .ctile .ci { display: block; font-size: 20px; margin-bottom: 4px; } .ctile b { display: block; font-size: 13px; line-height: 1.2; font-weight: 600; }
+  .rtiles .ctile { text-align: center; padding: 9px 6px 8px; min-height: 0; box-shadow: 0 2px 10px rgba(0, 0, 0, .07); border-radius: var(--radius); margin-bottom: 4px; }
+  .rtiles .ctile .ci { font-size: 22px; margin-bottom: 2px; } .rtiles .ctile b { font-size: 13px; }
+  .rtiles .ctile .cs { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .ctile .cs { display: block; font-size: 12px; color: var(--hint); margin-top: 3px; line-height: 1.2; }
+  .ctile .cn { position: absolute; right: 8px; top: 8px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--field); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
   .tour-ov { position: fixed; inset: 0; z-index: 199; }
   .tour-hole { position: fixed; z-index: 200; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62); pointer-events: none; }
   .tour-box { position: fixed; left: 12px; right: 12px; max-width: 496px; margin: 0 auto; z-index: 201; background: var(--bg); color: var(--text); border-radius: 16px; padding: 14px 16px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
@@ -124,6 +128,9 @@
   .btns.two { grid-template-columns: 1fr 1fr; }
   label.f { display: block; margin-bottom: 10px; }
   label.f span { display: block; font-size: 12px; color: var(--hint); margin: 0 0 4px 2px; }
+  label.f[hidden] { display: none; }
+  div.f { margin-bottom: 10px; } div.f > span { display: block; font-size: 12px; color: var(--hint); margin: 0 0 4px 2px; }
+  #mform .chip, #giveWhy .chip { background: var(--field); padding: 9px 14px; font-size: 15px; } #mform .chip.on, #giveWhy .chip.on { background: var(--btn); }
   input, select, textarea { width: 100%; font: inherit; color: var(--text); background: var(--field); border: 1px solid transparent; border-radius: 10px; padding: 10px; color-scheme: dark; }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
   textarea { min-height: 60px; resize: vertical; }
@@ -250,7 +257,9 @@
   .chip.thm { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 34px; padding: 0; flex: none; color: var(--text); }
   .chip.thm svg { display: block; }
   body:not(.fin) #finBack + main { padding-top: 8px; }
-  body.fin #finBack { display: none; }
+  body.fin #finBack, body.fin #roleRow { display: none; }
+  #roleRow { max-width: 640px; margin: 0 auto; padding: 8px 12px 0; }
+  body.wide-home #roleRow { max-width: 1180px; padding-left: 24px; padding-right: 24px; }
   .fin-cards { display: none; }
   .fin-cc { cursor: pointer; }
   .fin-ccn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
@@ -363,8 +372,10 @@ function viewAsSet(v) {
   location.reload();
 }
 function viewAsBar() {
+  // v61 (решение Арайлым 03.12.2026): вместо фиолетовой полосы кнопки ролей фирмы в шапке, см. roleRow()
   let bar = document.getElementById('viewAsBar');
-  if (!VIEW_AS) { if (bar) bar.remove(); return; }
+  if (bar) bar.remove(); return;
+  if (!VIEW_AS) return;
   if (!bar) { bar = document.createElement('div'); bar.id = 'viewAsBar'; document.body.insertBefore(bar, document.body.firstChild); }
   bar.style.cssText = 'position:sticky;top:0;z-index:50;background:#5b4bd6;color:#fff;padding:8px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
   const mates = (VIEW_AS.mates || []).filter(p => p.id !== VIEW_AS.id);
@@ -553,12 +564,23 @@ const REP_LIST = [
   ['staff', '👥', 'Сотрудники', 'Выручка и зарплата каждого сотрудника', ''],
   ['days', '📅', 'По дням', 'Выручка и визиты по дням и неделям', ''],
   ['years', '📊', 'По годам', 'Этот год рядом с прошлым', ''],
-  ['an', '💡', 'Аналитика', 'Выводы финансиста: безубыточность, рост расходов, запас денег', ''],
-  ['docs', '🧾', 'Документы', 'Чеки, накладные и счета: что загружено и что ждёт проверки', '']];
+  ['an', '💡', 'Аналитика', 'Выводы финансиста: безубыточность, рост расходов, запас денег', '']];
+let REPSEG = 'biz';
 function drawRepList() {
   $app.innerHTML = `<h1>Отчёты · ${esc(ME.client.name)}</h1>
-    <div class="muted" style="margin:-6px 2px 12px">Факт есть по ${esc(mLabel(REP.factTo))}. Нажмите на отчёт, чтобы открыть, или скачайте его в Excel.</div>
-    ${REP_LIST.concat(ME.user.personal ? [['personal', '👛', 'Личные финансы', 'Ваши траты, лимиты, вопросы и платежи', '']] : []).map(([k, ic, t, d, x]) => `<div class="card rep-it" data-rl="${k}"><span class="ic">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="muted">${d}</div></div>${x ? `<button class="chip" data-rx="${x}" title="Скачать в Excel">📥 Excel</button>` : ''}<span class="muted" style="font-size:20px">›</span></div>`).join('')}`;
+    <div class="muted" style="margin:-6px 2px 12px">Факт по ${esc((MONTHS[+REP.factTo.slice(5, 7) - 1] || '').toLowerCase() + ' ' + REP.factTo.slice(0, 4))}. Нажмите на отчёт или скачайте в Excel.</div>
+    ${(() => {   // v65 группы, как «Требует внимания» на Сводке (решение Арайлым 03.12.2026)
+      const L = REP_LIST.concat([['personal', '👛', 'Личные финансы', 'Ваши траты, лимиты, вопросы и платежи', '']]), by = k => L.find(r => r[0] === k);
+      const card = ([k, ic, t, d, x]) => `<div class="card rep-it" data-rl="${k}"><span class="ic">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="muted">${d}</div></div>${x ? `<button class="chip" data-rx="${x}" title="Скачать в Excel">📥 Excel</button>` : ''}<span class="muted" style="font-size:20px">›</span></div>`;
+      const SH = { staff: 'выручка, зарплата', days: 'визиты по дням', years: 'год к году' };
+      const tile = ([k, ic, t]) => `<button class="ctile" data-rl="${k}"><span class="ci">${ic}</span><b>${t}</b><span class="cs">${SH[k] || ''}</span></button>`;
+      // v69 у тарифа «Бизнес + личные» вверху «Бизнес | Личное», как «Показатели | Отчёты» в ПланФакте
+      const seg = ME.user.personal ? `<div class="chips seg" style="margin-bottom:6px">${[['biz', 'Бизнес'], ['pers', 'Личное']].map(([k, t]) => `<button class="chip ${k === REPSEG ? 'on' : ''}" data-rseg="${k}">${t}</button>`).join('')}</div>` : '';
+      if (ME.user.personal && REPSEG === 'pers') return seg + `<h2>Личные финансы</h2>${card(by('personal'))}<div class="muted" style="padding:0 6px">Траты по статьям, лимиты, вопросы и платежи. Видите только вы и финансист.</div>`;
+      return seg + `<h2>Главное</h2>${['main', 'an'].map(by).map(card).join('')}
+        <h2>Подробно</h2><div class="ctiles rtiles">${['staff', 'days', 'years'].map(by).map(tile).join('')}</div>
+        <h2>Финансовые отчёты</h2>${['opiu', 'dds', 'alerts'].map(by).map(card).join('')}`; })()}`;
+  $app.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { REPSEG = b.dataset.rseg; drawRepList(); });
   $app.querySelectorAll('[data-rl]').forEach(c => c.onclick = e => {
     const x = e.target.closest('[data-rx]'); if (x) { repExcel(x.dataset.rx); return; }
     const k = c.dataset.rl;
@@ -1795,30 +1817,65 @@ function drawBuy() {
 }
 
 // ====== Расход без чека (форма) ======
+// v62 «Расход без чека» как «Новая операция» в ПланФакте (решение Арайлым 03.12.2026): сумма крупно, счёт кнопками,
+// статья по желанию (тогда обязателен комментарий), у собственника с личными финансами «Бизнес / Личное», ниже «одной строкой»
+const PAY_ACC = [['Kaspi Pay', 'Kaspi'], ['Kaspi Gold', 'Kaspi'], ['Наличные', 'Наличные']];
 function renderManual() {
   const today = new Date(), d = String(today.getDate()).padStart(2, '0') + '.' + String(today.getMonth() + 1).padStart(2, '0') + '.' + today.getFullYear();
+  const P = ME.user.personal && ME.user.approver;
+  let acc = '', pers = false;
   $app.innerHTML = `
     <h1>Расход без чека</h1>
     <div class="card" id="mform">
-      <label class="f"><span>На что потратили</span><input name="description" placeholder="например: такси за товаром"></label>
+      <label class="f"><span>Сумма, ₸</span><input name="amount" inputmode="decimal" placeholder="0" style="font-size:28px;font-weight:700;padding:10px 12px"></label>
+      ${P ? `<div class="f"><span>Чей расход</span><div class="chips" id="mPers" style="margin:0"><button class="chip on" data-p="0">💼 Бизнес</button><button class="chip" data-p="1">🙋 Личное</button></div></div>` : ''}
+      <div class="f"><span>Счёт</span><div class="chips" id="mAcc" style="margin:0">${PAY_ACC.map(([a], k) => `<button class="chip" data-a="${k}">${esc(a)}</button>`).join('')}</div></div>
+      <label class="f" id="mCatF"><span>Статья (необязательно)</span><select name="category"><option value="">не знаю, пусть решит финансист</option>${ME.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+      <label class="f"><span id="mDl">Комментарий: на что потратили</span><input name="description" placeholder="например: такси за товаром"></label>
       <div class="grid2">
-        <label class="f"><span>Сумма, ₸</span><input name="amount" inputmode="decimal" placeholder="2500"></label>
-        <label class="f"><span>Дата (ДД.ММ.ГГГГ)</span><input name="date" value="${d}" inputmode="numeric"></label>
+        <label class="f"><span>Дата</span><input name="date" value="${d}" inputmode="numeric"></label>
+        <label class="f" id="mCpF"><span>У кого (необязательно)</span><input name="counterparty" placeholder="магазин, человек"></label>
       </div>
-      <label class="f"><span>Статья</span><select name="category"><option value="">выберите</option>${ME.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
-      <label class="f"><span>Оплата</span><select name="payment">${ME.payments.map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
-      <label class="f"><span>У кого (необязательно)</span><input name="counterparty" placeholder="магазин, человек"></label>
-      <div class="btns"><button class="btn" id="msave">Сохранить на проверку</button></div>
+      <div class="grid2"><button class="btn" id="msave">Сохранить</button><button class="btn sec" id="mmore">Сохранить и ещё</button></div>
     </div>
-    <div class="muted" style="padding:0 6px">Быстрее: напишите расход текстом в чат бота, например «вода 1800 каспи». Если есть чек, лучше отправить фото.</div>`;
-  document.getElementById('msave').onclick = async () => {
+    <div class="card">
+      <b>Или одной строкой</b>
+      <div class="muted" style="font-size:14px;margin:2px 0 8px">Как пишете боту: «15 000 Kaspi, аренда за декабрь»${P ? ' или «9 000 личное, кроссовки сыну»' : ''}. Можно несколько через запятую.</div>
+      <textarea id="mLine" rows="2" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--text)"></textarea>
+      <button class="btn" id="mLineGo" style="margin-top:8px">Записать</button>
+      <div id="mLineRes" class="muted" style="white-space:pre-line;font-size:14px;margin-top:8px"></div>
+    </div>`;
+  const $ = id => document.getElementById(id);
+  const setAcc = k => { acc = PAY_ACC[k][0]; $('mAcc').querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', +b.dataset.a === k)); };
+  $('mAcc').querySelectorAll('[data-a]').forEach(b => b.onclick = () => setAcc(+b.dataset.a));
+  if (P) $('mPers').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    pers = b.dataset.p === '1'; $('mPers').querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b));
+    $('mCatF').hidden = pers; $('mCpF').hidden = pers; $('mDl').textContent = pers ? 'На что потратили (видите только вы и финансист)' : 'Комментарий: на что потратили';
+    document.querySelector('#mform [name="description"]').placeholder = pers ? 'например: кроссовки сыну' : 'например: такси за товаром';
+  });
+  const save = async more => {
     const f = {}; document.querySelectorAll('#mform [name]').forEach(el => f[el.name] = el.value.trim());
-    if (!f.description) return toast('Напишите, на что потратили');
     if (!(Number(String(f.amount).replace(/\s/g, '').replace(',', '.')) > 0)) return toast('Укажите сумму');
-    if (!f.category) return toast('Выберите статью');
-    const b = document.getElementById('msave'); b.disabled = true; b.textContent = 'Сохраняю…';
-    try { const doc = await api('manual', f); haptic('success'); toast('Записано: ' + doc.id); openDoc(doc.id); }
-    catch (e) { if (e.message !== 'no_access') { haptic('error'); toast(e.message); b.disabled = false; b.textContent = 'Сохранить на проверку'; } }
+    if (!acc) return toast('Выберите счёт');
+    if (!f.description) return toast(f.category ? 'Напишите пару слов, на что потратили' : 'Статью можно не выбирать, но тогда напишите комментарий');
+    const btns = [$('msave'), $('mmore')]; btns.forEach(b => b.disabled = true);
+    try {
+      if (pers) { await api('persNote', { amount: f.amount, description: f.description, account: acc, date: f.date }); haptic('success'); toast('Записано как личное, в расходы бизнеса не попадёт'); }
+      else {
+        const doc = await api('manual', Object.assign(f, { payment: PAY_ACC.find(x => x[0] === acc)[1], description: f.description + ' (' + acc + ')' }));
+        haptic('success'); toast('Записано: ' + doc.id); if (!more) { openDoc(doc.id); return; }
+      }
+      if (more) { document.querySelectorAll('#mform [name="amount"],#mform [name="description"],#mform [name="counterparty"]').forEach(el => el.value = ''); btns.forEach(b => b.disabled = false); document.querySelector('#mform [name="amount"]').focus(); }
+      else go('home');
+    } catch (e) { if (e.message !== 'no_access') { haptic('error'); toast(e.message); btns.forEach(b => b.disabled = false); } }
+  };
+  $('msave').onclick = () => save(false); $('mmore').onclick = () => save(true);
+  $('mLineGo').onclick = async () => {
+    const t = $('mLine').value.trim(); if (!t) return toast('Напишите расход одной строкой');
+    const b = $('mLineGo'); b.disabled = true; b.textContent = 'Разбираю…';
+    try { const r = await api('line', { text: t }); haptic('success'); $('mLineRes').textContent = r.msg || 'Записано'; $('mLine').value = ''; }
+    catch (e) { if (e.message !== 'no_access') { haptic('error'); toast(e.message); } }
+    b.disabled = false; b.textContent = 'Записать';
   };
 }
 const UNIT_RU = { pc: 'шт', pcs: 'шт', piece: 'шт', pieces: 'шт', ml: 'мл', l: 'л', g: 'г', gr: 'г', kg: 'кг', m: 'м', cm: 'см', pack: 'уп', box: 'кор', set: 'набор', pair: 'пара' };
@@ -1969,7 +2026,7 @@ function renderMe() {
 }
 // v55 знакомство с приложением для нового человека (решение Арайлым 03.12.2026): один раз при первом входе, повтор из «Кабинета»
 let TOUR_T = null;
-function tourKey() { return 'esd_tour:' + UID; }
+function tourKey() { return 'esd_tour:' + UID + (ME && ME.user && !ME.user.approver ? ':2' : ''); }   // v68 у сотрудника новое знакомство (касса, расходы): покажется ещё раз
 function tourAuto() {
   if (TOUR_T || window.DEMO || !ME || ME.user.admin) return;
   try { if (localStorage.getItem(tourKey())) return; } catch (e) { return; }
@@ -1979,10 +2036,11 @@ function tourAuto() {
 function helpList() {
   const A = ME.user.approver;
   return [['📊', 'Сводка', 'Главные цифры за месяц. Ниже «Требует внимания»: что ждёт вас. Нажмите на строку, и откроется нужное. Вернуться: «‹ Назад» сверху.'],
+    ['💵', 'Касса', A ? 'Сколько наличных должно быть в кассе и когда её пересчитывали. Подробно ниже на Сводке.' : 'Оплаты клиентов приходят из Altegio сами. Вечером пересчитайте деньги и впишите сумму; зарплату, бонус или аванс наличными запишите в «Выдала».'],
     ['➕', 'Плюс посередине', A ? 'Добавить чек, расход без чека или дать задачу сотруднику.' : 'Добавить чек или расход без чека.'],
     ['💬', 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить». Здесь же можно написать финансисту.'],
     A ? ['📈', 'Отчёты', 'Все отчёты, каждый отдельной страницей. Кнопка «Excel» скачивает его файлом.' + (ME.user.personal ? ' Здесь же личные финансы.' : '')] : ['📄', 'Документы', 'Ваши чеки и накладные: какие проверены, а какие нет.'],
-    A ? ['🏢', 'Компания', 'Счета, статьи, контрагенты, товары, основные средства. Ниже ваш профиль.'] : ['👤', 'Кабинет', 'Написать финансисту' + (ME.user.personal ? ', личные финансы' : '') + ' и эта подсказка.'],
+    A ? ['🏢', 'Компания', 'Счета, статьи, контрагенты, товары, основные средства, документы. Ниже ваш профиль.'] : ['👤', 'Кабинет', 'Написать финансисту' + (ME.user.personal ? ', личные финансы' : '') + ' и эта подсказка.'],
     ['🌙', 'День и ночь', 'Луна сверху справа: светлая или тёмная тема.']];
 }
 // v58 первый вход: спросить, показать ли знакомство (решение Арайлым 03.12.2026)
@@ -2006,15 +2064,18 @@ function tourSteps() {
   const A = ME.user.approver, P = ME.user.personal, nav = t => `#nav [data-tab="${t}"]`;
   return (A ? [
     ['#tdKpi', 'Главные цифры', 'Выручка, прибыль и деньги за месяц. Нажмите на цифру, чтобы посмотреть подробно.'],
+    ['#tdCashTop', 'Касса', 'Сколько наличных должно быть в кассе и когда её последний раз пересчитали. Попросите администратора записывать расходы, зарплаты и бонусы здесь, а не в блокнот: тогда вы видите кассу из любого места.'],
     ['#tdAttn', 'Требует внимания', 'Что ждёт вас: вопросы, задачи, документы. Нажмите на строку, и откроется нужное.'],
     ['#navFab', 'Плюс', 'Добавить чек, расход без чека или дать задачу сотруднику.'],
     [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить».'],
     [nav('reports'), 'Отчёты', 'Все отчёты, каждый можно скачать в Excel.' + (P ? ' Здесь же ваши личные финансы.' : '')],
     [nav('me'), 'Компания', 'Счета, статьи, товары, основные средства. Ниже ваш профиль: написать финансисту и это знакомство ещё раз.']]
   : [
-    ['.grid2 [data-up]', 'Чек сразу', 'Сфотографируйте чек или запишите расход без чека.', '.grid2'],
+    ['.grid2 [data-up]', 'Расходы', 'Купили что-то для работы: сфотографируйте чек. Чека нет: «Расход без чека», сумма, Kaspi или наличные и пару слов, на что. Записывать в блокнот больше не нужно.', '.grid2'],
+    ['#tdCashTop', 'Касса', 'Сколько наличных должно быть в кассе. Оплаты клиентов приходят сюда сами из Altegio.'],
+    ['#tdCash', 'Касса вечером', 'В конце дня пересчитайте деньги и впишите сумму. Выдали зарплату, бонус или аванс наличными: запишите в «Выдала». Если не сходится, финансист увидит сразу.'],
     ['#tdAttn', 'Требует внимания', 'Что ждёт вас: вопросы, задачи, документы. Нажмите на строку, и откроется нужное.'],
-    ['#navFab', 'Плюс', 'Тоже добавить чек или расход, с любой страницы.'],
+    ['#navFab', 'Плюс', 'Тоже добавить чек или расход, с любой страницы. Можно одной строкой, как боту: «вода 1 800 нал».'],
     [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить».'],
     [nav('docs'), 'Документы', 'Ваши чеки и накладные: какие проверены, а какие нет.'],
     [nav('me'), 'Кабинет', 'Написать финансисту' + (P ? ', личные финансы' : '') + ' и это знакомство ещё раз.']])
@@ -2034,7 +2095,8 @@ function tour() {
   const end = () => { try { localStorage.setItem(tourKey(), '1'); } catch (e) {} ov.remove(); hole.remove(); box.remove(); off(); $nav.classList.remove('tour-up'); window.removeEventListener('resize', place); };
   function place() {
     const el = steps[i][0], r = el.getBoundingClientRect(), H = innerHeight, p = 6;
-    const top = Math.max(r.top - p, 4), bot = Math.min(r.bottom + p, H - 4, el.closest('nav') ? H : H - 260);
+    const bh = box.offsetHeight || 200;   // v68 окно с текстом не должно уходить под меню внизу
+    const top = Math.max(r.top - p, 4), bot = Math.min(r.bottom + p, H - 4, el.closest('nav') ? H : Math.max(H - bh - 100, top + 60));
     Object.assign(hole.style, { left: (r.left - p) + 'px', top: top + 'px', width: (r.width + 2 * p) + 'px', height: Math.max(bot - top, 20) + 'px' });
     if ((top + bot) / 2 < H / 2) { box.style.top = (bot + 12) + 'px'; box.style.bottom = ''; }
     else { box.style.bottom = (H - top + 12) + 'px'; box.style.top = ''; }
@@ -2055,12 +2117,13 @@ function tour() {
 // v56 плитки «Компании» и списки за ними
 let COMPDATA = null;
 const COMP_T = [['accounts', '💳', 'Счета'], ['cats', '🗂', 'Статьи'], ['partners', '🤝', 'Контрагенты'], ['goods', '📦', 'Товары и остатки'],
-  ['buy', '🛒', 'Закупки'], ['os', '🪑', 'Основные средства'], ['points', '📍', 'Точки']];
+  ['buy', '🛒', 'Закупки'], ['os', '🪑', 'Основные средства'], ['points', '📍', 'Точки'], ['docs', '🧾', 'Документы']];   // v63 «Документы» сюда из «Отчётов»
 function compTiles(d) {
   const n = k => k === 'cats' && d.stat && d.stat.items.length ? d.stat.items.length : (d[k] || []).length;
-  return COMP_T.map(([k, ic, t]) => `<button class="ctile" data-ct="${k}"><span class="ci">${ic}</span><b>${t}</b><span class="cn">${k === 'buy' ? '›' : d ? n(k) : '…'}</span></button>`).join('');
+  const w = LASTSUM && LASTSUM.counts ? LASTSUM.counts['На проверке'] || 0 : 0;
+  return COMP_T.map(([k, ic, t]) => `<button class="ctile" data-ct="${k}"><span class="ci">${ic}</span><b>${t}</b><span class="cn">${k === 'buy' ? '›' : k === 'docs' ? (w || '›') : d ? n(k) : '…'}</span></button>`).join('');
 }
-function bindTiles() { $app.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { const k = b.dataset.ct; if (k === 'buy') { goFrom('buy'); return; } if (COMPDATA) compList(k); }); }
+function bindTiles() { $app.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { const k = b.dataset.ct; if (k === 'buy') { goFrom('buy'); return; } if (k === 'docs') { DOCFILTER = 'Все'; goFrom('docs'); return; } if (COMPDATA) compList(k); }); }
 // v59 статьи как в ПланФакте: Доходы и Расходы за месяц, сумма, сколько оплат, доля; нажать: что попадает сюда само
 function compCats() {
   const S = COMPDATA.stat;
@@ -2101,6 +2164,7 @@ function compList(k) {
   const empty = { os: 'Пока пусто. Финансист добавит кресла, аппараты и мебель в таблицу.', accounts: 'Счета появятся после первой выписки.' }[k] || 'Пока пусто.';
   $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" id="cBack">‹ Компания</button></div>
     <h1>${t[1]} ${t[2]}</h1>
+    ${k === 'os' && L.some(x => x.cost) ? `<div class="card row"><b>Всего по цене покупки</b><b>${money(L.reduce((t, x) => t + (Number(x.cost) || 0), 0))}</b></div>` : ''}
     <div class="card" style="padding-top:4px">${L.length ? L.map(body).join('') : `<div class="muted" style="padding-top:8px">${empty}</div>`}</div>
     ${k === 'points' ? '<div class="muted" style="padding:0 6px">Откроете вторую точку: финансист добавит её, и отчёты можно будет смотреть по каждой точке.</div>' : '<div class="muted" style="padding:0 6px">Список ведёт финансист. Если что-то не так, напишите ему.</div>'}`;
   document.getElementById('cBack').onclick = () => { renderMe(); window.scrollTo(0, 0); };
@@ -2136,7 +2200,7 @@ function navFab() {
 function fabOpen() {
   const A = ME.user.approver, it = [
     ['📷', 'Чек или накладная', 'Сфотографируйте, бот сам распознает сумму и статью', () => goFrom('upload')],
-    ['✍️', 'Расход без чека', 'Сумма, за что и откуда платили', () => goFrom('manual')]];
+    ['✍️', 'Расход без чека', 'Сумма, счёт, статья или одной строкой', () => goFrom('manual')]];
   if (A) it.push(['✅', 'Задача сотруднику', 'Получатель увидит её в «Сводке», бот пришлёт сообщение', () => { goFrom('ask'); setTimeout(() => { const e = document.getElementById('tkText'); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.focus(); } }, 400); }]);
   if (!ME.user.admin) it.push(['💬', 'Вопрос финансисту', 'Переписка с вашим финансистом', () => openChatOwner()]);
   const ov = document.createElement('div'); ov.className = 'fab-ov';
@@ -2196,6 +2260,7 @@ function drawHome(s) {
   if (A) {
     $app.innerHTML = head + `
       <div id="tdKpi">${REP ? homeKpiHtml(REP, s) : ''}</div>
+      <div class="card rep-it" id="tdCashTop" hidden></div>
       <div class="home-cols"><div>
       <h2 style="margin-top:0">Требует внимания</h2>
       <div class="card" id="tdAttn">${attnHtml(s, TODAY)}</div>
@@ -2218,6 +2283,7 @@ function drawHome(s) {
         <button class="btn" data-up style="padding:16px 8px">📷 Загрузить чек</button>
         <button class="btn sec" data-man style="padding:16px 8px">✍️ Расход без чека</button>
       </div>
+      <div class="card rep-it" id="tdCashTop" hidden style="margin-top:12px"></div>
       <div class="card" id="tdAttn" style="margin-top:12px">${attnEHtml(TODAY)}</div>
       <h2>Касса за сегодня</h2>
       <div class="card" id="tdCash"><div class="muted">Считаю…</div></div>
@@ -2441,6 +2507,29 @@ function bindAttn() {
 
 // ---------- Касса за день ----------
 let CASH = null;
+// v67 короткая «Касса» сверху Сводки (решение Арайлым 03.12.2026): сколько должно быть, приход и выдачи, напоминание, если давно не считали; подробно ниже
+function cashTop(c) {
+  const el = document.getElementById('tdCashTop'); if (!el) return;
+  if (!c) { el.hidden = true; return; }
+  const S = a => (a || []).reduce((x, y) => x + y.sum, 0), dm = d => d.slice(8, 10) + '.' + d.slice(5, 7);
+  const out = S(c.expenses) + S(c.taken) + S(c.gave);
+  const lastD = c.counted ? c.today : c.last ? c.last.date : '';
+  const ago = lastD ? Math.round((new Date(c.today + 'T12:00:00') - new Date(lastD + 'T12:00:00')) / 864e5) : null;
+  let main, sub, warn = '';
+  if (c.counted) {
+    const d = c.expected === null || c.first ? null : c.counted.sum - c.expected;
+    main = `В кассе ${tg0(c.counted.sum)}`;
+    sub = `посчитано сегодня в ${esc(String(c.counted.at).slice(-5))}` + (d === null ? '' : Math.abs(d) < 1000 ? ' · <span class="under">сходится ✓</span>' : ` · <span class="over">${d < 0 ? 'не хватает ' + tg0(-d) : 'лишние ' + tg0(d)}</span>`);
+  } else {
+    main = c.expected === null ? 'Касса' : `В кассе должно быть ${tg0(c.expected)}`;
+    sub = (c.revenue === null ? '' : `наличными +${tg0(c.revenue)} ${c.from === c.today ? 'сегодня' : 'с ' + dm(c.from)}`) + (out ? ` · выдано и потрачено −${tg0(out)}` : '');
+    if (c.first) warn = 'Кассу ещё ни разу не пересчитывали';
+    else if (ago > 1) warn = `Не пересчитывали ${ago} ${plural(ago, 'день', 'дня', 'дней')} (последний раз ${dm(lastD)})`;
+  }
+  el.innerHTML = `<span class="ic">💵</span><div style="flex:1;min-width:0"><b>${main}</b><div class="muted">${sub}</div>${warn ? `<div class="over" style="font-size:13px;margin-top:2px">⚠ ${warn}</div>` : ''}</div><span class="muted" style="font-size:20px">›</span>`;
+  el.hidden = false;
+  el.onclick = () => { const t = document.getElementById('tdCash'); if (t) window.scrollBy({ top: t.getBoundingClientRect().top - 120, behavior: 'smooth' }); };
+}
 function cashHtml(c) {
   if (!c) return '<div class="muted">Считаю…</div>';
   const A = ME.user.approver, S = a => a.reduce((x, y) => x + y.sum, 0);
@@ -2454,17 +2543,23 @@ function cashHtml(c) {
     h += `<div class="kv"><span>− Расходы наличными (через бота)</span><b>${tg0(S(c.expenses))}</b></div>`;
     h += c.expenses.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${tg0(x.sum)}</div>`).join('');
     h += `<div class="kv"><span>− Забрал собственник</span><b>${tg0(S(c.taken))}</b></div>`;
+    const G = c.gave || [];   // v64 выдано из кассы: ЗП, бонусы, авансы
+    h += `<div class="kv"><span>− Выдано (ЗП, бонусы, авансы)</span><b>${tg0(S(G))}</b></div>`;
+    h += G.map(x => `<div class="muted" style="padding-left:12px">${esc(x.note)} · ${tg0(x.sum)}</div>`).join('');
     if (c.expected !== null) h += `<div class="kv"><span><b>Должно быть в кассе</b></span><b class="gold">${tg0(c.expected)}</b></div>`;
   }
   if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
   h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, ₸"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
   h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Собственник забрал, ₸"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
+  h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><div class="muted" style="margin-bottom:6px">Выдала наличными из кассы</div>
+    <div class="chips" id="giveWhy" style="margin:0 0 6px">${['ЗП', 'Бонус', 'Аванс', 'Другое'].map((t, k) => `<button class="chip ${k ? '' : 'on'}" data-gw="${t}">${t}</button>`).join('')}</div>
+    <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   h += '<div class="muted" style="margin-top:6px">Расходы наличными вносите через бота или «Расход без чека» со способом «Наличные», иначе касса не сойдётся.</div>';
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
   return h;
 }
 function bindCash() {
-  const put = c => { CASH = c; cput(ckey('cash', {}), c); const el = document.getElementById('tdCash'); if (el) { el.innerHTML = cashHtml(c); bindCash(); } };
+  const put = c => { CASH = c; cput(ckey('cash', {}), c); const el = document.getElementById('tdCash'); if (el) { el.innerHTML = cashHtml(c); bindCash(); cashTop(c); } };
   const go2 = async (kind, inputId, btnId) => {
     const v = Math.round(Number(String(document.getElementById(inputId).value).replace(/\s/g, '')) || 0);
     if (kind === 'take' && !v) return toast('Укажите сумму');
@@ -2479,10 +2574,22 @@ function bindCash() {
   };
   const cs = document.getElementById('cashSave'); if (cs) cs.onclick = () => go2('count', 'cashSum', 'cashSave');
   const ts = document.getElementById('takeSave'); if (ts) ts.onclick = () => go2('take', 'takeSum', 'takeSave');
+  // v64 «Выдала»: за что (ЗП, бонус, аванс) и кому; вычитается из того, что должно быть в кассе
+  const gw = document.getElementById('giveWhy');
+  if (gw) gw.querySelectorAll('[data-gw]').forEach(b => b.onclick = () => gw.querySelectorAll('[data-gw]').forEach(x => x.classList.toggle('on', x === b)));
+  const gs = document.getElementById('giveSave');
+  if (gs) gs.onclick = async () => {
+    const v = Math.round(Number(String(document.getElementById('giveSum').value).replace(/\s/g, '')) || 0), who = document.getElementById('giveWho').value.trim();
+    if (!who) return toast('Напишите, кому выдали'); if (!v) return toast('Укажите сумму');
+    const why = (gw.querySelector('.on') || {}).dataset.gw || 'Другое';
+    gs.disabled = true;
+    try { const r = await api('cashSave', { kind: 'give', sum: v, note: why + ' ' + who }); haptic('success'); put(r); toast('Записано: ' + why + ' ' + who + ', ' + tg0(v)); }
+    catch (e) { toast(e.message); gs.disabled = false; }
+  };
 }
 async function fillCash() {
   const key = ckey('cash', {});
-  const put = c => { if (!c || TAB !== 'home' || CUR) return; CASH = c; const el = document.getElementById('tdCash'); if (el && !el.contains(document.activeElement)) { el.innerHTML = cashHtml(c); bindCash(); } };
+  const put = c => { if (!c || TAB !== 'home' || CUR) return; CASH = c; const el = document.getElementById('tdCash'); if (el && !el.contains(document.activeElement)) { el.innerHTML = cashHtml(c); bindCash(); cashTop(c); } };
   put(cget(key));
   try { const c = await api('cash', {}); cput(key, c); put(c); }
   catch (e) { const el = document.getElementById('tdCash'); if (el && !cget(key)) el.innerHTML = `<div class="muted">${esc(e.message)}</div>`; }
@@ -3365,6 +3472,36 @@ function finBackBar() {
   const nm = (ME.client && ME.client.name) || '', who = ME.user.name || (ME.user.admin ? 'Финансист' : ME.user.approver ? 'Собственник' : 'Сотрудник');
   const head = nm ? `<div class="cab-h"><span class="av">${esc(nm.replace(/^(ТОО|ИП|АО)\s+/i, '').replace(/[«»"]/g, '').trim().charAt(0).toUpperCase() || '•')}</span><div style="min-width:0"><b>${esc(nm)}</b><div class="muted">${esc(who)}</div></div></div>` : '';
   b.innerHTML = `<div style="display:flex;align-items:center;gap:10px;min-width:0">${BACKTO ? '<button class="chip" onclick="goBack()">‹ Назад</button>' : ME.user.admin && !VIEW_AS ? '<button class="chip" onclick="finOpen()">‹ Рабочее место</button>' : ''}${head}</div>` + thmBtn();
+  roleRow(b);
+}
+// v61 кнопки ролей выбранной фирмы: [Я] [Собственник] [Сотрудник]; имена только если людей с одной ролью несколько
+const ROLE_ORDER = ['собственник', 'сотрудник'];
+let ROLE_PICK = '';
+function roleRow(b) {
+  let r = document.getElementById('roleRow');
+  const real = ME.user.admin && !VIEW_AS;
+  if (!real && !VIEW_AS) { if (r) r.remove(); return; }
+  if (!r) { r = document.createElement('div'); r.id = 'roleRow'; b.parentNode.insertBefore(r, b.nextSibling); }
+  if (real && !ROLE_PEOPLE) { r.innerHTML = ''; api('viewAsList').then(x => { ROLE_PEOPLE = x.people; roleRow(b); }).catch(() => { ROLE_PEOPLE = []; }); return; }
+  const fc = VIEW_AS ? VIEW_AS.client : CLIENT;
+  const ppl = VIEW_AS ? (VIEW_AS.mates && VIEW_AS.mates.length ? VIEW_AS.mates : [VIEW_AS]) : (ROLE_PEOPLE || []).filter(p => p.client === fc);
+  const roles = ROLE_ORDER.filter(x => ppl.some(p => p.role === x)).concat([...new Set(ppl.map(p => p.role))].filter(x => ROLE_ORDER.indexOf(x) < 0));
+  if (!roles.length && !VIEW_AS) { r.innerHTML = ''; return; }
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1), curR = VIEW_AS ? VIEW_AS.role : '';
+  const pick = ROLE_PICK || (curR && ppl.filter(p => p.role === curR).length > 1 ? curR : '');
+  const names = pick ? ppl.filter(p => p.role === pick) : [];
+  r.innerHTML = `<div class="chips" style="margin:0">
+      <button class="chip ${VIEW_AS ? '' : 'on'}" data-rme>Я</button>
+      ${roles.map(x => `<button class="chip ${x === curR ? 'on' : ''}" data-rr="${esc(x)}">${esc(cap(x))}</button>`).join('')}
+      ${VIEW_AS ? '<span class="muted" style="font-size:13px;align-self:center">👁 только просмотр</span>' : ''}</div>
+    ${names.length ? `<div class="chips" style="margin:6px 0 0">${names.map((p, i) => `<button class="chip ${VIEW_AS && p.id === VIEW_AS.id ? 'on' : ''}" data-rp="${i}" style="font-size:13px">${esc(p.name)}</button>`).join('')}</div>` : ''}`;
+  const open = p => { if (VIEW_AS && p.id === VIEW_AS.id) return; viewAsSet(Object.assign({}, p, { mates: ppl })); };
+  r.querySelector('[data-rme]').onclick = () => { if (VIEW_AS) viewAsSet(null); };
+  r.querySelectorAll('[data-rr]').forEach(x => x.onclick = () => {
+    const L = ppl.filter(p => p.role === x.dataset.rr);
+    if (L.length === 1) open(L[0]); else { ROLE_PICK = ROLE_PICK === x.dataset.rr ? '' : x.dataset.rr; roleRow(b); }
+  });
+  r.querySelectorAll('[data-rp]').forEach(x => x.onclick = () => open(names[+x.dataset.rp]));
 }
 function finEntry() {
   const old = document.getElementById('finSw'); if (old) old.remove();
