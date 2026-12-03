@@ -2294,11 +2294,6 @@ function drawHome(s) {
       <div class="card" id="tdAttn" style="margin-top:12px">${attnEHtml(TODAY)}</div>
       <h2>Касса за сегодня</h2>
       <div class="card" id="tdCash"><div class="muted">Считаю…</div></div>
-      <!-- v78 чек и расход без чека под кассой, рядом с расходами (решение Арайлым 03.12.2026) -->
-      <div class="grid2">
-        <button class="btn" data-up style="padding:16px 8px">📷 Загрузить чек</button>
-        <button class="btn sec" data-man style="padding:16px 8px">✍️ Расход без чека</button>
-      </div>
       <h2>Записи на завтра: подтвердить</h2>
       <div class="card" id="tdUnc"><div class="muted">Загружаю из Altegio…</div></div>
       <h2>Мой заработок за ${MONTHS[now.getMonth()].toLowerCase()}</h2>
@@ -2587,7 +2582,9 @@ function cashHtml(c) {
   h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><div class="muted" style="margin-bottom:6px">Выдала наличными из кассы</div>
     <div class="chips" id="giveWhy" style="margin:0 0 6px">${['ЗП', 'Бонус', 'Аванс', 'Другое'].map((t, k) => `<button class="chip ${k ? '' : 'on'}" data-gw="${t}">${t}</button>`).join('')}</div>
     <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
-  h += '<div class="muted" style="margin-top:6px">Расход с чеком удобнее внести фото через «+»: способ оплаты «Наличные».</div>';
+  // v79 у сотрудника чек и расход без чека внутри «Кассы», перед закрытием дня (решение Арайлым 03.12.2026)
+  h += A ? '<div class="muted" style="margin-top:6px">Расход с чеком удобнее внести фото через «+»: способ оплаты «Наличные».</div>'
+    : `<div class="grid2" style="margin-top:10px"><button class="btn" data-up onclick="go('upload')" style="padding:14px 8px">📷 Загрузить чек</button><button class="btn sec" onclick="go('manual')" style="padding:14px 8px">✍️ Расход без чека</button></div>`;
   h += '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день (когда все расходы внесены)</button>';   // v76 одна кнопка, внизу кассы: закрывают после расходов
   h += cashXlsBtns();
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
