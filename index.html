@@ -2599,7 +2599,7 @@ function cashHtml(c) {
     if (c.from !== c.today && !c.first) h += `<div class="muted" style="font-size:12px">Наличные считаются с последнего пересчёта (${dmT === c.from.slice(8, 10) + '.' + c.from.slice(5, 7) ? 'сегодня' : 'с ' + c.from.slice(8, 10) + '.' + c.from.slice(5, 7)}), итог дня только за сегодня.</div>`;
   }
   // v87 выровнять кассу: только финансист, на начало выбранного дня
-  if (ME.user.admin && !ME.user.viewAs) h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg)"><b>Выровнять кассу</b> <span class="muted" style="font-size:12px">видите только вы</span>
+  if (ME.user.admin || VIEW_AS) h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg)"><b>Выровнять кассу</b> <span class="muted" style="font-size:12px">видите только вы</span>
     <div class="muted" style="font-size:13px;margin:2px 0 6px">Сколько наличных было на начало дня. Дальше касса считается от этой суммы.</div>
     <div style="display:flex;gap:6px"><input id="stDay" type="date" max="${c.today}" value="${c.today}" style="flex:1.2"><input id="stSum" inputmode="numeric" placeholder="₸" style="flex:1"><button class="btn" id="stSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
