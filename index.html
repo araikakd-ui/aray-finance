@@ -3182,7 +3182,7 @@ function applyTheme() {
   const q = new URLSearchParams(location.search).get('theme'), p = themePref();
   const light = q ? q === 'light' : p === 'tg' ? (IN_TG ? tg.colorScheme === 'light' : !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) : p === 'light';
   document.documentElement.classList.toggle('light', light);
-  document.querySelectorAll('.thm').forEach(b => { b.outerHTML = thmBtn(); });   // значок день / ночь
+  document.querySelectorAll('.thm:not(.dots)').forEach(b => { b.outerHTML = thmBtn(); });   // значок день / ночь
   const bg = light ? '#eef2f7' : '#181818', bar = light ? '#ffffff' : '#262626';
   if (tg) {
     try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
@@ -3620,6 +3620,17 @@ function thmBtn() {
   const light = document.documentElement.classList.contains('light');
   return `<button class="chip thm" onclick="thmToggle()" aria-label="Дневная или ночная тема" title="${light ? 'Ночная тема' : 'Дневная тема'}">${light ? THM_MOON : THM_SUN}</button>`;
 }
+// v97 «⋯» рядом с днём / ночью, как в Telegram: меню «Обновить» (просьба Арайлым 03.12.2026)
+function dotsBtn() { return '<button class="chip thm dots" onclick="dotsMenu(this)" aria-label="Ещё" style="font-size:20px;line-height:1;margin-right:6px">⋯</button>'; }
+function dotsMenu(btn) {
+  const old = document.getElementById('dotsPop'); if (old) { old.remove(); return; }
+  const r = btn.getBoundingClientRect(), m = document.createElement('div');
+  m.id = 'dotsPop';
+  m.style.cssText = `position:fixed;top:${r.bottom + 6}px;right:${Math.max(8, innerWidth - r.right)}px;z-index:9999;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px;min-width:170px`;
+  m.innerHTML = '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="location.reload()">🔄 Обновить</button>';
+  document.body.appendChild(m);
+  setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off, true); } }, true), 0);
+}
 function thmToggle() {
   setThemePref(document.documentElement.classList.contains('light') ? 'dark' : 'light');
   const p = themePref(); document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === p));
@@ -3632,7 +3643,7 @@ function finBackBar() {
   if (!b) { b = document.createElement('div'); b.id = 'finBack'; $app.parentNode.insertBefore(b, $app); }
   const nm = (ME.client && ME.client.name) || '', who = ME.user.name || (ME.user.admin ? 'Финансист' : ME.user.approver ? 'Собственник' : 'Сотрудник');
   const head = nm ? `<div class="cab-h"><span class="av">${esc(nm.replace(/^(ТОО|ИП|АО)\s+/i, '').replace(/[«»"]/g, '').trim().charAt(0).toUpperCase() || '•')}</span><div style="min-width:0"><b>${esc(nm)}</b><div class="muted">${esc(who)}</div></div></div>` : '';
-  b.innerHTML = `<div style="display:flex;align-items:center;gap:10px;min-width:0">${BACKTO ? '<button class="chip" onclick="goBack()">‹ Назад</button>' : ME.user.admin && !VIEW_AS ? '<button class="chip" onclick="finOpen()">‹ Рабочее место</button>' : ''}${head}</div>` + thmBtn();
+  b.innerHTML = `<div style="display:flex;align-items:center;gap:10px;min-width:0">${BACKTO ? '<button class="chip" onclick="goBack()">‹ Назад</button>' : ME.user.admin && !VIEW_AS ? '<button class="chip" onclick="finOpen()">‹ Рабочее место</button>' : ''}${head}</div>` + '<div style="display:flex;flex:none">' + dotsBtn() + thmBtn() + '</div>';
   roleRow(b);
 }
 // v61 кнопки ролей выбранной фирмы: [Я] [Собственник] [Сотрудник]; имена только если людей с одной ролью несколько
@@ -3708,7 +3719,7 @@ function finTick(kind, key) {
     .catch(e => { if (on) delete box[key]; toast('Не сохранилось: ' + e.message); if (FIN.on) finDraw(); });
 }
 function finDraw() {
-  const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${roleSelHtml('fin')}<button class="chip" style="flex:none" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">Обновить</button>${thmBtn()}</div>` + finTabsHtml();
+  const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${roleSelHtml('fin')}<button class="chip" style="flex:none" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">Обновить</button>${dotsBtn()}${thmBtn()}</div>` + finTabsHtml();
   if (FIN.view === 'close') { $app.innerHTML = finHead + finCloseHtml(); return; }
   if (FIN.view === 'flow') { $app.innerHTML = finHead + finFlowHtml(); return; }
   if (FIN.view === 'agents') { $app.innerHTML = finHead + finAgentsHtml(); return; }
