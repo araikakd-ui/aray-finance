@@ -59,6 +59,17 @@
   .flow .fv { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .fbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0 6px; gap: 2px; }
   .fbar i { display: block; height: 100%; min-width: 2px; }
+  .ctiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+  .ctile { position: relative; text-align: left; border: 0; border-radius: 16px; background: var(--card, var(--bg2)); color: var(--text); padding: 14px 12px 40px; font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+  .ctile .ci { display: block; font-size: 22px; margin-bottom: 6px; } .ctile b { display: block; font-size: 15px; line-height: 1.25; }
+  .ctile .cn { position: absolute; right: 10px; bottom: 10px; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 16px; background: var(--field); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+  .tour-ov { position: fixed; inset: 0; z-index: 199; }
+  .tour-hole { position: fixed; z-index: 200; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62); pointer-events: none; }
+  .tour-box { position: fixed; left: 12px; right: 12px; max-width: 496px; margin: 0 auto; z-index: 201; background: var(--bg); color: var(--text); border-radius: 16px; padding: 14px 16px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+  .tour-box .tt { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--hint); margin-bottom: 8px; }
+  .tour-box .tt button { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; padding: 0; cursor: pointer; }
+  .tour-box b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .tour-box .btn { margin-top: 12px; }
   .fab-ov { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 120; display: flex; align-items: flex-end; justify-content: center; }
   .fab-sh { background: var(--bg); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px 14px calc(18px + env(safe-area-inset-bottom)); }
   .fab-it { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--field); border: 0; border-radius: 14px; padding: 12px; margin-top: 8px; color: var(--text); font: inherit; cursor: pointer; }
@@ -305,7 +316,7 @@
   <button data-tab="buy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11h11.2L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="18" cy="19.5" r="1.5"/></svg>Закупка</button>
   <button data-tab="ask" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4M12 16h.01"/></svg>Вопросы<span class="nb" id="askNb" hidden></span></button>
   <button data-tab="personal" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-4v4M16 14h2"/></svg>Личное</button>
-  <button data-tab="me" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Кабинет</button>
+  <button data-tab="me" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span id="meLbl">Кабинет</span></button>
 </nav>
 <script>
 // ====== Адрес сервиса EsepDos (с 30.11.2026 свой сервер; раньше был адрес Google Apps Script /exec) ======
@@ -467,7 +478,7 @@ function go(tab) {
   const docsOff = $nav.querySelector('[data-tab="docs"]').hidden;
   const navTab = (tab === 'upload' || tab === 'manual' || tab === 'buy' || tab === 'docs') && docsOff ? (BACKTO || 'home')
     : tab === 'upload' || tab === 'manual' || (tab === 'buy' && $nav.querySelector('[data-tab="buy"]').hidden) ? 'docs'
-    : tab === 'personal' && $nav.querySelector('[data-tab="personal"]').hidden ? 'me'
+    : tab === 'personal' && $nav.querySelector('[data-tab="personal"]').hidden ? (ME && ME.user.approver ? 'reports' : 'me')
     : tab === 'an' && $nav.querySelector('[data-tab="an"]').hidden ? 'reports' : tab;
   [...$nav.children].forEach(b => b.classList.toggle('on', b.dataset.tab === navTab));
   if (tg) tg.BackButton.hide();
@@ -538,12 +549,13 @@ const REP_LIST = [
 function drawRepList() {
   $app.innerHTML = `<h1>Отчёты · ${esc(ME.client.name)}</h1>
     <div class="muted" style="margin:-6px 2px 12px">Факт есть по ${esc(mLabel(REP.factTo))}. Нажмите на отчёт, чтобы открыть, или скачайте его в Excel.</div>
-    ${REP_LIST.map(([k, ic, t, d, x]) => `<div class="card rep-it" data-rl="${k}"><span class="ic">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="muted">${d}</div></div>${x ? `<button class="chip" data-rx="${x}" title="Скачать в Excel">📥 Excel</button>` : ''}<span class="muted" style="font-size:20px">›</span></div>`).join('')}`;
+    ${REP_LIST.concat(ME.user.personal ? [['personal', '👛', 'Личные финансы', 'Ваши траты, лимиты, вопросы и платежи', '']] : []).map(([k, ic, t, d, x]) => `<div class="card rep-it" data-rl="${k}"><span class="ic">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="muted">${d}</div></div>${x ? `<button class="chip" data-rx="${x}" title="Скачать в Excel">📥 Excel</button>` : ''}<span class="muted" style="font-size:20px">›</span></div>`).join('')}`;
   $app.querySelectorAll('[data-rl]').forEach(c => c.onclick = e => {
     const x = e.target.closest('[data-rx]'); if (x) { repExcel(x.dataset.rx); return; }
     const k = c.dataset.rl;
     if (k === 'an') { ANV = 'biz'; goFrom('an'); return; }
     if (k === 'docs') { DOCFILTER = 'Все'; goFrom('docs'); return; }
+    if (k === 'personal') { goFrom('personal'); return; }
     if (k === 'opiu' || k === 'dds' || k === 'alerts') { REPVIEW = 'fin'; REPONE = k; }
     else REPVIEW = k;
     renderReports(); window.scrollTo(0, 0);
@@ -1924,26 +1936,104 @@ function askBadge() { const n = askCount(), e = document.getElementById('askNb')
 function renderMe() {
   const nm = ME.client.name || '', who = ME.user.name || '', role = ME.user.admin ? 'Финансист' : ME.user.approver ? 'Собственник' : 'Сотрудник';
   const row = (id, ic, t, d) => `<div class="card rep-it" id="${id}"><span class="ic">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="muted">${d}</div></div><span class="muted" style="font-size:20px">›</span></div>`;
-  const help = [['Сводка', 'главное за месяц и что требует внимания. Нажмите на строку, чтобы открыть, «‹ Назад» вернёт обратно'],
-    ['+', ME.user.approver ? 'загрузить чек, расход без чека, задача сотруднику' : 'загрузить чек или расход без чека'],
-    ['Вопросы', 'вопросы финансиста, задачи и переписка в одном месте'],
-    ME.user.approver ? ['Отчёты', 'все отчёты списком, ОПиУ, ДДС и план с кнопкой Excel; там же документы'] : ['Документы', 'ваши чеки и накладные и что с ними стало'],
-    ['Кабинет', 'личное, тема день и ночь, смена фирмы']];
-  $app.innerHTML = `<h1>Кабинет</h1>
-    <div class="card rep-it" style="cursor:default"><span class="ic">👤</span><div style="flex:1;min-width:0"><b>${esc(who || role)}</b><div class="muted">${esc(who && who !== role ? role + ' · ' : '')}${esc(nm)}</div></div></div>
+  const COMP = ME.user.approver && !ME.user.admin;   // v56 у собственника «Компания»: плитки компании, ниже «Мой профиль»
+  $app.innerHTML = `<h1>${COMP ? 'Компания' : 'Кабинет'}</h1>
+    <div class="card rep-it" style="cursor:default"><span class="ic">${COMP ? '🏢' : '👤'}</span><div style="flex:1;min-width:0"><b>${esc(who || role)}</b><div class="muted">${esc(who && who !== role ? role + ' · ' : '')}${esc(nm)}</div></div></div>
+    ${COMP ? `<div class="ctiles" id="cTiles">${compTiles(COMPDATA)}</div><h2>Мой профиль</h2>` : ''}
     ${ME.clients.length > 1 ? `<h2>Фирма</h2><select id="meClient" style="font-weight:600">${ME.clients.map(c => `<option value="${esc(c.code)}" ${c.code === ME.client.code ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}
-    ${ME.user.personal ? row('mePers', '👛', 'Личные финансы', 'Ваши траты, лимиты, вопросы и платежи') : ''}
+    ${ME.user.personal && !ME.user.approver ? row('mePers', '👛', 'Личные финансы', 'Ваши траты, лимиты, вопросы и платежи') : ''}
     ${ME.user.admin ? '' : row('meChat', '💬', 'Написать финансисту', 'Спросить, отправить файл или фото')}
-    ${row('meHelp', '📖', 'Как пользоваться', 'Коротко: где что находится')}
-    <div class="card" id="meHelpT" hidden>${help.map(([a, b]) => `<div style="margin:4px 0"><b>${a}</b>: ${b}</div>`).join('')}</div>
+    ${row('meHelp', '📖', 'Как пользоваться', 'Покажем по шагам, где что находится')}
     ${themeChips()}`;
   const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
   on('mePers', () => goFrom('personal'));
   on('meChat', () => openChatOwner());
-  on('meHelp', () => { const t = document.getElementById('meHelpT'); t.hidden = !t.hidden; });
+  on('meHelp', () => { go('home'); setTimeout(tour, 700); });
   const sel = document.getElementById('meClient'); if (sel) sel.onchange = () => switchClient(sel.value);
+  if (COMP) { bindTiles(); if (!COMPDATA || COMPDATA.code !== CLIENT) api('company', {}).then(r => { COMPDATA = Object.assign(r, { code: CLIENT }); const t = document.getElementById('cTiles'); if (t && TAB === 'me') { t.innerHTML = compTiles(COMPDATA); bindTiles(); } }).catch(() => {}); }
   $app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { setThemePref(b.dataset.theme); renderMe(); });
   navFab(); askBadge();
+}
+// v55 знакомство с приложением для нового человека (решение Арайлым 03.12.2026): один раз при первом входе, повтор из «Кабинета»
+let TOUR_T = null;
+function tourKey() { return 'esd_tour:' + UID; }
+function tourAuto() {
+  if (TOUR_T || window.DEMO || !ME || ME.user.admin) return;
+  try { if (localStorage.getItem(tourKey())) return; } catch (e) { return; }
+  TOUR_T = setTimeout(() => { if (TAB === 'home' && !document.querySelector('.tour-ov')) tour(); }, 1200);
+}
+function tourSteps() {
+  const A = ME.user.approver, P = ME.user.personal, nav = t => `#nav [data-tab="${t}"]`;
+  return (A ? [
+    ['#tdKpi', 'Главные цифры', 'Выручка, прибыль и деньги за месяц. Нажмите на цифру, чтобы посмотреть подробно.'],
+    ['#tdAttn', 'Требует внимания', 'Что ждёт вас: вопросы, задачи, документы. Нажмите на строку, и откроется нужное.'],
+    ['#navFab', 'Плюс', 'Добавить чек, расход без чека или дать задачу сотруднику.'],
+    [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить».'],
+    [nav('reports'), 'Отчёты', 'Все отчёты, каждый можно скачать в Excel.' + (P ? ' Здесь же ваши личные финансы.' : '')],
+    [nav('me'), 'Компания', 'Счета, статьи, товары, основные средства. Ниже ваш профиль: написать финансисту и это знакомство ещё раз.']]
+  : [
+    ['.grid2 [data-up]', 'Чек сразу', 'Сфотографируйте чек или запишите расход без чека.', '.grid2'],
+    ['#tdAttn', 'Требует внимания', 'Что ждёт вас: вопросы, задачи, документы. Нажмите на строку, и откроется нужное.'],
+    ['#navFab', 'Плюс', 'Тоже добавить чек или расход, с любой страницы.'],
+    [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить».'],
+    [nav('docs'), 'Документы', 'Ваши чеки и накладные: какие проверены, а какие нет.'],
+    [nav('me'), 'Кабинет', 'Написать финансисту' + (P ? ', личные финансы' : '') + ' и это знакомство ещё раз.']])
+    .map(([q, t, d, box]) => [box ? (document.querySelector(q) || {}).closest && document.querySelector(q).closest(box) : document.querySelector(q), t, d])
+    .filter(([el]) => el && !el.hidden && el.offsetHeight);
+}
+function tour() {
+  clearTimeout(TOUR_T); TOUR_T = 1;
+  const steps = tourSteps(); if (!steps.length) return;
+  const ov = document.createElement('div'); ov.className = 'tour-ov';
+  const hole = document.createElement('div'); hole.className = 'tour-hole';
+  const box = document.createElement('div'); box.className = 'tour-box';
+  document.body.append(ov, hole, box);
+  let i = 0;
+  const end = () => { try { localStorage.setItem(tourKey(), '1'); } catch (e) {} ov.remove(); hole.remove(); box.remove(); window.removeEventListener('resize', place); };
+  function place() {
+    const el = steps[i][0], r = el.getBoundingClientRect(), H = innerHeight, p = 6;
+    const top = Math.max(r.top - p, 4), bot = Math.min(r.bottom + p, H - 4, el.closest('nav') ? H : H - 260);
+    Object.assign(hole.style, { left: (r.left - p) + 'px', top: top + 'px', width: (r.width + 2 * p) + 'px', height: Math.max(bot - top, 20) + 'px' });
+    if ((top + bot) / 2 < H / 2) { box.style.top = (bot + 12) + 'px'; box.style.bottom = ''; }
+    else { box.style.bottom = (H - top + 12) + 'px'; box.style.top = ''; }
+  }
+  function show() {
+    const [el, t, d] = steps[i], last = i === steps.length - 1;
+    box.innerHTML = `<div class="tt"><span>Шаг ${i + 1} из ${steps.length}</span>${last ? '' : '<button data-skip>Пропустить</button>'}</div><b>${t}</b><div>${d}</div><button class="btn" data-next>${last ? 'Готово' : 'Далее'}</button>`;
+    box.querySelector('[data-next]').onclick = () => { if (last) end(); else { i++; show(); } };
+    const sk = box.querySelector('[data-skip]'); if (sk) sk.onclick = end;
+    if (!el.closest('nav')) window.scrollBy(0, el.getBoundingClientRect().top - 90);   // часть наверху экрана, подсказка под ней
+    place(); setTimeout(place, 300);
+  }
+  window.addEventListener('resize', place);
+  show();
+}
+// v56 плитки «Компании» и списки за ними
+let COMPDATA = null;
+const COMP_T = [['accounts', '💳', 'Счета'], ['cats', '🗂', 'Статьи'], ['partners', '🤝', 'Контрагенты'], ['goods', '📦', 'Товары и остатки'],
+  ['buy', '🛒', 'Закупки'], ['os', '🪑', 'Основные средства'], ['points', '📍', 'Точки']];
+function compTiles(d) {
+  return COMP_T.map(([k, ic, t]) => `<button class="ctile" data-ct="${k}"><span class="ci">${ic}</span><b>${t}</b><span class="cn">${k === 'buy' ? '›' : d ? (d[k] || []).length : '…'}</span></button>`).join('');
+}
+function bindTiles() { $app.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { const k = b.dataset.ct; if (k === 'buy') { goFrom('buy'); return; } if (COMPDATA) compList(k); }); }
+function compList(k) {
+  const d = COMPDATA, t = COMP_T.find(x => x[0] === k), L = d[k] || [];
+  const row = (a, b, c) => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">${a}${b ? `<div class="muted" style="font-size:13px">${b}</div>` : ''}</div>${c ? `<b style="white-space:nowrap">${c}</b>` : ''}</div>`;
+  const body = {
+    accounts: x => row(esc(x.name), x.to ? 'по выписке на ' + esc(x.to) : '', x.end === null ? '' : money(x.end)),
+    cats: x => row(esc(x)),
+    partners: x => row(esc(x.name), x.n + ' ' + plural(x.n, 'оплата', 'оплаты', 'оплат'), money(Math.round(x.sum))),
+    goods: x => row(esc(x.title), x.min && +x.stock < x.min ? '<span class="check-bad">меньше минимума</span>' : '', x.stock === '' ? '' : esc(String(x.stock)) + ' ' + esc(unitRu(x.unit) || 'шт')),
+    os: x => row(esc(x.name + (x.model ? ', ' + x.model : '')), [x.room, x.bought ? 'куплено ' + x.bought : '', x.state].filter(Boolean).map(esc).join(' · '), x.cost ? money(x.cost) : ''),
+    points: x => row(esc(x.name), x.main ? 'основная точка' : '')
+  }[k];
+  const empty = { os: 'Пока пусто. Финансист добавит кресла, аппараты и мебель в таблицу.', accounts: 'Счета появятся после первой выписки.' }[k] || 'Пока пусто.';
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" id="cBack">‹ Компания</button></div>
+    <h1>${t[1]} ${t[2]}</h1>
+    <div class="card" style="padding-top:4px">${L.length ? L.map(body).join('') : `<div class="muted" style="padding-top:8px">${empty}</div>`}</div>
+    ${k === 'points' ? '<div class="muted" style="padding:0 6px">Откроете вторую точку: финансист добавит её, и отчёты можно будет смотреть по каждой точке.</div>' : '<div class="muted" style="padding:0 6px">Список ведёт финансист. Если что-то не так, напишите ему.</div>'}`;
+  document.getElementById('cBack').onclick = () => { renderMe(); window.scrollTo(0, 0); };
+  window.scrollTo(0, 0);
 }
 function renderAsk() {
   const A = ME.user.approver, P = ME.user.personal ? (PDATA || cget(ckey('personal', {}))) : null;
@@ -1995,7 +2085,7 @@ function mainCard() {
   api('reports', {}).then(d => { cput(ckey('reports', {}), d); setRep(d); put(); }).catch(() => { MAINAT = 0; });
 }
 function drawHome(s) {
-  loadOpen();
+  loadOpen(); tourAuto();
   const [y, m] = MONTH.split('-'), A = ME.user.approver, now = new Date();
   const waitCount = s.counts['На проверке'] || 0, errCount = s.counts['Ошибка распознавания'] || 0, rejCount = s.counts['Отклонён'] || 0;
   const max = Math.max(1, ...s.byCat.map(x => x.sum));
@@ -2108,25 +2198,32 @@ function mottoOf(list) { const d = new Date(), n = Math.floor((d - new Date(d.ge
 const PRAISE = ['Рахмет! Задача закрыта 🙌', 'Отлично, минус одна задача ✅', 'Вот это скорость! 🔥', 'Молодец! Финансист увидел ✨', 'Жарайсың! 💪', 'Порядок любит тех, кто его наводит 😉'];
 const PRAISE_DONE = ['Все задачи сделаны, можно выдохнуть ☕', 'Бәрі дайын! Сегодня ты супер 🌟', 'Чисто! Ни одной задачи 👏'];
 const BOT_TIP = '💡 Платите переводом? Сразу напишите боту одной строкой: «9 000 личное, кроссовки сыну» или «15 000 Kaspi, аренда за декабрь». Тогда вопросов по выписке будет меньше.';
+// v54 длинный текст: первые 150 знаков, остальное по кнопке «ещё»
+function shortTxt(t, n) {
+  t = String(t || ''); n = n || 150;
+  if (t.length <= n) return esc(t);
+  const cut = t.slice(0, n).replace(/\s+\S*$/, '');
+  return `<span data-full="${esc(t)}">${esc(cut)}… <button class="lnk" style="border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer" onclick="event.stopPropagation();this.parentNode.textContent=this.parentNode.dataset.full">ещё</button></span>`;
+}
 function qHtml(t) {
   const L = (t && t.questions) || [];
   if (!L.length) return '';
   const open = L.filter(q => !qAnswered(q) || QEDIT === q.id), done = L.filter(q => qAnswered(q) && QEDIT !== q.id);
   const head = q => `${q.date || q.who || q.sum ? `<div class="row" style="align-items:baseline"><b>${esc([q.date, q.who].filter(Boolean).join(', '))}</b>${q.sum ? `<b style="white-space:nowrap">${tg0(q.sum)}</b>` : ''}</div>` : ''}
     ${q.from ? `<div class="muted" style="font-size:12px">${esc(q.from)}</div>` : ''}
-    <div style="margin-top:4px">${esc(q.text)}</div>${ME.user.admin && q.to ? `<div class="muted" style="font-size:12px">кому: ${esc(q.to)}</div>` : ''}`;
+    <div style="margin-top:4px">${shortTxt(q.text)}</div>${ME.user.admin && q.to ? `<div class="muted" style="font-size:12px">кому: ${esc(q.to)}</div>` : ''}`;
   const card = q => {
     const sel = QSEL[q.id] !== undefined ? QSEL[q.id] : q.answer;
     return `<div style="border-top:1px solid var(--line);padding:10px 0" data-q="${esc(q.id)}">${head(q)}
       ${q.opts.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${q.opts.map(o => `<button class="chip ${sel === o ? 'on' : ''}" data-qopt="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
-      <input data-qcom placeholder="${q.opts.length ? 'комментарий, если нужно' : 'ваш ответ'}" value="${esc(QCOM[q.id] !== undefined ? QCOM[q.id] : q.comment)}" style="margin-top:8px">
-      <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
+      <input data-qcom maxlength="200" placeholder="${q.opts.length ? 'комментарий, если нужно' : 'ваш ответ'}" value="${esc(QCOM[q.id] !== undefined ? QCOM[q.id] : q.comment)}" style="margin-top:8px">
+      <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap">
         <label class="chip" style="cursor:pointer">📎 ${QPHOTO[q.id] ? 'фото выбрано' : q.photo ? 'фото есть, заменить' : 'фото или скрин'}<input type="file" accept="image/*" data-qph style="display:none"></label>
         ${ME.user.admin ? '' : '<button class="chip" data-qchat>💬 Написать финансисту</button>'}<span style="flex:1"></span><button class="btn" data-qsend style="width:auto;padding:8px 16px">Ответить</button></div></div>`;
   };
   const row = q => `<div style="border-top:1px solid var(--line);padding:8px 0" data-q="${esc(q.id)}">
     <div class="row"><span>${esc([q.date, q.who].filter(Boolean).join(', ') || q.text.slice(0, 60))}${q.sum ? ' · ' + tg0(q.sum) : ''}</span><span style="display:flex;gap:6px">${ME.user.admin ? '' : '<button class="chip" data-qchat>💬 Финансисту</button>'}<button class="chip" data-qedit>изменить</button></span></div>
-    <div class="muted">✓ ${esc([q.answer, q.comment].filter(Boolean).join(': '))}${q.photo ? ' · 📎' : ''}${q.by ? ' · ' + esc(q.by) + ' ' + esc(q.at) : ''}</div></div>`;
+    <div class="muted">✓ ${shortTxt([q.answer, q.comment].filter(Boolean).join(': '), 100)}${q.photo ? ' · 📎' : ''}${q.by ? ' · ' + esc(q.by) + ' ' + esc(q.at) : ''}</div></div>`;
   const doneBlock = done.length ? `<div style="border-top:1px solid var(--line);padding:8px 0;cursor:pointer" data-qopen class="row"><span class="muted">${QOPEN ? '▾' : '▸'} Отвечено (${done.length})</span><span class="muted" style="font-size:12px">${QOPEN ? 'свернуть' : 'показать'}</span></div>${QOPEN ? done.map(row).join('') : ''}` : '';
   const own = ME.user.approver && !ME.user.admin, my = t && t.motto && t.motto.length ? t.motto : MOTTO;
   return `<h2>❓ Вопросы от ${esc(window.FIN_FROM || 'финансиста')}${open.length ? ` <span class="muted" style="font-weight:400">${open.length}</span>` : ''}</h2>${own && open.length ? `<div style="margin:-4px 4px 8px;font-size:14px;color:var(--gold)">${esc(mottoOf(my))}</div>` : ''}<div class="card">
@@ -2209,7 +2306,7 @@ function tasksHtml(t, A) {
   const all = (t.tasks || []).filter(x => !x.done || doneDays(x.done) <= 7);
   const act = all.filter(x => !x.done), dn = all.filter(x => x.done);
   const row = x => `<div style="border-top:1px solid var(--line);padding:8px 0" data-task="${esc(x.id)}">
-    <div class="row"><span ${x.done ? 'class="muted" style="text-decoration:line-through"' : ''}>${esc(x.text)}</span>
+    <div class="row"><span ${x.done ? 'class="muted" style="text-decoration:line-through"' : ''}>${shortTxt(x.text)}</span>
       <span style="display:flex;gap:6px;flex:none">${ME.user.admin ? '' : '<button class="chip" data-tchat>💬 Финансисту</button>'}${x.done ? (A ? `<button class="chip" data-tundo>вернуть</button>` : '') : `<button class="chip on" data-tdone>Сделано</button>`}</span></div>
     <div class="muted">${A ? esc(x.to) + ' · ' : ''}${x.due ? 'срок ' + esc(x.due) + ' · ' : ''}от ${esc(x.by)} ${esc(x.at)}${x.done ? ' · ✓ ' + esc(x.done) + (x.doneBy ? ' (' + esc(x.doneBy) + ')' : '') : ''}</div></div>`;
   const doneBlock = dn.length ? `<div style="border-top:1px solid var(--line);padding:8px 0;cursor:pointer" data-tdopen class="row"><span class="muted">${TDOPEN ? '▾' : '▸'} Выполнено (${dn.length})</span><span class="muted" style="font-size:12px">${TDOPEN ? 'свернуть' : 'показать'}</span></div>${TDOPEN ? dn.map(row).join('') : ''}` : '';
@@ -2218,7 +2315,7 @@ function tasksHtml(t, A) {
   return `<h2>Задачи</h2><div class="card">
     <div class="muted" style="margin-bottom:6px">Задачи ставят проверяющие: сотрудникам, друг другу или себе. Получатель видит задачу в «Сводке», бот присылает сообщение. Когда отметят «Сделано», вам придёт уведомление.</div>
     <select id="tkTo">${ppl.map(n => `<option>${esc(n)}</option>`).join('')}</select>
-    <input id="tkText" placeholder="задача или замечание" style="margin-top:6px">
+    <input id="tkText" maxlength="200" placeholder="задача или замечание, коротко" style="margin-top:6px">
     <div style="display:flex;gap:6px;margin-top:6px"><input id="tkDue" type="date" style="flex:1"><button class="btn" id="tkAdd" style="width:auto;padding:8px 14px">Поставить</button></div>
     ${act.length ? act.slice(0, 30).map(row).join('') : '<div class="muted" style="margin-top:8px">Активных задач нет</div>'}${doneBlock}</div>`;
 }
@@ -2687,6 +2784,7 @@ function applyMe(me) {
   $nav.querySelector('[data-tab="docs"]').hidden = !!ME.user.approver;
   $nav.querySelector('[data-tab="personal"]').hidden = true;   // v52 личное внутри «Кабинета»
   $nav.querySelector('[data-tab="me"]').hidden = false;
+  const ml = document.getElementById('meLbl'); if (ml) ml.textContent = ME.user.approver && !ME.user.admin ? 'Компания' : 'Кабинет';   // v56
   $nav.querySelector('[data-tab="an"]').hidden = true;
   $nav.querySelector('[data-tab="buy"]').hidden = true;
   $nav.querySelector('[data-tab="ask"]').hidden = false;
@@ -2736,9 +2834,8 @@ function themePref() { try { return localStorage.getItem('aray_theme') || 'tg'; 
 function setThemePref(v) { try { localStorage.setItem('aray_theme', v); } catch (e) {} applyTheme(); }
 function themeChips() {
   const p = themePref();
-  return `<h2>Тема</h2><div class="chips">${[['tg', IN_TG ? 'Как в Telegram' : 'Как на устройстве'], ['dark', 'Темная'], ['light', 'Светлая']]
-    .map(([k, t]) => `<button class="chip ${k === p ? 'on' : ''}" data-theme="${k}">${t}</button>`).join('')}</div>` +
-    (IN_TG ? '' : '<div class="chips" style="margin-top:12px"><button class="chip" onclick="webLogout()">Выйти</button></div>');
+  // v56 выбор темы убран (просьба Арайлым 03.12.2026): день и ночь переключаются луной сверху; здесь только «Выйти» в браузере
+  return IN_TG ? '' : '<div class="chips" style="margin-top:12px"><button class="chip" onclick="webLogout()">Выйти</button></div>';
 }
 function applyTheme() {
   const q = new URLSearchParams(location.search).get('theme'), p = themePref();
