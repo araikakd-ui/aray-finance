@@ -3992,19 +3992,50 @@ function finAgentsHtml() {
 // Сводку присылает ноутбук (после проверки и раз в минуту, пока запущены «Мониторинг кнопки»). Кнопки встают в очередь,
 // ноутбук забирает их и выполняет сам (подпись ЭЦП только там), итог виден здесь и приходит в Telegram.
 FIN.as = { data: null };
-function finAsLoad() { if (!FIN.as.data) finDraw(); apiFor(CLIENT, 'assist').then(r => { FIN.as.data = r; if (FIN.view === 'assist') finDraw(); }).catch(e => { FIN.as.data = { error: e.message }; if (FIN.view === 'assist') finDraw(); }); }
+function finAsLoad() { if (!FIN.as.data) finDraw(); apiFor(CLIENT, 'assist').then(r => {
+  const el = document.getElementById('astalk'), keep = el ? el.value : '', foc = el && document.activeElement === el;
+  FIN.as.data = r; if (FIN.view === 'assist') { finDraw(); const n = document.getElementById('astalk'); if (n && keep) { n.value = keep; if (foc) n.focus(); } } finAsTalkPoll(); }).catch(e => { FIN.as.data = { error: e.message }; if (FIN.view === 'assist') finDraw(); }); }
 function finAsPress(b64) {
   let b; try { b = JSON.parse(decodeURIComponent(escape(atob(b64)))); } catch (e) { return; }
   if (b.confirm && !confirm(b.confirm)) return;
   let note = '';
   if (b.note) { note = prompt('Что поправить? Коротко:'); if (note === null) return; }
   if (b.inp) { const x = document.getElementById(b.inp); note = (x && x.value || '').trim(); if (!note) { if (x) x.focus(); return; } }
-  apiFor(CLIENT, 'assistAct', { data: b.data, note, label: b.label }).then(() => { toast('Принято. Выполнит ноутбук, когда будет включён'); finAsLoad(); }).catch(e => toast(e.message));
+  apiFor(CLIENT, 'assistAct', { data: b.data, note, label: b.label }).then(() => {
+    if (b.inp) { const x = document.getElementById(b.inp); if (x) x.value = ''; }
+    toast(/^tk:/.test(b.data) ? 'Передала агенту. Ответ появится здесь, когда ноутбук включён' : 'Принято. Выполнит ноутбук, когда будет включён'); finAsLoad();
+    if (/^tk:(wr|ec):/.test(b.data)) { const x = document.getElementById('astalk'); if (x) { x.scrollIntoView({ block: 'center' }); x.focus(); } }
+  }).catch(e => toast(e.message));
+}
+// v135 окошко «Написать агенту» (04.12.2026): переписка с агентами ноутбука (tk:...). Пока ждём ответа, обновляем раз в 15 секунд.
+function finAsTalkPoll() {
+  clearTimeout(FIN.as.poll);
+  const t = FIN.as.data && FIN.as.data.talk || [];
+  if (FIN.view === 'assist' && t.some(i => i.status !== 'выполнено')) FIN.as.poll = setTimeout(() => { if (FIN.view === 'assist') finAsLoad(); }, 15000);
+}
+// под карточкой ЭАВР (id awp-<номер компании>-<счёт>): как под сообщением агента в Telegram
+function finAsTalkBtns(id) {
+  const m = /^awp-(\d+)-(.+)$/.exec(String(id || '')); if (!m) return '';
+  const k = m[1] + ':' + m[2];
+  return `<div class="chips" style="margin-top:4px">${finAsBtn({ label: '📨 Уже отправлено', data: 'tk:sent:' + k })}${finAsBtn({ label: '⚠️ Ошибка', data: 'tk:err:' + k })}${finAsBtn({ label: '✏️ Написать агенту', data: 'tk:wr:' + k })}</div>`;
+}
+function finAsTalkHtml(x) {
+  const t = x.talk || [];
+  const msgs = t.map(i => {
+    const mine = i.data === 'tk:txt' ? i.note : (i.label || i.data);
+    const ans = i.status === 'выполнено'
+      ? `<div style="background:var(--card2,rgba(127,127,127,.08));border-radius:10px;padding:6px 9px;margin:4px 0 0;white-space:pre-wrap;font-size:13px">🤖 ${esc(i.text || '')}</div>${(i.buttons || []).map(r => `<div class="chips" style="margin-top:4px">${r.map(bb => finAsBtn({ label: bb.text, data: bb.data })).join('')}</div>`).join('')}`
+      : `<div class="muted" style="font-size:12px;margin-top:2px">${esc(i.status)}…</div>`;
+    return `<div style="padding:6px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.15))"><div style="text-align:right"><span style="display:inline-block;background:var(--accent,#3b82f6);color:#fff;border-radius:10px;padding:5px 9px;font-size:13px;white-space:pre-wrap;text-align:left">${esc(mine)}</span> <span class="muted" style="font-size:11px">${esc((i.at || '').slice(11))}</span></div>${ans}</div>`;
+  }).join('');
+  return `<h2>✏️ Написать агенту</h2><div class="card">${msgs || '<div class="muted" style="font-size:13px">Здесь переписка с агентами ноутбука. Например: «№65 уже отправлен», «67 пока не отправляй», «ошибка в сумме по 67», «правила».</div>'}
+    <div style="display:flex;gap:6px;margin-top:8px"><textarea id="astalk" rows="2" maxlength="2000" placeholder="Сообщение агенту" style="flex:1;resize:vertical"></textarea>${finAsBtn({ label: 'Отправить', data: 'tk:txt', inp: 'astalk', ok: true })}</div>
+    <div class="muted" style="font-size:12px;margin-top:4px">Ответит ноутбук, когда он включён (обычно в течение минуты).</div></div>`;
 }
 function finAsBtn(b, extra) {
   if (!b || !b.data) return '';
   const x = Object.assign({}, b, extra || {}), enc = btoa(unescape(encodeURIComponent(JSON.stringify(x))));
-  const q = /^stadd:/.test(b.data) ? null : (FIN.as.data && FIN.as.data.queue || []).find(i => i.data === b.data && i.status !== 'выполнено');
+  const q = /^(stadd:|tk:txt$)/.test(b.data) ? null : (FIN.as.data && (FIN.as.data.queue || []).concat(FIN.as.data.talk || []) || []).find(i => i.data === b.data && i.status !== 'выполнено');
   if (q) return `<span class="badge b-wait" style="margin-right:4px">${esc(b.label)}: ${esc(q.status)}</span>`;
   return `<button class="chip ${b.ok ? 'on' : ''}" onclick="finAsPress('${enc}')">${esc(b.label)}</button>`;
 }
@@ -4022,8 +4053,9 @@ function finAssistHtml() {
   if (q.length) h += `<h2>Нажато здесь</h2><div class="card">${q.map(i => `<div class="row" style="padding:4px 0;align-items:flex-start"><span>${esc(i.label || i.data)}${i.note ? ' <span class="muted">(' + esc(i.note) + ')</span>' : ''}${i.text ? `<div class="muted" style="font-size:12px;white-space:pre-wrap">${esc(i.text)}</div>` : ''}</span><span class="badge ${i.status === 'выполнено' ? 'b-ok' : 'b-wait'}">${esc(i.status)}</span></div>`).join('')}</div>`;
   h += `<h2>🧭 Что важно сегодня</h2><div class="card">${S.aiError ? `<div class="muted">ИИ сегодня не ответил: ${esc(S.aiError)}</div>` : (S.important || []).length ? S.important.map(i => `<div class="row" style="padding:4px 0"><span>${esc(i.task)}<div class="muted" style="font-size:12px">${esc(i.company)}</div></span>${soon(i.due ? 'до ' + i.due : '')}</div>`).join('') : '<div class="muted">Срочного нет.</div>'}</div>`;
   const wj = (S.journal || []).map(r => `<div class="fin-item"><div>📒 ${esc(r.agent)} · ${esc(r.client)}: изменений ${r.changes}, вопросов ${r.questions} <span class="muted" style="font-size:12px">${esc(r.time)}</span></div><div class="chips" style="margin-top:6px">${finAsBtn({ label: '✅ Принять всё и внести', data: r.ok, ok: true, confirm: 'Принять все изменения агента и внести в модель?' })}${finAsBtn({ label: '✖️ Отклонить всё', data: r.no, confirm: 'Отклонить всё?' })}</div><div class="muted" style="font-size:12px">По одному пункту: «Журнал агентов» на ноутбуке.</div></div>`).join('');
-  const ww = (S.waiting || []).map(a => `<div class="fin-item"><div>${esc(a.what)}</div><div class="muted" style="font-size:12px">${esc(a.agent)} · ${esc(a.company)}${a.budget ? ' · бюджет ' + esc(a.budget) : ''} · с ${esc(a.created)}${a.draft ? ' · черновик PDF пришёл в Telegram' : ''}</div>${a.detail ? `<div style="white-space:pre-wrap;font-size:12px;margin-top:4px">${esc(a.detail)}</div>` : ''}<div class="chips" style="margin-top:6px">${(a.buttons || []).map(b => finAsBtn(b)).join('')}</div></div>`).join('');
+  const ww = (S.waiting || []).map(a => `<div class="fin-item"><div>${esc(a.what)}</div><div class="muted" style="font-size:12px">${esc(a.agent)} · ${esc(a.company)}${a.budget ? ' · бюджет ' + esc(a.budget) : ''} · с ${esc(a.created)}${a.draft ? ' · черновик PDF пришёл в Telegram' : ''}</div>${a.detail ? `<div style="white-space:pre-wrap;font-size:12px;margin-top:4px">${esc(a.detail)}</div>` : ''}<div class="chips" style="margin-top:6px">${(a.buttons || []).map(b => finAsBtn(b)).join('')}</div>${finAsTalkBtns(a.id)}</div>`).join('');
   h += `<h2>Ждёт одобрения <span class="muted">${(S.waiting || []).length + (S.journal || []).length}</span></h2><div class="card">${wj + ww || '<div class="muted">Ничего не ждёт.</div>'}</div>`;
+  h += finAsTalkHtml(x);
   if ((S.decided || []).length) h += `<details class="card"><summary>Последние решения</summary>${S.decided.map(d => `<div class="row" style="padding:4px 0"><span>${esc(d.what)}<div class="muted" style="font-size:12px">${esc(d.when)} · ${esc(d.agent)} · ${esc(d.company)}</div></span><span class="badge">${esc(d.status)}</span></div>`).join('')}</details>`;
   h += `<h2>Сроки</h2><div class="card">${(S.deadlines || []).length ? S.deadlines.map(d => `<div class="row" style="padding:4px 0"><span>${esc(d.what)}<div class="muted" style="font-size:12px">${esc(d.where)}</div></span><span style="white-space:nowrap;${d.soon ? 'color:var(--bad)' : ''}">${esc(d.date)}</span></div>`).join('') : '<div class="muted">Ближайших сроков нет.</div>'}</div>`;
   if ((S.news || []).length) h += `<h2>Новые сообщения КГД</h2><div class="card">${S.news.map(n => `<div class="row" style="padding:4px 0"><span>${n.relevant ? '🟠 ' : ''}${esc(n.title)}<div class="muted" style="font-size:12px">${esc(n.where)}${n.note ? ' · ' + esc(n.note) : ''}</div></span>${soon(n.date)}</div>`).join('')}</div>`;
@@ -4042,7 +4074,7 @@ function finAssistHtml() {
       h += b + '</details>';
     });
   });
-  return h + '<div class="muted" style="font-size:12px;margin-top:10px">Кнопки выполняет ноутбук: подпись ЭЦП, кабинеты и закрытые папки только там. Если ноутбук выключен, кнопка ждёт. Чат с агентом и файлы: в Ассистенте на ноутбуке.</div>';
+  return h + '<div class="muted" style="font-size:12px;margin-top:10px">Кнопки выполняет ноутбук: подпись ЭЦП, кабинеты и закрытые папки только там. Если ноутбук выключен, кнопка ждёт. Файлы: в Ассистенте на ноутбуке.</div>';
 }
 // «Товары и остатки»: остатки из Altegio (обновляются каждое утро в 7:00), что закончилось и что на исходе
 FIN.stock = { code: '', data: null, f: 'all' };
