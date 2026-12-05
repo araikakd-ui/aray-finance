@@ -353,6 +353,8 @@ const BOT_NAME = 'aray_finance_bot';
 let WEB_AUTH = IN_TG ? '' : (localStorage.getItem('webAuth') || '');
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
+// v138: тексты и настройки Podo только у Podo, блоки Altegio только у клиентов с Altegio
+const PODO = () => !!(ME && ME.client && ME.client.podo), ALT = () => !!(ME && ME.client && (ME.client.alt || ME.client.podo));
 let ME = null, TAB = 'home', DOCFILTER = 'На проверке', MONTH = monthNow(), PENDING_FILES = [], CUR = null;
 let CLIENT = new URLSearchParams(location.search).get('client') || localStorage.getItem('client') || '';
 
@@ -600,7 +602,7 @@ function drawRepList() {
         ['pr', '🔁', 'Регулярные платежи', 'Что повторяется каждый месяц'], ['pa', '💡', 'Аналитика личная', 'Выводы финансиста по личным деньгам']];
       if (ME.user.personal && REPSEG === 'pers') return seg + `<h2>Личные отчёты</h2>${PL.map(([k, ic, t, d]) => card([k, ic, t, d, ''])).join('')}<div class="muted" style="padding:0 6px">Видите только вы и финансист.</div>`;
       return seg + `<h2>Главное</h2>${['main', 'an'].map(by).map(card).join('')}
-        <h2>Подробно</h2><div class="ctiles rtiles">${['staff', 'days', 'years'].map(by).map(tile).join('')}</div>
+        <h2>Подробно</h2><div class="ctiles rtiles">${['staff', 'days', 'years'].filter(k => k === 'years' || ALT()).map(by).map(tile).join('')}</div>
         <h2>Финансовые отчёты</h2>${['opiu', 'dds', 'alerts'].map(by).map(card).join('')}`; })()}`;
   $app.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { REPSEG = b.dataset.rseg; drawRepList(); });
   $app.querySelectorAll('[data-rl]').forEach(c => c.onclick = e => {
@@ -817,10 +819,10 @@ function drawReports() {
       ${dBlock('Поступления', 'Принятые оплаты (поступления)')}
       ${dBlock('Выплаты', 'Выплаты')}
       ${dBlock('Инвестиции', 'Оборудование')}
-      ${dBlock('Финансы', 'Кредиты и собственница')}
+      ${dBlock('Финансы', PODO() ? 'Кредиты и собственница' : 'Кредиты и собственник')}
       <tr class="g"><td>Остаток на конец</td><td class="n">${tg0(endSum)}</td></tr>
     </tbody></table>
-    <div class="muted" style="margin-top:6px">Остаток это счёт Kaspi Pay: выручка с него каждый день уходит на карту собственника.</div>` : '<div class="muted">За этот период движения денег нет (будет после внесения журнала).</div>';
+    ${PODO() ? '<div class="muted" style="margin-top:6px">Остаток это счёт Kaspi Pay: выручка с него каждый день уходит на карту собственника.</div>' : ''}` : '<div class="muted">За этот период движения денег нет (будет после внесения журнала).</div>';
   const L = loansCalc(R);
   const period = PFROM === PTO ? mLabel(PFROM) : mLabel(PFROM) + ' - ' + mLabel(PTO);
 
@@ -842,10 +844,10 @@ function drawReports() {
       <div class="card"><div class="muted">Выручка</div><div class="big" style="font-size:20px">${hasFact ? tg0(F.rev) : 'нет факта'}</div><div class="muted">план ${tg0(P.rev)} ${dev(F.rev, P.rev, true)}</div></div>
       <div class="card"><div class="muted">Чистая прибыль</div><div class="big" style="font-size:20px">${hasFact ? tg0(F.net) : 'нет факта'}</div><div class="muted">план ${tg0(P.net)} ${dev(F.net, P.net, true)}</div><div class="muted" style="font-size:11px">по записанным расходам, возможна погрешность</div></div>
     </div>
-    <div class="card">
+    ${PODO() ? `<div class="card">
       <div class="kv"><span>ЗП собственника (35% своих услуг)</span><b>${tg0(hasFact ? F.zp : P.zp)}</b></div>
       <div class="kv"><span>Прибыль после ЗП собственника</span><b class="${(hasFact ? F.norm : P.norm) < 0 ? 'over' : ''}">${tg0(hasFact ? F.norm : P.norm)}</b></div>
-    </div>
+    </div>` : ''}
 </div>
     <div class="chips seg mode" data-sec="mode">
       <button class="chip ${RMODE === 'short' ? 'on' : ''}" data-mode="short">Кратко</button>
@@ -880,9 +882,9 @@ function drawReports() {
       ${row('Операционная прибыль', F.ebitda, P.ebitda, 'g', true)}
       ${grpBlock('Амортизация и налог', 'Налог и износ оборудования', F.bt, P.bt)}
       ${row('Чистая прибыль', F.net, P.net, 'g', true)}
-      ${row('ЗП собственника (35%)', F.zp, P.zp, 'sub')}
-      ${F.adj || P.adj ? row('ЗП вне журнала', F.adj, P.adj, 'sub') : ''}
-      ${row('Прибыль после ЗП собственника', F.norm, P.norm, 'g', true)}
+      ${PODO() ? row('ЗП собственника (35%)', F.zp, P.zp, 'sub') : ''}
+      ${PODO() && (F.adj || P.adj) ? row('ЗП вне журнала', F.adj, P.adj, 'sub') : ''}
+      ${PODO() ? row('Прибыль после ЗП собственника', F.norm, P.norm, 'g', true) : ''}
     </tbody></table></div>`)}
 
     ${block('dds', `Движение денег (ДДС) · ${esc(period)}`, dIdx.length ? 'на конец ' + tg0(endSum) : 'нет данных', `<div class="card" style="padding:10px">${ddsHtml}</div>`)}
@@ -935,8 +937,8 @@ function drawMain() {
   const endL = R.lines.find(l => l.sec === 'ДДС' && l.grp === 'Остаток на конец'), endV = endL ? endL.fact[i] : null;
   // счёт Kaspi Pay обнуляется каждый день, поэтому при нулевом остатке показываем, сколько ушло собственнице
   const toOwner = Math.abs(R.lines.filter(l => l.sec === 'ДДС' && l.grp === 'Финансы' && /собственниц/i.test(l.name)).reduce((s, l) => s + (l.fact[i] || 0), 0));
-  const moneyCard = endV ? `<div class="muted">Деньги на конец</div><div class="big" style="font-size:20px">${tg0(endV)}</div><div class="muted">счёт Kaspi Pay</div>`
-    : `<div class="muted">Переведено собственнику</div><div class="big" style="font-size:20px">${toOwner ? tg0(toOwner) : '—'}</div><div class="muted">с Kaspi Pay за месяц</div>`;
+  const moneyCard = endV ? `<div class="muted">Деньги на конец</div><div class="big" style="font-size:20px">${tg0(endV)}</div><div class="muted">${PODO() ? 'счёт Kaspi Pay' : 'по журналу'}</div>`
+    : !PODO() ? `<div class="muted">Деньги на конец</div><div class="big" style="font-size:20px">—</div>` : `<div class="muted">Переведено собственнику</div><div class="big" style="font-size:20px">${toOwner ? tg0(toOwner) : '—'}</div><div class="muted">с Kaspi Pay за месяц</div>`;
   const L = loansCalc(R);
   const pos = fm.indexOf(MMONTH);
   $app.innerHTML = `
@@ -950,12 +952,12 @@ function drawMain() {
       <div class="card doc" data-go="fin"><div class="muted">Операционная прибыль</div><div class="big" style="font-size:20px">${tg0(F.ebitda)}</div><div class="muted">${k(F.ebitda, P.ebitda, true)}</div></div>
       <div class="card doc" data-go="fin">${moneyCard}</div>
     </div>
-    <div class="card">
+    ${PODO() ? `<div class="card">
       <div class="kv"><span>ЗП собственника (35% своих услуг)</span><b>${tg0(F.zp)}</b></div>
       <div class="kv"><span>Прибыль после ЗП собственника</span><b class="${F.norm < 0 ? 'over' : ''}">${tg0(F.norm)}</b></div>
-    </div>
-    <div class="card doc" data-go="days" id="wk"><div class="row"><span class="muted">Эта неделя (Altegio)</span><b>…</b></div></div>
-    ${monthNow() > R.factTo ? curMonthCard() : ''}
+    </div>` : ''}
+    ${ALT() ? `<div class="card doc" data-go="days" id="wk"><div class="row"><span class="muted">Эта неделя (Altegio)</span><b>…</b></div></div>` : ''}
+    ${ALT() && monthNow() > R.factTo ? curMonthCard() : ''}
     ${L.loans.length ? `<div class="card doc" data-go="fin"><div class="row"><span class="muted">Рассрочки: осталось</span><b>${tg0(L.left)}</b></div><div class="muted">в месяц ${tg0(L.pay)}</div></div>` : ''}
     <h2>Вышло за план</h2>
     <div class="card">${X.alerts.length ? X.alerts.slice(0, 3).map(a => `<div class="alert"><span>${esc(a.t)}</span><b class="over">${a.d > 0 ? '+' : ''}${tg0(a.d)}</b></div>`).join('') : '<div class="muted">Всё в пределах плана</div>'}</div>
@@ -992,6 +994,7 @@ function payHtml(ppl) {
 }
 function curMonthCard() { return `<div class="card" id="cm"><div class="row"><span class="muted">${MONTHS[new Date().getMonth()]} по сегодня (Altegio)</span><b>…</b></div></div>`; }
 async function fillCurMonth() {
+  if (!document.getElementById('cm')) return;
   const now = new Date(), m = monthNow(), a = new Date(now.getFullYear(), now.getMonth(), 1), data = { from: ymd(a), to: ymd(now), goods: 1 }, key = ckey('daily', data);
   const put = d => {
     const el = document.getElementById('cm');
@@ -1011,6 +1014,7 @@ async function fillCurMonth() {
   catch (e) { const el = document.getElementById('cm'); if (el && !cget(key)) el.innerHTML = `<div class="muted">${MONTHS[now.getMonth()]}: ${esc(e.message)}</div>`; }
 }
 async function fillWeek() {
+  if (!document.getElementById('wk')) return;
   const [a, b] = dayRange('week0'), data = { from: ymd(a), to: ymd(b) }, key = ckey('daily', data);
   const put = d => {
     const el = document.getElementById('wk');
@@ -1216,7 +1220,7 @@ let YKIND = 'revenue';
 function drawYears() {
   const Y = REP.years;
   const head = `${repH1()}${viewChips()}
-    <div class="chips">${[['revenue', 'Выручка'], ['visits', 'Визиты']].map(([k, t]) => `<button class="chip ${k === YKIND ? 'on' : ''}" data-yk="${k}">${t}</button>`).join('')}</div>`;
+    <div class="chips">${[['revenue', 'Выручка'], ['visits', 'Визиты']].filter(([k]) => k === 'revenue' || ALT()).map(([k, t]) => `<button class="chip ${k === YKIND ? 'on' : ''}" data-yk="${k}">${t}</button>`).join('')}</div>`;
   if (!Y) { $app.innerHTML = head + '<div class="card muted">Нет данных по годам</div>'; bindViews(); return; }
   const data = Y[YKIND], years = Object.keys(data).sort(), last = years[years.length - 1], prev = years[years.length - 2];
   const fmt = v => v === null || v === undefined ? '' : (YKIND === 'revenue' ? Math.round(v / 1000).toLocaleString('ru-RU') : String(v));
@@ -1316,8 +1320,15 @@ const PANS = [
   ['Не траты', 'Долги и обмен', 'Перевела, мне дали наличными'], ['Не траты', 'Долги и обмен', 'Мне перевели, я дала наличными'],
   ['Не траты', 'Долги и обмен', 'Перевела, мне вернули на другую карту'],
   ['Не траты', 'Наличные (ЗП, аренда, кредит Медета)', 'Снятие наличных'],
+  ['Траты', 'Дети', 'Дети: на карту'], ['Траты', 'Дети', 'Дети: обучение'], ['Траты', 'Семья', 'Помощь семье'], ['Траты', 'Обязательные', 'Кредит за родственника'],
+  ['Не траты', 'На центр с личной карты', 'Расходы бизнеса (оплачено с личной карты)'], ['Пришло', 'От центра', 'Доход от бизнеса'],
   ['Пришло', 'От центра', 'Оплата клиента за услуги'], ['Пришло', 'Прочие поступления', 'Переводы от семьи'], ['Пришло', 'Прочие поступления', 'Возврат долга мне'], ['Траты', 'Не определено', 'Кэшбэк Freedom'],
 ];
+// v138: у Podo свои статьи (имена семьи, «центр»); у остальных те же статьи без имён и с «бизнесом»
+const PANS_PODO_ONLY = /Медет|Ердос|Еркеназ|Асылым|Нурдос|мама|папа|центра \(|^Оплата клиента/;
+const PANS_GEN_ONLY = ['Дети: на карту', 'Дети: обучение', 'Помощь семье', 'Кредит за родственника', 'Расходы бизнеса (оплачено с личной карты)', 'Доход от бизнеса'];
+const pansList = () => PODO() ? PANS.filter(x => !PANS_GEN_ONLY.includes(x[2])) : PANS.filter(x => !PANS_PODO_ONLY.test(x[2]));
+const pGrp = g => PODO() ? g : ({ 'На центр с личной карты': 'За бизнес с личной карты', 'Наличные (ЗП, аренда, кредит Медета)': 'Наличные', 'От центра': 'От бизнеса' })[g] || g;
 // Ответы из «Разобрать» сразу пересчитывают цифры: сумма переходит из «не определено» в выбранную статью
 function personalRows(D) {
   const rows = D.rows.map(r => Object.assign({}, r));
@@ -1350,7 +1361,7 @@ function todoHtml(D) {
       <div style="display:flex;gap:6px;margin-top:6px"><input data-gcom placeholder="${opt.length ? 'или свой ответ' : 'ваш ответ: что это'}" value="${esc(ans && opt.indexOf(ans) < 0 ? ans : '')}"><button class="btn" data-gsave style="width:auto;padding:8px 12px">Сохранить</button></div>
       <div class="muted" style="font-size:12px;margin-top:4px">Ответ один на все операции этого контрагента</div>
     </div>`; }).join('');
-  const opts = (t, v) => `<option value="">выберите статью</option>` + ['Траты', 'Не траты', 'Пришло'].map(sec => `<optgroup label="${sec}">${PANS.filter(x => x[0] === sec && (t.sum < 0 ? sec !== 'Пришло' : true)).map(x => `<option ${x[2] === v ? 'selected' : ''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('');
+  const opts = (t, v) => `<option value="">выберите статью</option>` + ['Траты', 'Не траты', 'Пришло'].map(sec => `<optgroup label="${sec}">${pansList().filter(x => x[0] === sec && (t.sum < 0 ? sec !== 'Пришло' : true)).map(x => `<option ${x[2] === v ? 'selected' : ''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('');
   return `<div class="card">
     <div class="muted" style="margin-bottom:6px">Сверху вопросы финансиста: напишите ответ или отправьте голосовое боту в Telegram (можно по-казахски). Ниже крупные платежи от 20 000, которые непонятно куда отнести: выберите статью и нажмите «Сохранить», цифры пересчитаются сразу.</div>
     <div class="chips"><button class="chip ${PTODO_ALL ? '' : 'on'}" data-tall="0">Не разобрано ${open.length}</button><button class="chip ${PTODO_ALL ? 'on' : ''}" data-tall="1">Все ${all.length}</button></div>
@@ -1653,8 +1664,8 @@ function drawPersonal() {
     <div class="grid2">
       <div class="card"><div class="muted">Пришло</div><div class="big" style="font-size:20px">${tg0(came)}</div></div>
       <div class="card"><div class="muted">Личные траты</div><div class="big gold" style="font-size:20px">${tg0(spent)}</div><div class="muted">${perMonth.replace(' · ', '')}</div></div>
-      <div class="card"><div class="muted">Оплатила за центр</div><div class="big" style="font-size:20px">${tg0(forCenter)}</div><div class="muted">реклама, материалы, ЗП с её карты</div></div>
-      <div class="card"><div class="muted">Наличные</div><div class="big" style="font-size:20px">${tg0(cashOut)}</div><div class="muted">сняла с карт. Не трата: на что ушли, уже учтено (ЗП и аренда в журнале центра, кредит Медета в тратах)</div></div>
+      <div class="card"><div class="muted">${PODO() ? 'Оплатила за центр' : 'Оплачено за бизнес'}</div><div class="big" style="font-size:20px">${tg0(forCenter)}</div><div class="muted">${PODO() ? 'реклама, материалы, ЗП с её карты' : 'расходы бизнеса с личной карты'}</div></div>
+      <div class="card"><div class="muted">Наличные</div><div class="big" style="font-size:20px">${tg0(cashOut)}</div><div class="muted">сняла с карт. Не трата${PODO() ? ': на что ушли, уже учтено (ЗП и аренда в журнале центра, кредит Медета в тратах)' : ''}</div></div>
       <div class="card" style="grid-column:1 / -1"><div class="row"><span class="muted">${saved >= 0 ? 'Отложено на Kaspi Депозит' : 'Снято с Kaspi Депозита'}</span><b>${tg0(Math.abs(saved))}</b></div></div>
     </div>
     <div class="chips seg mode" style="margin-top:10px">
@@ -1670,7 +1681,7 @@ function drawPersonal() {
     ${PTAB !== 'main' ? '' : block('pmon', 'По месяцам', '', `<div class="card"><div class="lg">${PORDER.map(g => `<span style="--c:${PCOL[g]}">${esc(g)}</span>`).join('')}</div>${stackBars(bars, ms.map(m => MSHORT[Number(m.slice(5)) - 1]), { on: PM })}<div class="muted" style="margin-top:6px">Нажмите на столбик, чтобы открыть месяц.</div></div>`)}
     ${PTAB === 'kids' ? `<h2>Дети · ${tg0(kidsTot)}</h2>` + kidsHtml : ''}
     ${PTAB === 'main' && credits.length ? block('pcred', 'Обязательные платежи', tg0(mustTot) + '/мес', credHtml) : ''}
-    ${PTAB !== 'main' ? '' : block('pnot', 'Не личные траты', tg0(other), `<div class="card">${Object.entries(nt).filter(([, v]) => Math.abs(v) >= 1).map(([g, v]) => `<div class="kv"><span>${esc(g)}</span><b>${tg0(v)}</b></div>`).join('') || '<div class="muted">Нет</div>'}<div class="muted" style="margin-top:6px">Расходы центра с личной карты, наличные на ЗП, аренду и кредит Медета, долги и обмен (перевела, вернули): в личные траты не входят.</div></div>`)}
+    ${PTAB !== 'main' ? '' : block('pnot', 'Не личные траты', tg0(other), `<div class="card">${Object.entries(nt).filter(([, v]) => Math.abs(v) >= 1).map(([g, v]) => `<div class="kv"><span>${esc(pGrp(g))}</span><b>${tg0(v)}</b></div>`).join('') || '<div class="muted">Нет</div>'}<div class="muted" style="margin-top:6px">${PODO() ? 'Расходы центра с личной карты, наличные на ЗП, аренду и кредит Медета' : 'Расходы бизнеса с личной карты, снятые наличные'}, долги и обмен (перевела, вернули): в личные траты не входят.</div></div>`)}
     `}
     <div class="muted" style="padding:0 6px">По выпискам карт; обновляет финансист.</div>`;
   bindToggles(drawPersonal);
@@ -1719,7 +1730,7 @@ function bizItems(R) {
   const mg = F.rev ? Math.round(F.net / F.rev * 100) : 0, nc = ch(F.net, Fp && Fp.net);
   add(mg < 15 ? 'bad' : mg < 30 ? 'warn' : 'ok', 'Чистая прибыль', tg0(F.net), `рентабельность ${mg}%${nc !== null ? `, ${sg(nc)} к прошлому месяцу` : ''}.`, mg < 15 ? 9 : nc !== null && nc <= -15 ? 7 : 2);
   const bep = F.rev && F.rev > F.vr ? F.fx / (1 - F.vr / F.rev) : 0;
-  if (bep) { const z = F.rev / bep; add(z < 1.2 ? 'bad' : z < 1.5 ? 'warn' : 'ok', 'Точка безубыточности', tg0(bep), `запас прочности ${z.toFixed(1).replace('.', ',')}×: выручка может упасть на ${Math.max(0, Math.round((1 - 1 / z) * 100))}%, и центр останется без убытка.`, z < 1.5 ? 8 : 1); }
+  if (bep) { const z = F.rev / bep; add(z < 1.2 ? 'bad' : z < 1.5 ? 'warn' : 'ok', 'Точка безубыточности', tg0(bep), `запас прочности ${z.toFixed(1).replace('.', ',')}×: выручка может упасть на ${Math.max(0, Math.round((1 - 1 / z) * 100))}%, и ${PODO() ? 'центр' : 'бизнес'} останется без убытка.`, z < 1.5 ? 8 : 1); }
   if (F.ownServ && F.rev) { const o = Math.round(F.ownServ / F.rev * 100); add(o > 50 ? 'bad' : o > 35 ? 'warn' : 'ok', 'Зависимость от собственницы', o + '%', `выручки делает она сама. ${o > 50 ? 'Если заболеет, доход упадет примерно вдвое: нужна подушка и второй сильный мастер.' : ''}`, o > 50 ? 7 : 2); }
   if (F.norm < 0) add('bad', 'Прибыль после ЗП собственницы', tg0(F.norm), 'центр без ее зарплаты в минусе: расходы выше, чем может нести бизнес.', 10);
   X.alerts.slice(0, 4).forEach(a => add('bad', a.t, (a.d > 0 ? '+' : '') + tg0(a.d), a.d < 0 ? 'меньше плана за месяц.' : 'больше плана за месяц.', 6));
@@ -2085,7 +2096,7 @@ function tourAuto() {
 function helpList() {
   const A = ME.user.approver;
   return [['📊', 'Сводка', 'Главные цифры за месяц. Ниже «Требует внимания»: что ждёт вас. Нажмите на строку, и откроется нужное. Вернуться: «‹ Назад» сверху.'],
-    ['💵', 'Касса', A ? 'Сколько наличных должно быть в кассе и когда её пересчитывали. Подробно ниже на Сводке.' : 'Оплаты клиентов приходят из Altegio сами. Вечером пересчитайте деньги и впишите сумму; зарплату, бонус или аванс наличными запишите в «Выдала».'],
+    ['💵', 'Касса', A ? 'Сколько наличных должно быть в кассе и когда её пересчитывали. Подробно ниже на Сводке.' : (ALT() ? 'Оплаты клиентов приходят из Altegio сами. ' : '') + 'Вечером пересчитайте деньги и впишите сумму; зарплату, бонус или аванс наличными запишите в «Выдала».'],
     ['➕', 'Плюс посередине', A ? 'Добавить чек, расход без чека или дать задачу сотруднику.' : 'Добавить чек или расход без чека.'],
     ['💬', 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить». Здесь же можно написать финансисту.'],
     A ? ['📈', 'Отчёты', 'Все отчёты, каждый отдельной страницей. Кнопка «Excel» скачивает его файлом.' + (ME.user.personal ? ' Здесь же личные финансы.' : '')] : ['📄', 'Документы', 'Ваши чеки и накладные: какие проверены, а какие нет.'],
@@ -2329,8 +2340,8 @@ function drawHome(s) {
       <div class="card" id="tdInc" hidden></div>
       <div class="card" id="tdCash"><div class="muted">Считаю…</div></div>
       </div><div>
-      <h2 style="margin-top:0">Сегодня и неделя</h2>
-      <div class="card" id="tdAlt"><div class="row"><span class="muted">Сегодня (Altegio)</span><b>…</b></div></div>
+      ${ALT() ? `<h2 style="margin-top:0">Сегодня и неделя</h2>
+      <div class="card" id="tdAlt"><div class="row"><span class="muted">Сегодня (Altegio)</span><b>…</b></div></div>` : ''}
       <div id="tdWage"></div>
       </div></div>
       <h2>Месяц</h2>
@@ -2349,8 +2360,8 @@ function drawHome(s) {
       <div class="card" id="tdAttn" style="margin-top:12px">${attnEHtml(TODAY)}</div>
       <h2>Касса за сегодня</h2>
       <div class="card" id="tdCash"><div class="muted">Считаю…</div></div>
-      <h2>Записи на завтра: подтвердить</h2>
-      <div class="card" id="tdUnc"><div class="muted">Загружаю из Altegio…</div></div>
+      ${ALT() ? `<h2>Записи на завтра: подтвердить</h2>
+      <div class="card" id="tdUnc"><div class="muted">Загружаю из Altegio…</div></div>` : ''}
       <h2>Мой заработок за ${MONTHS[now.getMonth()].toLowerCase()}</h2>
       <div class="card" id="tdMine"><div class="muted">Считаю…</div></div>
       <h2>Мои документы</h2>
@@ -2631,7 +2642,7 @@ function cashHtml(c) {
     if (c.expected !== null) h += `<div class="kv"><span><b>Должно быть в кассе</b></span><b class="gold">${tg0(c.expected)}</b></div>`;
   }
   // v84 как тетрадь Дианы (решение Арайлым 03.12.2026): приход берём из Altegio сами, вписывают только расходы
-  {
+  if (ALT()) {
     const T = INCT && !INCT.err && (!INCT.from || INCT.from === c.today) ? INCT : null, td = c.todayDocs || [], dmT = c.today.slice(8, 10) + '.' + c.today.slice(5, 7);
     const SI = k => T ? T.items.filter(x => (x.kind === 'cash') === k).reduce((a, x) => a + x.sum, 0) : null;
     const iC = SI(true), iB = SI(false), bank = td.filter(x => x.payment !== 'Наличные');
@@ -2748,8 +2759,8 @@ function dcDraw(c, inc) {
   const S = a => (a || []).reduce((x, y) => x + y.sum, 0), dm = d => d.slice(8, 10) + '.' + d.slice(5, 7);
   const td = c.todayDocs || [], G = c.gave || [];
   let h = `<div class="card"><div class="kv"><span>На начало наличными</span><b>${c.first || !c.last ? 'первый подсчёт' : tg0(c.last.sum)}</b></div>${c.last && !c.first ? `<div class="muted" style="font-size:12px">посчитано ${dm(c.last.date)}</div>` : ''}</div>`;
-  h += `<div class="card"><b>1. Приходы</b><div class="muted" style="font-size:13px;margin:2px 0 6px">Сколько прошло в Altegio. По Kaspi и банку впишите, сколько реально пришло, если отличается.</div>`;
-  if (!inc) h += '<div class="muted">Загружаю из Altegio…</div>';
+  h += `<div class="card"><b>1. Приходы</b><div class="muted" style="font-size:13px;margin:2px 0 6px">${ALT() ? 'Сколько прошло в Altegio. ' : ''}По Kaspi и банку впишите, сколько реально пришло, если отличается.</div>`;
+  if (!inc) h += `<div class="muted">${ALT() ? 'Загружаю из Altegio…' : 'Загружаю…'}</div>`;
   else if (inc.err) h += `<div class="muted">Altegio: ${esc(inc.err)}</div>`;
   else {
     h += inc.items.map((x, k) => `<div class="kv" style="align-items:center"><span>${x.kind === 'cash' ? '💵' : '💳'} ${esc(x.name)}</span><span style="display:flex;gap:8px;align-items:center"><b>${tg0(x.sum)}</b>${x.kind === 'cash' ? '' : `<input data-dcf="${k}" inputmode="numeric" placeholder="по факту" style="width:96px;padding:6px 8px">`}</span></div>`).join('');
@@ -2778,7 +2789,7 @@ function dcDraw(c, inc) {
   };
 }
 async function fillCash() {
-  if (document.getElementById('tdInc')) incLoad();   // v73
+  if (ALT() && document.getElementById('tdInc')) incLoad();   // v73
   const key = ckey('cash', {});
   const put = c => { if (!c || TAB !== 'home' || CUR) return; CASH = c; const el = document.getElementById('tdCash'); if (el && !el.contains(document.activeElement)) { el.innerHTML = cashHtml(c); bindCash(); cashTop(c); } };
   put(cget(key));
@@ -4844,6 +4855,7 @@ function homeExtraEntry() {
   if (!ME || !ME.user || ME.user.admin || TAB !== 'home' || CUR) return;
   if (ME.client && ME.client.mode === 'invoices') return;
   const card = (id, ico, t, sub, fn) => `<div class="card" id="${id}" onclick="${fn}" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">${ico}</span><div style="flex:1"><b>${t}</b><div class="muted" style="font-size:13px">${sub}</div></div><span class="muted">›</span></div>`;
+  if (ME.user.approver && !ALT()) return;
   const anchor = document.getElementById('botTip') || document.getElementById('chatEntry');
   const html = ME.user.approver ? card('moneyEntry', '💰', 'Деньги и мастера', 'Хватит ли денег до конца месяца, выручка каждого мастера', 'openMoney()')
     : card('stockEntry', '📦', 'Что заканчивается', 'Отметьте, что нужно заказать', 'openStock()');
