@@ -301,6 +301,16 @@
   .fin-box { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--hint); flex: none; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
   .fin-box.on { background: var(--ok); border-color: var(--ok); color: #0f2440; }
   .fin-item { padding: 10px 0; border-top: 1px solid var(--field); }
+  .ag-day { font-size: 12px; color: var(--hint); padding: 8px 14px 4px; background: var(--field); }
+  .ag-row { padding: 10px 14px; border-top: 1px solid var(--field); cursor: pointer; }
+  .ag-row.ag-flat { cursor: default; }
+  .ag-chev { display: inline-block; transition: transform .15s; }
+  .ag-row.open .ag-chev { transform: rotate(90deg); }
+  .ag-more { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--field); font-size: 14px; }
+  .ag-row.open .ag-more { display: block; }
+  .ag-more p { margin: 4px 0; } .ag-more ul { margin: 2px 0 4px; padding-left: 18px; }
+  .ag-h { display: block; margin-top: 6px; font-size: 13px; color: var(--hint); font-weight: 600; }
+  .ag-err { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #fbe9e7; color: var(--bad); font-weight: 600; }
   .fin-op { display: grid; grid-template-columns: 82px minmax(0, 1fr) 130px 340px; gap: 10px; align-items: center; padding: 10px 6px; border-top: 1px solid var(--field); }
   .fin-op-s { text-align: right; font-weight: 600; white-space: nowrap; }
   .fin-op-c { display: flex; gap: 6px; align-items: center; }
@@ -3986,7 +3996,40 @@ function finAgentsHtml() {
   const card = i => `<div class="fin-item"><div class="row"><b>${esc(i.agent)}</b><span class="muted" style="font-size:12px">${esc(i.at)}</span></div><div style="white-space:pre-wrap;margin-top:4px">${esc(i.text)}</div>
     ${i.kind === 'ask' && !i.decision ? `<div class="chips" style="margin-top:6px"><button class="chip on" onclick="finAgDecide('${esc(i.id)}',true)">Одобрить</button><button class="chip" onclick="finAgDecide('${esc(i.id)}',false)">Отклонить</button></div>` : i.decision ? `<div class="muted" style="font-size:12px;margin-top:4px">${esc(i.decision)} ${esc(i.decidedAt || '')}${i.picked ? ', агент забрал' : ', ждёт агента'}</div>` : i.kind === 'error' ? '<div style="color:var(--bad);font-size:12px">ошибка</div>' : ''}</div>`;
   return head + `<h2>Ждут вашего решения <span class="muted">${wait.length}</span></h2><div class="card">${wait.map(card).join('') || '<div class="muted">Ничего не ждёт.</div>'}</div>
-    <h2>Что сделали агенты</h2><div class="card">${rest.slice(0, 40).map(card).join('') || '<div class="muted">Агенты ещё ничего не присылали. Их подключает сессия «сервер» на ноутбуке.</div>'}</div>`;
+    <h2>Что сделали агенты</h2>${finAgDoneHtml(rest)}`;
+}
+// v137 (05.12.2026, вариант А): «Что сделали агенты» одним списком по дням, новые сверху. Запись свёрнута в строку
+// (агент, время, первая строка текста), нажатие раскрывает остальное. Показываем последние 7 дней; если за 7 дней пусто,
+// то последние 7 дней, в которые записи были.
+function finAgDoneHtml(rest) {
+  if (!rest.length) return '<div class="card"><div class="muted">Агенты ещё ничего не присылали. Их подключает сессия «сервер» на ноутбуке.</div></div>';
+  const ymd = s => { const m = String(s || '').match(/^(\d\d)\.(\d\d)\.(\d{4})/); return m ? m[3] + m[2] + m[1] : ''; };
+  const today = new Date(), d7 = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+  const lim = '' + d7.getFullYear() + String(d7.getMonth() + 1).padStart(2, '0') + String(d7.getDate()).padStart(2, '0');
+  const tday = '' + today.getFullYear() + String(today.getMonth() + 1).padStart(2, '0') + String(today.getDate()).padStart(2, '0');
+  const items = rest.filter(i => ymd(i.at)).sort((a, b) => (ymd(b.at) + String(b.at).slice(11)).localeCompare(ymd(a.at) + String(a.at).slice(11)));
+  let days = [...new Set(items.map(i => ymd(i.at)))];
+  const fresh = days.filter(d => d >= lim);
+  days = fresh.length ? fresh : days.slice(0, 7);
+  const note = fresh.length ? 'За последние 7 дней.' : 'За последние 7 дней агенты ничего не присылали. Ниже последние 7 дней, когда записи были.';
+  const body = t => String(t || '').split('\n').slice(1).map(s => s.replace(/\s+$/, '')).filter(s => s.trim()).map(s => {
+    const li = s.match(/^\s*[•\-*·]\s*(.*)$/);
+    if (li) return `<li>${esc(li[1])}</li>`;
+    if (/:$/.test(s.trim()) && s.trim().length <= 60) return `<b class="ag-h">${esc(s.trim().replace(/:$/, ''))}</b>`;
+    return `<p>${esc(s.trim())}</p>`;
+  }).join('').replace(/(<li>.*?<\/li>)+/g, m => `<ul>${m}</ul>`);
+  const row = i => {
+    const lines = String(i.text || '').split('\n'), title = (lines.find(s => s.trim()) || '').trim(), more = body(String(i.text || '').slice(String(i.text || '').indexOf(title)));
+    const extra = (i.decision ? `<p class="muted" style="font-size:12px">${esc(i.decision)} ${esc(i.decidedAt || '')}${i.picked ? ', агент забрал' : ', ждёт агента'}</p>` : '');
+    const has = more || extra;
+    return `<div class="ag-row${has ? '' : ' ag-flat'}" ${has ? 'onclick="this.classList.toggle(\'open\')"' : ''}>
+      <div class="row"><b>${esc(i.agent)}${i.kind === 'error' ? ' <span class="ag-err">ошибка</span>' : ''}</b><span class="muted" style="font-size:12px;white-space:nowrap">${esc(String(i.at).slice(11))}${has ? ' <span class="ag-chev">›</span>' : ''}</span></div>
+      <div style="margin-top:2px">${esc(title)}</div>${has ? `<div class="ag-more">${more}${extra}</div>` : ''}</div>`;
+  };
+  let html = '';
+  days.forEach(d => { const dd = d.slice(6, 8) + '.' + d.slice(4, 6) + '.' + d.slice(0, 4);
+    html += `<div class="ag-day">${d === tday ? 'Сегодня, ' : ''}${dd}</div>` + items.filter(i => ymd(i.at) === d).map(row).join(''); });
+  return `<div class="muted" style="margin:-4px 6px 8px;font-size:12px">${note} Нажмите на запись, чтобы раскрыть подробности.</div><div class="card" style="padding:0;overflow:hidden">${html}</div>`;
 }
 // ----- v42 Ассистент (только администратор, просьба Арайлым 30.11, «да» 02.12): то же, что панель «Ассистент EsepDos» на ноутбуке.
 // Сводку присылает ноутбук (после проверки и раз в минуту, пока запущены «Мониторинг кнопки»). Кнопки встают в очередь,
