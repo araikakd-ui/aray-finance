@@ -326,6 +326,25 @@
   .fin-op > div { min-width: 0; overflow-wrap: anywhere; }
   .fin-op-c input { flex: 1; min-width: 0; }
   @media (max-width: 820px) { .fin-op { grid-template-columns: minmax(0, 1fr); gap: 4px; } .fin-op-s { text-align: left; } }
+  /* v140 рабочий стол финансиста, вариант 1 (решение Арайлым 05.12.2026): меню внизу, «Сегодня», «Проверить чеки» */
+  body.fin #nav { display: none !important; }   /* в рабочем месте своё меню внизу */
+  .fin-tl4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .fin-tile { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  .fin-tile[onclick] { cursor: pointer; }
+  .fin-tile b { font-size: 30px; line-height: 1.1; }
+  .fin-tile span { font-weight: 600; }
+  .fin-tile small { font-size: 13px; }
+  .fin-chkv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .fin-chkv .photos img { max-width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; }
+  .fin-chkv .row { padding: 5px 0; border-bottom: 1px solid var(--line); gap: 10px; }
+  .fin-chkv .row b { text-align: right; }
+  @media (max-width: 820px) { .fin-tl4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-chkv { grid-template-columns: minmax(0, 1fr); } }
+  .fin-sw { display: inline-flex; background: var(--field); border-radius: 12px; padding: 3px; gap: 2px; }
+  .fin-sw button { border: 0; background: none; font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 9px; color: var(--hint); cursor: pointer; }
+  .fin-sw button.on { background: var(--bg); color: inherit; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .fin-mg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .fin-mg button { margin: 0; text-align: left; border: 0; background: var(--field); color: inherit; font: inherit; padding: 12px; border-radius: 12px; cursor: pointer; }
+  @media (max-width: 820px) { .fin-mg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -339,6 +358,16 @@
   <button data-tab="ask" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4M12 16h.01"/></svg>Вопросы<span class="nb" id="askNb" hidden></span></button>
   <button data-tab="personal" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-4v4M16 14h2"/></svg>Личное</button>
   <button data-tab="me" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span id="meLbl">Кабинет</span></button>
+</nav>
+<nav id="finNav" hidden>
+  <button data-fv="boss" onclick="finNavGo('boss')" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/><path d="M12 13l-1.5 3 1.5 5 1.5-5z"/></svg>Руководитель</button>
+  <button data-fv="team" onclick="finNavGo('team')" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg>Команда</button>
+  <button data-fv="leads" onclick="finNavGo('leads')" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Заявки<span class="nb" id="finLeadNb" hidden></span></button>
+  <button data-fv="today" onclick="finNavGo('today')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Сегодня</button>
+  <button data-fv="clients" onclick="finNavGo('clients')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg>Клиенты</button>
+  <button data-fv="close" onclick="finNavGo('close')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2 2 4-4"/></svg>Закрытие месяца</button>
+  <button data-fv="qs" onclick="finNavGo('qs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Вопросы<span class="nb" id="finQsNb" hidden></span></button>
+  <button data-fv="rep" onclick="finNavGo('rep')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Отчёты</button>
 </nav>
 <script>
 // ====== Адрес сервиса EsepDos (с 30.11.2026 свой сервер; раньше был адрес Google Apps Script /exec) ======
@@ -354,6 +383,8 @@ let WEB_AUTH = IN_TG ? '' : (localStorage.getItem('webAuth') || '');
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
 // v138: тексты и настройки Podo только у Podo, блоки Altegio только у клиентов с Altegio
+// v139 Ф1: BOSS = руководитель (Арайлым). Нанятый финансист (ME.user.fin) работает как администратор, но без управления, Агентов, Ассистента и балансов ИИ
+const BOSS = () => !!(ME && ME.user && ME.user.admin && !ME.user.fin);
 const PODO = () => !!(ME && ME.client && ME.client.podo), ALT = () => !!(ME && ME.client && (ME.client.alt || ME.client.podo));
 let ME = null, TAB = 'home', DOCFILTER = 'На проверке', MONTH = monthNow(), PENDING_FILES = [], CUR = null;
 let CLIENT = new URLSearchParams(location.search).get('client') || localStorage.getItem('client') || '';
@@ -1785,11 +1816,12 @@ function setRep(d) { REP = d; if (REP.months.length && !(REP.months.includes(PFR
 // ====== Аналитика: что важно и на что обратить внимание, в бизнесе и в личном ======
 let ANV = 'biz';
 function anHead() {
-  return `<h1>Аналитика ✦</h1><div class="chips seg">${[['biz', 'Бизнес'], ['pers', 'Личное'], ['all', 'Сводный']].filter(x => ME.user.approver || x[0] === 'pers').map(([k, t]) => `<button class="chip ${k === ANV ? 'on' : ''}" data-anv="${k}">${t}</button>`).join('')}</div>`;
+  return `<h1>Аналитика ✦</h1><div class="chips seg">${[['biz', 'Бизнес'], ['pers', 'Личное'], ['all', 'Сводный']].filter(x => x[0] === 'biz' ? ME.user.approver : ME.user.personal && (ME.user.approver || x[0] === 'pers')).map(([k, t]) => `<button class="chip ${k === ANV ? 'on' : ''}" data-anv="${k}">${t}</button>`).join('')}</div>`;
 }
 function renderAn() {
   if (TAB !== 'an') return;
   if (!ME.user.approver) ANV = 'pers';   // без отчетов бизнеса: только личное
+  if (!ME.user.personal && ANV !== 'biz') ANV = 'biz';   // v139 Ф38: личные финансы выключены, вкладок «Личное» и «Сводный» нет
   if (ANV !== 'pers' && !REP) return load('reports', {}, { wait: () => { $app.innerHTML = anHead() + '<div class="center"><div class="spin"></div>Считаю…</div>'; }, alive: () => TAB === 'an', fail: failCard, draw: d => { setRep(d); renderAn(); } });
   if (ANV !== 'biz' && !PDATA) return load('personal', {}, { wait: () => { $app.innerHTML = anHead() + '<div class="center"><div class="spin"></div>Считаю…</div>'; }, alive: () => TAB === 'an', fail: failCard, draw: d => { PDATA = d; renderAn(); } });
   if (ANV === 'pers') { PONLY = true; PTAB = 'an'; drawPersonal(); PONLY = false; return; }
@@ -3288,16 +3320,16 @@ async function fbCall(path) {
   return r.json();
 }
 async function fbCheck() {
-  if (!ME || !ME.user || !ME.user.admin) return;
+  if (!BOSS()) return;
   try { const j = await fbCall('/count'); FB_UNREAD = j.unread || 0; fbBanner(); } catch (e) {}
   try { const j = await leadCall('/count'); LEAD_NEW = j.new || 0; fbBanner(); } catch (e) {}
 }
 function fbBanner() {
   const oldL = document.getElementById('leadBan'); if (oldL) oldL.remove();
-  if (ME && ME.user && ME.user.admin && LEAD_NEW && TAB === 'home' && !CUR)
+  if (BOSS() && LEAD_NEW && TAB === 'home' && !CUR)
     $app.insertAdjacentHTML('afterbegin', `<div class="card" id="leadBan" onclick="openLeads()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">📞</span><div style="flex:1"><b>Заявки с сайта</b><div class="muted" style="font-size:13px">Новых: ${LEAD_NEW}</div></div><span class="muted">›</span></div>`);
   const old = document.getElementById('fbBan'); if (old) old.remove();
-  if (!ME || !ME.user || !ME.user.admin || !FB_UNREAD || TAB !== 'home' || CUR) return;
+  if (!BOSS() || !FB_UNREAD || TAB !== 'home' || CUR) return;
   $app.insertAdjacentHTML('afterbegin', `<div class="card" id="fbBan" onclick="openFeedback()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">📬</span><div style="flex:1"><b>Предложения с сайта</b><div class="muted" style="font-size:13px">Новых: ${FB_UNREAD}</div></div><span class="muted">›</span></div>`);
 }
 async function openFeedback() {
@@ -3339,7 +3371,7 @@ async function openLeads() {
   try { LEADS = (await leadCall('/list')).items || []; drawLeads(); } catch (e) { $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; }
 }
 async function leadSet(id, status) {
-  try { await leadCall('/status', { id, status }); const x = (LEADS || []).find(i => String(i.id) === String(id)); if (x) x.status = status; LEAD_NEW = (LEADS || []).filter(i => i.status === 'новая').length; toast('Статус: ' + status); drawLeads(); } catch (e) { toast(e.message); }
+  try { await leadCall('/status', { id, status }); const x = (LEADS || []).find(i => String(i.id) === String(id)); if (x) x.status = status; LEAD_NEW = (LEADS || []).filter(i => i.status === 'новая').length; toast('Статус: ' + status); drawLeads(); if (FIN.on && FIN.view === 'leads') finDraw(); } catch (e) { toast(e.message); }
 }
 function drawLeads() {
   if (TAB !== 'leads') return;
@@ -3364,7 +3396,7 @@ function drawLeads() {
 let USERS = null;
 function usersEntry() {
   const old = document.getElementById('usrEntry'); if (old) old.remove();
-  if (!ME || !ME.user || !ME.user.admin || TAB !== 'home' || CUR) return;
+  if (!BOSS() || TAB !== 'home' || CUR) return;
   $app.insertAdjacentHTML('beforeend', `<div class="card" id="usrEntry" onclick="openUsers()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">👥</span><div style="flex:1"><b>Пользователи и доступы</b><div class="muted" style="font-size:13px">Кто входит в приложение и что видит</div></div><span class="muted">›</span></div>`);
 }
 function usersDraw() {
@@ -3728,11 +3760,12 @@ function finEntry() {
 function finOpen() {
   try { sessionStorage.removeItem('esepdosFull'); } catch (e) { /* не критично */ }
   FIN.on = true; TAB = 'fin'; CUR = null; FIN.tab = 'over';
-  FIN.cur = '*'; FIN.view = 'panel';   // v39: стартовый экран финансиста: панель по всем клиентам
+  FIN.cur = '*'; FIN.view = BOSS() ? 'boss' : 'today';   // v140: финансист начинает с «Сегодня», руководитель с «Руководитель» (решение Арайлым 05.12.2026)
+  if (BOSS() && !FIN.team.users) finTeamLoad();
   document.body.classList.add('fin'); $nav.hidden = true; if (tg) tg.BackButton.hide();
   finDraw(); finLoad(); roleSelFill(); window.scrollTo(0, 0);
 }
-function finLeave() { FIN.on = false; document.body.classList.remove('fin'); $nav.hidden = false; finBackBar(); }
+function finLeave() { FIN.on = false; document.body.classList.remove('fin'); $nav.hidden = false; finNavDraw(); finBackBar(); }
 async function finGo(tab, docId) {
   finLeave();
   if (FIN.cur && FIN.cur !== '*' && FIN.cur !== CLIENT) await switchClient(FIN.cur);
@@ -3761,7 +3794,15 @@ function finTick(kind, key) {
     .catch(e => { if (on) delete box[key]; toast('Не сохранилось: ' + e.message); if (FIN.on) finDraw(); });
 }
 function finDraw() {
+  finNavDraw();
   const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${roleSelHtml('fin')}<button class="chip" style="flex:none" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">Обновить</button>${dotsBtn()}${thmBtn()}</div>` + finTabsHtml();
+  if (FIN.view === 'boss') { $app.innerHTML = finHead + finBossHtml(); return; }
+  if (FIN.view === 'team') { $app.innerHTML = finHead + finTeamHtml(); return; }
+  if (FIN.view === 'leads') { $app.innerHTML = finHead + finLeadsHtml(); return; }
+  if (FIN.view === 'today') { $app.innerHTML = finHead + finTodayHtml(); return; }
+  if (FIN.view === 'checks') { $app.innerHTML = finHead + finChecksHtml(); return; }
+  if (FIN.view === 'qs') { $app.innerHTML = finHead + finQsHtml(); return; }
+  if (FIN.view === 'rep') { $app.innerHTML = finHead + finRepAllHtml(); return; }
   if (FIN.view === 'close') { $app.innerHTML = finHead + finCloseHtml(); return; }
   if (FIN.view === 'flow') { $app.innerHTML = finHead + finFlowHtml(); return; }
   if (FIN.view === 'agents') { $app.innerHTML = finHead + finAgentsHtml(); return; }
@@ -3794,7 +3835,7 @@ function finDraw() {
     if (FIN.tab === 'over') body = `<div class="fin-k"><div style="cursor:pointer" onclick="FIN.tab='ops';finDraw();finOpsLoad()"><b>${d.opsNew || 0}</b><span class="muted">операции без статьи</span></div><div><b>${d.wait + d.err}</b><span class="muted">документы на проверке</span></div><div><b>${d.qOpen}</b><span class="muted">вопросы без ответа</span></div><div><b>${d.tasks.length}</b><span class="muted">открытые задачи${d.tasksLate ? ', просрочено ' + d.tasksLate : ''}</span></div></div>
       <div class="muted" style="margin-bottom:10px">Последний документ от клиента: ${esc(d.lastDoc || 'нет')}</div>
       <div id="finFolderBox"></div><div class="chips" style="margin-bottom:6px"><button class="chip" onclick="finFolder()">📁 Папка клиента</button><button class="chip" onclick="FIN.tab='ops';finDraw();finOpsLoad()">Выписки и операции</button><button class="chip" onclick="finGo('docs')">Документы</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="finGo('reports')">Отчёты</button><button class="chip" onclick="finGo('sheets')">Таблицы (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные</button></div>
-      <div class="fin-chk" style="cursor:default;margin:6px 0 4px"><span class="fin-box ${d.personal ? 'on' : ''}" style="cursor:pointer" title="Включить или выключить" onclick="finPersonalSwitch(${d.personal ? 'false' : 'true'})">${d.personal ? '✓' : ''}</span><span style="flex:1"><b>👛 Личные финансы</b> <span class="muted" style="font-size:13px">${d.personal ? 'включены: у клиента есть вкладка «Личное»' : 'выключены: вкладки «Личное» нет'}</span></span></div>
+      ${BOSS() ? `<div class="fin-chk" style="cursor:default;margin:6px 0 4px"><span class="fin-box ${d.personal ? 'on' : ''}" style="cursor:pointer" title="Включить или выключить" onclick="finPersonalSwitch(${d.personal ? 'false' : 'true'})">${d.personal ? '✓' : ''}</span><span style="flex:1"><b>👛 Личные финансы</b> <span class="muted" style="font-size:13px">${d.personal ? 'включены: у клиента есть вкладка «Личное»' : 'выключены: вкладки «Личное» нет'}</span></span></div>` : ''}
       <h2>Неделя с ${dm(d.week)} <span class="muted">${done(FIN_W, d.checksWeek)}</span></h2>${chk('w', FIN_W, d.checksWeek)}
       <h2>Закрытие месяца: ${MONTHS[Number(mm[1]) - 1].toLowerCase()} ${mm[0]} <span class="muted">${done(FIN_M, d.checksMonth)}</span></h2>${chk('m', FIN_M, d.checksMonth)}
       <div class="muted" style="margin-top:8px">Нажмите на название шага, чтобы перейти туда, где он делается. Галочку в квадратике ставите сами, когда шаг сделан. Галочки видят все финансисты этого клиента.</div>`;
@@ -3875,7 +3916,7 @@ const AI_LINKS = { anth: 'https://platform.claude.com/settings/billing', gem: 'h
 FIN.ai = null;
 function aiOpen(k) { const u = AI_LINKS[k]; if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank'); }
 function aiBalHtml() {
-  if (!ME || !ME.user || !ME.user.admin) return '';
+  if (!BOSS()) return '';
   if (FIN.ai === null) { FIN.ai = { loading: true }; apiFor(CLIENT, 'aiBal').then(r => { FIN.ai = r.bal || {}; if (FIN.on) finDraw(); }).catch(() => { FIN.ai = {}; if (FIN.on) finDraw(); }); }
   const a = (FIN.ai && FIN.ai.anth) || null, low = a && a.sum < 10;
   const sum = FIN.ai && FIN.ai.loading ? '<span class="muted">…</span>' : a ? `<b style="${low ? 'color:var(--bad)' : ''}">≈ ${a.sum} $</b>` : '<span class="muted">не указан</span>';
@@ -4482,7 +4523,7 @@ function chatSend(code) {
   if (!text && !CHAT.file) { toast('Напишите сообщение или прикрепите файл'); return; }
   CHAT.busy = true;
   const d = CHAT.draft || {};
-  apiFor(code, 'chatSend', { text, about: d.about || '', link: d.link || '', thread: CHAT.thread || '', file: CHAT.file || null }).then(() => { CHAT.busy = false; CHAT.draft = null; CHAT.file = null; CHAT.typed = ''; chatLoad(code, chatRedraw); })
+  apiFor(code, 'chatSend', { text, about: d.about || '', link: d.link || '', thread: CHAT.thread || '', file: CHAT.file || null }).then(() => { CHAT.busy = false; if (FIN.qs) FIN.qs.fill = ''; CHAT.draft = null; CHAT.file = null; CHAT.typed = ''; chatLoad(code, chatRedraw); })
     .catch(e => { CHAT.busy = false; toast('Не отправилось: ' + e.message); chatRedraw(); });
 }
 // собственник: карточка на главной и отдельный экран
@@ -4535,10 +4576,10 @@ function finStartHtml() {
   const tot = [['без статьи', sum(d => d.opsNew), 1], ['чеков на проверке', sum(d => d.wait + d.err), 1], ['сообщений', sum(d => d.chatNew), 1], ['вопросов без ответа', sum(d => d.qOpen), 0], ['задач', sum(d => d.tasks.length), 0]].filter(x => x[1]);
   const todo = acc.length ? `<div class="card" style="margin-bottom:10px"><div class="muted" style="font-size:13px;margin-bottom:6px">Сегодня по всем клиентам</div>${tot.length
     ? `<div style="display:flex;flex-wrap:wrap;gap:6px 16px">${tot.map(x => `<span><b style="font-size:18px${x[2] ? ';color:var(--bad)' : ''}">${x[1]}</b> ${x[0]}</span>`).join('')}</div>` : '<span style="color:var(--ok)">Всё разнесено и проверено ✓</span>'}</div>` : '';
-  const newIn = ME.user.admin && (LEAD_NEW || FB_UNREAD) ? `<div class="card" style="margin-bottom:10px;border:1.5px solid var(--accent);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+  const newIn = BOSS() && (LEAD_NEW || FB_UNREAD) ? `<div class="card" style="margin-bottom:10px;border:1.5px solid var(--accent);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       ${LEAD_NEW ? `<button class="chip on" onclick="finLeave();openLeads()">📞 Новые заявки с сайта: ${LEAD_NEW}</button>` : ''}${FB_UNREAD ? `<button class="chip on" onclick="finLeave();openFeedback()">📬 Новые предложения: ${FB_UNREAD}</button>` : ''}</div>` : '';
   const eavr = cl.filter(c => D(c) && D(c).noEavr);
-  const adm = ME.user.admin ? `<div class="chips" style="margin-top:6px">
+  const adm = BOSS() ? `<div class="chips" style="margin-top:6px">
       <button class="chip" onclick="finLeave();openLeads()">📞 Заявки с сайта${LEAD_NEW ? ' <b style="color:var(--bad)">' + LEAD_NEW + '</b>' : ''}</button>
       <button class="chip" onclick="finLeave();openFeedback()">📬 Предложения с сайта${FB_UNREAD ? ' <b style="color:var(--bad)">' + FB_UNREAD + '</b>' : ''}</button>
       <button class="chip" onclick="finLeave();openSheets()">📊 Таблицы (Excel)</button><button class="chip" onclick="finLeave();openUsers()">Пользователи, доступы, новый клиент</button>
@@ -4578,7 +4619,7 @@ function finPanelHtml() {
   const stat = c => finStatus(D(c));
   const left = `<div class="card"><h2 style="margin-top:0">Клиенты</h2>${cl.map(c => { const d = D(c), s = stat(c);
       return `<div class="fin-row" onclick="${open(c.code)}"><span><b>${esc(c.name)}</b><br><span class="muted">${esc(d && d.fin ? d.fin : '')}${d && d.mode === 'invoices' ? ' · только счета' : ''}</span></span><span class="fb ${s[1]}">${esc(s[0])}</span></div>`; }).join('')}</div>` +
-    (ME.user.admin ? `<div class="card"><h2 style="margin-top:0">Финансисты <span class="muted" style="font-size:12px">только вы</span></h2>${Object.entries(acc.reduce((a, c) => { const f = D(c).fin || 'Финансист'; a[f] = (a[f] || 0) + 1; return a; }, {})).map(([f, n]) => `<div class="row"><span>${esc(f)}</span><span class="muted">${n} клиент.</span></div>`).join('') || '<div class="muted">-</div>'}</div>
+    (BOSS() ? `<div class="card"><h2 style="margin-top:0">Финансисты <span class="muted" style="font-size:12px">только вы</span></h2>${Object.entries(acc.reduce((a, c) => { const f = D(c).fin || 'Финансист'; a[f] = (a[f] || 0) + 1; return a; }, {})).map(([f, n]) => `<div class="row"><span>${esc(f)}</span><span class="muted">${n} клиент.</span></div>`).join('') || '<div class="muted">-</div>'}</div>
       <div class="card"><h2 style="margin-top:0">Ещё <span class="muted" style="font-size:12px">только вы</span></h2><div class="fin-row" onclick="finLeave();openFeedback()"><span>Предложения и заявки с сайта</span><span class="fb ${FB_UNREAD ? 'at' : 'no'}">${FB_UNREAD ? FB_UNREAD + ' новых' : 'нет новых'}</span></div><div class="fin-row" onclick="finLeave();openUsers()"><span>Пользователи и доступы</span><span class="muted">›</span></div><div class="fin-row" onclick="finLeave();openUsers()"><span>Новый клиент</span><span class="muted">+</span></div></div>` : '');
   // правая колонка
   const qs = [];
@@ -4587,7 +4628,7 @@ function finPanelHtml() {
   const right = `<div class="card"><h2 style="margin-top:0">Сроки</h2>${acc.map(c => `<div class="row"><span>Отчёт клиенту, «${esc(c.name)}»</span><span class="muted">10.${prevM.mm}</span></div>`).join('')}
       ${cl.filter(c => D(c) && D(c).noEavr).map(c => `<div class="row" style="cursor:pointer" onclick="${open(c.code)}"><span>Счета без акта (ЭАВР), «${esc(c.name)}» <span class="muted" style="font-size:12px">только вы</span></span><b>${D(c).noEavr}</b></div>`).join('')}</div>
     <div class="card"><h2 style="margin-top:0">Вопросы клиентам без ответа</h2>${qs.length ? qs.slice(0, 6).map(q => `<div class="fin-item" style="cursor:pointer" onclick="FIN.cur='${esc(q[2].code)}';FIN.tab='qs';finDraw()"><div>«${esc(String(q[1]).slice(0, 90))}»</div><div class="muted">${esc(q[2].name)}${q[0] ? ', ' + q[0] + ' дн.' : ''}</div></div>`).join('') : '<div class="muted">Нет.</div>'}</div>
-    <div class="card"><h2 style="margin-top:0">Агенты <span class="muted" style="font-size:12px">только вы</span></h2><div class="muted">Здесь будут дела ваших агентов с ноутбука и кнопки «Одобрить» и «Отклонить». Подключим следующим шагом.</div></div>`;
+    ${BOSS() ? '<div class="card"><h2 style="margin-top:0">Агенты <span class="muted" style="font-size:12px">только вы</span></h2><div class="muted">Здесь будут дела ваших агентов с ноутбука и кнопки «Одобрить» и «Отклонить». Подключим следующим шагом.</div></div>' : ''}`;
   const loadingN = cl.filter(c => !D(c)).length;
   return `<div class="fin-panel"><div>${left}</div><div>${loadingN ? `<div class="muted" style="margin-bottom:6px">Загружаю ${loadingN} клиент.…</div>` : ''}${kpi}${todoHtml}${week}${cards}</div><div>${right}</div></div>`;
 }
@@ -4679,12 +4720,267 @@ function finViewOwner() {
   const go = () => { const p = (ROLE_PEOPLE || []).find(x => x.client === FIN.cur && x.role === 'собственник'); if (p) viewAsSet(p); else toast('У этого клиента нет собственника с доступом к приложению'); };
   if (ROLE_PEOPLE) go(); else api('viewAsList').then(r => { ROLE_PEOPLE = r.people; go(); }).catch(e => toast(e.message));
 }
+// ----- v140 рабочий стол финансиста, вариант 1 (решение Арайлым 05.12.2026) -----
+// Внизу меню: Сегодня, Клиенты, Закрытие месяца, Вопросы, Отчёты. Первый экран «Сегодня»: крупные кнопки и дела на сегодня.
+// «Проверить чеки»: чеки всех клиентов по очереди, слева фото, справа что распознал ИИ, после решения сразу следующий.
+FIN.chk = { cur: '', doc: null, rej: false, done: {} };
+function finNavCur() { return FIN.view === 'panel' ? 'clients' : FIN.view === 'checks' ? 'today' : FIN.view === 'agents' || FIN.view === 'assist' ? 'boss' : FIN.view; }
+// v140 шаг 3 (вариант 2 для администратора, решение Арайлым 05.12.2026): два режима, «Я руководитель» и «Я финансист»
+const FIN_BOSS_VIEWS = ['boss', 'team', 'leads', 'agents', 'assist'];
+function finBossMode() { return BOSS() && FIN_BOSS_VIEWS.indexOf(FIN.view) >= 0; }
+function finNavDraw() {
+  const n = document.getElementById('finNav'); if (!n) return;
+  n.hidden = !FIN.on;
+  const cur = finNavCur(), bm = finBossMode(), show = bm ? ['boss', 'today', 'team', 'leads'] : ['today', 'clients', 'close', 'qs', 'rep'];
+  n.querySelectorAll('button').forEach(b => { b.hidden = show.indexOf(b.dataset.fv) < 0; b.style.order = show.indexOf(b.dataset.fv); b.classList.toggle('on', b.dataset.fv === cur); });
+  const tb = n.querySelector('[data-fv="today"]'); if (tb) tb.lastChild.textContent = bm ? 'Мои клиенты' : 'Сегодня';
+  const ln = document.getElementById('finLeadNb'); if (ln) { ln.hidden = !LEAD_NEW; ln.textContent = LEAD_NEW; }
+  const acc = (ME && ME.clients || []).map(c => FIN.data[c.code]).filter(d => d && !d.error && d.mode !== 'invoices');
+  const q = acc.reduce((a, d) => a + (d.chatNew || 0) + (d.qOpen || 0), 0), nb = document.getElementById('finQsNb');
+  if (nb) { nb.hidden = !q; nb.textContent = q > 99 ? '99+' : q; }
+}
+function finNavGo(v) {
+  if (v === 'clients') { FIN.view = 'panel'; FIN.cur = '*'; } else FIN.view = v;
+  if (v === 'qs') { CHAT.mode = 'fin'; FIN.qs.code = ''; }
+  if (v === 'rep') { FIN.close.month = finPrevMonth().ym; FIN.close.data = null; }
+  if (v === 'close' || v === 'rep') finCloseLoad();   // сначала выбрать клиента и месяц, потом рисовать
+  if ((v === 'team' || v === 'boss') && !FIN.team.users) finTeamLoad();
+  if (v === 'leads') finLeadsLoad();
+  finDraw(); window.scrollTo(0, 0);
+}
+function finAcc() { return (ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }); }
+function finLoadingHtml() { const n = (ME.clients || []).filter(c => !FIN.data[c.code]).length; return n ? `<div class="muted" style="margin-bottom:6px">Загружаю ${n} клиент.…</div>` : ''; }
+function finTodayHtml() {
+  const acc = finAcc(), D = c => FIN.data[c.code], pm = finPrevMonth(), sum = f => acc.reduce((a, c) => a + (f(D(c)) || 0), 0);
+  const top = f => acc.filter(c => f(D(c)) > 0).sort((a, b) => f(D(b)) - f(D(a)))[0];
+  const opsN = sum(d => d.opsNew), chkN = sum(d => d.wait + d.err), ansN = sum(d => (d.chatNew || 0) + (d.qOpen || 0));
+  const repDone = acc.filter(c => (D(c).checksMonth || {}).send || (D(c).closedMonths || []).indexOf(pm.ym) >= 0).length, oc = top(d => d.opsNew);
+  const tile = (n, label, sub, js, bad) => `<div class="card fin-tile" ${js ? `onclick="${js}"` : ''}><b style="${n && bad ? 'color:var(--bad)' : ''}">${n}</b><span>${label}${js ? ' <span style="color:var(--accent)">›</span>' : ''}</span><small class="muted">${sub}</small></div>`;
+  const tiles = `<div class="fin-tl4">
+    ${tile(opsN, 'Разнести операции', opsN ? 'начать с «' + esc(oc.name) + '»' : 'всё разнесено ✓', opsN ? finOpenJs(oc.code, 'ops') : '', 1)}
+    ${tile(chkN, 'Проверить чеки', chkN ? 'по очереди, все клиенты' : 'новых нет ✓', chkN ? "finNavGo('checks')" : '', 1)}
+    ${tile(ansN, 'Ответить клиентам', ansN ? 'сообщения и вопросы' : 'все ответы даны ✓', ansN ? "finNavGo('qs')" : '', 1)}
+    ${tile(repDone + ' из ' + acc.length, 'Отчёты за ' + pm.name, 'срок до 10.' + pm.mm, "finNavGo('rep')", 0)}</div>`;
+  const todo = [];
+  acc.forEach(c => { const d = D(c), n = esc(c.name);
+    finAuto(c, d).forEach(t => todo.push([t.w, t.t, n, t.sub, t.key === 'docs' ? "finNavGo('checks')" : t.act]));
+    const late = (d.questions || []).filter(q => q.days >= 3).length;
+    if (late) todo.push([1, `Напомнить клиенту: ${late} вопр. без ответа 3+ дн.`, n, '', finOpenJs(c.code, 'qs')]);
+  });
+  todo.sort((a, b) => b[0] - a[0]);
+  const tag = w => w === 3 ? '<span class="fb ls">срочно</span>' : w === 2 ? '<span class="fb at">сегодня</span>' : '';
+  const todoHtml = `<div class="card"><h2 style="margin-top:0">Что сделать сегодня</h2>${todo.length ? todo.slice(0, 15).map(t => `<div class="fin-item" style="cursor:pointer;display:flex;gap:10px;align-items:center" onclick="${t[4]}"><span style="flex:1">${t[1]} <span class="muted">·</span> <b>«${t[2]}»</b>${t[3] && t[3] !== 'сегодня' ? `<br><span class="muted">${esc(t[3])}</span>` : ''}</span>${tag(t[0])}<span style="color:var(--accent)">›</span></div>`).join('') : '<div style="color:var(--ok)">Всё сделано ✓</div>'}</div>`;
+  const tax = taxDeadlines(10);
+  const taxHtml = tax.length && acc.length ? `<div class="card"><h2 style="margin-top:0">Налоговые сроки, ближайшие 10 дней</h2>${tax.map(x => `<div class="row" style="padding:4px 0"><span>${esc(x.t)}</span><span style="white-space:nowrap;color:${x.left <= 3 ? 'var(--bad)' : 'var(--hint)'}">${esc(x.ds)}${x.left ? ' · ' + x.left + ' дн.' : ' · сегодня'}</span></div>`).join('')}<div class="muted" style="font-size:12px;margin-top:6px">Общие сроки для ИП на упрощённой декларации (910): проверяйте по клиенту.</div></div>` : '';
+  const newIn = BOSS() && (LEAD_NEW || FB_UNREAD) ? `<div class="card" style="margin-bottom:10px;border:1.5px solid var(--accent);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      ${LEAD_NEW ? `<button class="chip on" onclick="finLeave();openLeads()">📞 Новые заявки с сайта: ${LEAD_NEW}</button>` : ''}${FB_UNREAD ? `<button class="chip on" onclick="finLeave();openFeedback()">📬 Новые предложения: ${FB_UNREAD}</button>` : ''}</div>` : '';
+  const dt = new Date(), day = dt.getDate() + ' ' + ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][dt.getMonth()];
+  return `<h1 style="margin:4px 0 10px">Сегодня <span class="muted" style="font-size:14px;font-weight:400">${day}</span></h1>${newIn}${finLoadingHtml()}${tiles}${todoHtml}${taxHtml}`;
+}
+function finChkQueue() {
+  const q = [];
+  (ME.clients || []).forEach(c => { const d = FIN.data[c.code];
+    if (d && !d.error && d.waitList) d.waitList.forEach(x => { if (!FIN.chk.done[c.code + '|' + x.id]) q.push(Object.assign({ code: c.code, cname: c.name, key: c.code + '|' + x.id }, x)); }); });
+  return q;
+}
+function finChkItem() { const q = finChkQueue(); return q.find(x => x.key === FIN.chk.cur) || q[0]; }
+function finChecksHtml() {
+  const q = finChkQueue(), K = FIN.chk, back = `<button class="chip" onclick="finNavGo('today')">‹ Сегодня</button>`;
+  if (!q.length) return `<div class="chips" style="margin-bottom:10px">${back}</div>${finLoadingHtml()}<div class="card"><b style="color:var(--ok)">Чеков на проверке нет ✓</b><div class="muted" style="margin-top:4px">Новые чеки появятся здесь сами, когда клиенты их пришлют.</div></div>`;
+  const it = finChkItem();
+  if (K.cur !== it.key) { K.cur = it.key; K.doc = null; K.rej = false; }
+  if (!K.doc && K.loading !== it.key) finChkLoad(it);
+  const d = K.doc && K.doc.id === it.id ? K.doc : null, idx = q.findIndex(x => x.key === it.key) + 1;
+  const head = `<div class="chips" style="margin-bottom:10px;align-items:center">${back}<b style="margin:0 6px">Чеки на проверке · ${idx} из ${q.length}</b>${q.length > 1 ? `<button class="chip" style="margin-left:auto" onclick="finChkSkip()">Пропустить ›</button>` : ''}</div>`;
+  if (d && d.error) return head + `<div class="card"><b>${esc(it.cname)}</b><div class="muted" style="margin:6px 0">Не открылся: ${esc(d.error)}</div><button class="chip" onclick="finChkEdit()">Открыть документ</button></div>`;
+  const row = (k, v) => v ? `<div class="row"><span class="muted">${k}</span><b>${v}</b></div>` : '';
+  const sumOk = d && d.linesSum ? (Math.abs(d.linesSum - d.total) < 1 ? ' · строки сходятся <span style="color:var(--ok)">✓</span>' : ' · <span style="color:var(--bad)">строки ' + money(d.linesSum) + '</span>') : '';
+  const need = d && (!d.category || !d.date), canOk = d && d.canApprove && !need;
+  const right = !d ? `<div class="muted">Загружаю…</div>` : `<div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:6px">${esc(it.cname)}${d.uploader ? ' · прислал(а) ' + esc(d.uploader) : ''}</div>
+    ${row('Поставщик', esc(d.counterparty || ''))}${row('Документ', esc([d.kind, d.number ? '№ ' + d.number : '', d.date ? 'от ' + d.date : ''].filter(Boolean).join(' ')))}
+    ${row('Сумма', money(d.total) + sumOk)}${row('Статья', d.category ? `<span class="chip" style="cursor:default">${esc(d.category)}</span>` : '<span style="color:var(--bad)">не выбрана</span>')}${row('Оплата', esc(d.payment || ''))}
+    ${d.status === 'Ошибка распознавания' || d.notes ? `<div class="muted" style="margin-top:8px;font-size:13px">${esc(d.notes || d.status)}</div>` : ''}
+    ${need ? '<div style="margin-top:8px;font-size:13px;color:var(--bad)">Чтобы утвердить, нужны статья и дата: нажмите «Изменить».</div>' : ''}
+    <div class="chips" style="margin-top:10px">${canOk ? `<button class="chip on" onclick="finChkDo(true)">Утвердить</button>` : ''}<button class="chip" onclick="finChkEdit()">Изменить</button><button class="chip" style="color:var(--bad)" onclick="FIN.chk.rej=!FIN.chk.rej;finDraw()">Отклонить</button></div>
+    ${K.rej ? `<div style="margin-top:8px"><textarea id="finChkWhy" rows="2" placeholder="Причина: её увидит тот, кто прислал" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"></textarea><div class="chips" style="margin-top:6px"><button class="chip on" onclick="finChkDo(false)">Отклонить с причиной</button></div></div>` : ''}`;
+  return head + `<div class="fin-chkv"><div class="card photos">${!d ? '<div class="muted">Фото загружается…</div>' : d.photos && d.photos.length ? photosHtml(d.photos) : '<div class="muted">Фото нет: записано текстом или голосом.</div>'}</div><div class="card">${right}</div></div>`;
+}
+function finChkLoad(it) {
+  FIN.chk.loading = it.key;
+  apiFor(it.code, 'get', { id: it.id }).then(d => { if (FIN.chk.loading === it.key) FIN.chk.loading = ''; if (FIN.chk.cur !== it.key) return; FIN.chk.doc = d; if (FIN.on && FIN.view === 'checks') finDraw(); })
+    .catch(e => { if (FIN.chk.loading === it.key) FIN.chk.loading = ''; if (FIN.chk.cur !== it.key) return; FIN.chk.doc = { id: it.id, error: e.message }; if (FIN.on && FIN.view === 'checks') finDraw(); });
+}
+function finChkSkip() { const q = finChkQueue(), i = q.findIndex(x => x.key === FIN.chk.cur); FIN.chk.cur = q.length ? q[(i + 1) % q.length].key : ''; FIN.chk.doc = null; FIN.chk.rej = false; finDraw(); }
+function finChkEdit() { const it = finChkItem(); if (!it) return; FIN.cur = it.code; finGo('', it.id); }
+function finChkDo(ok) {
+  const it = finChkItem(), K = FIN.chk; if (!it) return;
+  let reason = '';
+  if (!ok) { reason = ((document.getElementById('finChkWhy') || {}).value || '').trim(); if (!reason) { toast('Напишите причину отклонения'); return; } }
+  const q = finChkQueue(), i = q.findIndex(x => x.key === it.key), next = q.filter(x => x.key !== it.key)[i] || q.filter(x => x.key !== it.key)[0];
+  K.done[it.key] = 1; K.cur = next ? next.key : ''; K.doc = null; K.rej = false; haptic('success'); toast(ok ? 'Утверждено' : 'Отклонено'); finDraw();
+  (ok ? apiFor(it.code, 'approve', { id: it.id }) : apiFor(it.code, 'reject', { id: it.id, reason }))
+    .then(() => apiFor(it.code, 'finDesk').then(d => { FIN.data[it.code] = d; if (FIN.on) finDraw(); }))
+    .catch(e => { delete K.done[it.key]; haptic('error'); toast('Не сохранилось: ' + e.message); if (FIN.on) finDraw(); });
+}
+// ----- v140 шаг 2 (решение Арайлым 05.12.2026): «Закрытие месяца» таблицей, «Вопросы» и «Отчёты» как в макете -----
+function finCloseOverHtml(list, x) {
+  const C = FIN.close, mName = m => m ? MONTHS[Number(m.slice(5)) - 1].toLowerCase() + ' ' + m.slice(0, 4) : '';
+  const rows = list.map(c => { const d = FIN.data[c.code];
+    const steps = c.code === C.code && x && x.steps ? x.steps : d.month === C.month ? (d.checksMonth || {}) : null;
+    const closed = (d.closedMonths || []).indexOf(C.month) >= 0, cur = d.month === C.month;
+    const cell = k => { if (closed || (steps && steps[k])) return '<td style="color:var(--ok)">✓</td>';
+      if (!steps) return '<td class="muted">·</td>';
+      if (k === 'all') return `<td>${d.opDays == null ? '<span style="color:var(--bad)">нет</span>' : 'по ' + esc(d.lastOp.slice(0, 5))}</td>`;
+      const au = c.code === C.code && x && x.auto;   // за выбранный месяц точные цифры есть только у открытого клиента
+      if (k === 'cat' && au && (au.opsOpen || au.wait)) return `<td style="color:var(--bad)">${[au.opsOpen ? au.opsOpen + ' без статьи' : '', au.wait ? au.wait + ' чек.' : ''].filter(Boolean).join(', ')}</td>`;
+      if (k === 'rec' && /не сходится/.test(d.recon || '')) return '<td style="color:var(--bad)">не сходится</td>';
+      return '<td class="muted">—</td>'; };
+    const done = closed ? FIN_M.length : steps ? FIN_M.filter(([k]) => steps[k]).length : 0;
+    return [done, `<tr class="fin-tr${c.code === C.code ? ' on' : ''}" style="${c.code === C.code ? 'background:var(--field)' : ''}" onclick="FIN.close.code='${esc(c.code)}';finCloseLoad();finDraw()"><td style="text-align:left"><b>${esc(c.name)}</b></td>${FIN_M.map(([k]) => cell(k)).join('')}<td>${closed ? '<span class="fb ok">закрыт</span>' : done + ' из ' + FIN_M.length}</td></tr>`, c, steps]; });
+  const ready = rows.filter(r => r[0] === FIN_M.length).length;
+  const noVyp = rows.filter(r => r[3] && !r[3].all && (FIN.data[r[2].code].closedMonths || []).indexOf(C.month) < 0).map(r => r[2]);
+  const head = ['Выписки', 'Сверка', 'Разнесено', 'Зарплата', 'Выводы', 'Отправлен'];
+  return `<h1 style="margin:4px 0 10px">Закрытие ${esc(mName(C.month))} <span class="muted" style="font-size:14px;font-weight:400">готово ${ready} из ${list.length} · отчёт клиенту до 10 числа</span></h1>
+    <div class="card fin-piv"><table><tr><th style="text-align:left">Клиент</th>${head.map((h, i) => `<th>${i + 1}. ${h}</th>`).join('')}<th>Шаги</th></tr>${rows.map(r => r[1]).join('')}</table>
+    ${noVyp.length ? `<div class="chips" style="margin-top:8px">${noVyp.map(c => `<button class="chip on" onclick="finQsOpen('${esc(c.code)}', 'Здравствуйте! Пришлите, пожалуйста, выписки за ${esc(mName(C.month))} по всем счетам, чтобы закрыть месяц и подготовить отчёт.')">Напомнить «${esc(c.name)}» про выписку</button>`).join('')}</div>` : ''}
+    <div class="muted" style="font-size:12px;margin-top:6px">Нажмите на клиента: ниже откроются его шаги, итоги и выводы. «·» значит, что шаги этого месяца видны только у открытого клиента.</div></div>`;
+}
+FIN.qs = { code: '', fill: '' };
+function finQsOpen(code, text) { FIN.qs.code = code; FIN.qs.fill = text || ''; FIN.view = 'qs'; CHAT.mode = 'fin'; CHAT.thread = ''; CHAT.data = null; finDraw(); chatLoad(code, finDraw); window.scrollTo(0, 0); }
+function finQsRemind(code) {
+  const d = FIN.data[code], qs = (d && d.questions || []).slice(0, 5);
+  const t = document.getElementById('chatT'); if (!t || !qs.length) return;
+  t.value = FIN.qs.fill = 'Здравствуйте! Напоминаю про вопросы:\n' + qs.map((q, i) => (i + 1) + '. ' + String(q.text).slice(0, 160)).join('\n') + '\nОтветьте, пожалуйста, в приложении в разделе «Вопросы» или здесь.';
+  t.focus();
+}
+function finQsHtml() {
+  const acc = finAcc(), D = c => FIN.data[c.code];
+  const wait = c => { const d = D(c), qs = d.questions || []; return (d.chatNew ? 1000 : 0) + (qs.length ? Math.max(...qs.map(q => q.days || 0)) + 1 : 0); };
+  const list = acc.slice().sort((a, b) => wait(b) - wait(a));
+  if (!list.length) return `<h1 style="margin:4px 0 10px">Вопросы и переписка</h1>${finLoadingHtml()}<div class="card muted">Клиентов с учётом пока нет.</div>`;
+  if (!FIN.qs.code || !list.some(c => c.code === FIN.qs.code)) { FIN.qs.code = list[0].code; CHAT.mode = 'fin'; CHAT.thread = ''; CHAT.data = null; setTimeout(() => chatLoad(FIN.qs.code, finDraw), 0); }
+  else if (CHAT.code !== FIN.qs.code) { CHAT.mode = 'fin'; CHAT.data = null; setTimeout(() => chatLoad(FIN.qs.code, finDraw), 0); }
+  const left = `<div class="card">${list.map(c => { const d = D(c), qs = d.questions || [], mx = qs.length ? Math.max(...qs.map(q => q.days || 0)) : 0;
+      const sub = [qs.length ? `❓ ${qs.length} вопр.${mx ? ', ждут ' + mx + ' дн.' : ''}` : '', d.chatNew ? `💬 ${d.chatNew} нов. сообщ.` : ''].filter(Boolean).join(' · ') || 'всё отвечено';
+      return `<div class="fin-row ${c.code === FIN.qs.code ? 'on' : ''}" onclick="finQsOpen('${esc(c.code)}')"><span><b>${esc(c.name)}</b><br><span class="muted" style="font-size:12px;${mx >= 3 || d.chatNew ? 'color:var(--bad)' : ''}">${sub}</span></span></div>`; }).join('')}</div>`;
+  const c = list.find(x => x.code === FIN.qs.code), d = D(c), qs = (d.questions || []).slice().sort((a, b) => (b.days || 0) - (a.days || 0));
+  const qHtml = qs.length ? `<h2 style="margin-top:0">Вопросы клиенту без ответа <span class="muted">${d.qOpen}</span></h2>${qs.slice(0, 8).map(q => `<div class="fin-item"><div>❓ ${esc(String(q.text).slice(0, 200))}</div><div class="muted">${esc([q.to ? 'кому: ' + q.to : '', q.date, q.sum ? money(q.sum) : '', q.days ? q.days + ' дн. без ответа' : 'спросили сегодня'].filter(Boolean).join(' · '))}</div></div>`).join('')}${d.qOpen > 8 ? `<div class="muted">и ещё ${d.qOpen - 8}</div>` : ''}
+      <div class="chips" style="margin:8px 0 12px"><button class="chip" onclick="finQsRemind('${esc(c.code)}')">Напомнить про вопросы</button><button class="chip" onclick="${finOpenJs(c.code, 'qs')}">Все вопросы клиента</button></div>` : '<div class="muted" style="margin-bottom:10px">Вопросов без ответа нет.</div>';
+  const right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:17px">${esc(c.name)}</b><button class="chip" onclick="FIN.cur='${esc(c.code)}';finViewOwner()">Как видит собственник</button></div>${qHtml}<h2>Переписка</h2>${chatHtml(c.code)}</div>`;
+  // черновик (напоминание или то, что начали писать) не теряется, когда экран перерисовывается; сам не отправляется
+  setTimeout(() => { const t = document.getElementById('chatT'); if (!t || FIN.view !== 'qs') return; if (FIN.qs.fill && !t.value) t.value = FIN.qs.fill; t.oninput = () => { FIN.qs.fill = t.value; }; }, 0);
+  return `<h1 style="margin:4px 0 10px">Вопросы и переписка <span class="muted" style="font-size:14px;font-weight:400">сверху то, что дольше ждёт</span></h1>${finLoadingHtml()}<div class="fin-grid"><div>${left}</div><div>${right}</div></div>`;
+}
+function finRepAllHtml() {
+  const acc = finAcc(), pm = finPrevMonth(), C = FIN.close;
+  const mName = m => m ? MONTHS[Number(m.slice(5)) - 1].toLowerCase() + ' ' + m.slice(0, 4) : '';
+  if (!acc.length) return `<h1 style="margin:4px 0 10px">Отчёты</h1>${finLoadingHtml()}<div class="card muted">Клиентов с учётом пока нет.</div>`;
+  if (!C.code || !acc.some(c => c.code === C.code) || !C.month) { C.code = C.code && acc.some(c => c.code === C.code) ? C.code : acc[0].code; C.month = pm.ym; C.data = null; setTimeout(() => finCloseLoad(), 0); }
+  const st = c => { const d = FIN.data[c.code], cur = d.month === C.month;
+    if ((d.closedMonths || []).indexOf(C.month) >= 0) return ['<span style="color:var(--ok)">✓ месяц закрыт</span>', 3];
+    if (cur && (d.checksMonth || {}).send) return ['<span style="color:var(--ok)">✓ отправлен</span>', 2];
+    if (cur && FIN_M.filter(([k]) => k !== 'send').every(([k]) => (d.checksMonth || {})[k])) return ['можно отправлять', 1];
+    return [cur ? 'ждёт закрытия месяца' : '', 0]; };
+  const left = `<div class="card">${acc.map(c => { const s1 = st(c); return `<div class="fin-row ${c.code === C.code ? 'on' : ''}" onclick="FIN.close.code='${esc(c.code)}';finCloseLoad();finDraw()"><span><b>${esc(c.name)}</b>${s1[0] ? `<br><span class="muted" style="font-size:12px">${s1[0]}</span>` : ''}</span></div>`; }).join('')}</div>`;
+  const x = C.data, name = (acc.find(c => c.code === C.code) || {}).name || C.code;
+  let right;
+  if (!x) right = `<div class="card"><b>${esc(name)}</b><div class="muted">Загружаю…</div></div>`;
+  else if (x.error) right = `<div class="card"><b>${esc(name)}</b><div class="muted">${esc(x.error)}</div></div>`;
+  else {
+    const closed = !!x.closed, { table, notes } = finCloseRepParts(x, C, closed);
+    const ms = (() => { const [y, m] = pm.ym.split('-').map(Number), o = []; for (let i = -2; i <= 0; i++) { const d = new Date(y, m - 1 + i, 1); o.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2)); } return o; })();
+    const left5 = FIN_M.filter(([k]) => k !== 'send' && !x.steps[k]);
+    right = `<div class="card"><div class="row" style="margin-bottom:6px"><b style="font-size:17px">${esc(name)}: ${esc(mName(x.month))}</b>${C.busy ? `<span class="muted">${esc(C.busy)}</span>` : x.steps.send ? '<span class="fb ok">отправлен клиенту</span>' : ''}</div>
+      <div class="chips" style="margin-bottom:8px">${ms.map(m => `<button class="chip ${m === x.month ? 'on' : ''}" onclick="FIN.close.month='${m}';finCloseLoad();finDraw()">${esc(mName(m))}</button>`).join('')}</div>
+      ${table}${notes}
+      ${!closed && left5.length ? `<div class="muted" style="font-size:13px;margin-top:6px">В «Закрытии месяца» не отмечены шаги ${left5.map(([k]) => FIN_M.findIndex(m => m[0] === k) + 1).join(', ')}. <a href="#" onclick="FIN.view='close';finDraw();return false">Открыть закрытие</a></div>` : ''}
+      <div class="chips" style="margin-top:8px"><button class="chip" onclick="FIN.cur='${esc(C.code)}';finViewOwner()">Как увидит клиент</button>${closed ? '<button class="chip" onclick="finCloseFile()">Скачать Excel месяца</button>' : ''}</div></div>`;
+  }
+  return `<h1 style="margin:4px 0 10px">Отчёты <span class="muted" style="font-size:14px;font-weight:400">сравнение с прошлым месяцем, выводы и отправка клиенту</span></h1>${finLoadingHtml()}<div class="fin-grid"><div>${left}</div><div>${right}</div></div>`;
+}
+// ----- v140 шаг 3: «Руководитель», «Команда», «Заявки» (вариант 2 для администратора) -----
+FIN.team = { users: null, error: '', open: '' };
+function finTeamLoad() {
+  api('users').then(r => { FIN.team.users = r.users || []; FIN.team.error = ''; if (FIN.on) finDraw(); })
+    .catch(e => { FIN.team.error = e.message; if (FIN.on) finDraw(); });
+}
+// кто ведёт клиента: строки «Финансист» в «Пользователях»; клиенты без нанятого финансиста ведёт руководитель
+function finTeamRows() {
+  const U = FIN.team.users || [], me = String(ME.user.name || 'Вы').split(/\s+/)[0] + ' (вы)', by = {};
+  (ME.clients || []).forEach(c => {
+    const fins = U.filter(u => /финанс/i.test(u.role) && u.client === c.code).map(u => u.name || u.id);
+    (fins.length ? fins : [me]).forEach(f => { (by[f] = by[f] || []).push(c); });
+  });
+  const pm = finPrevMonth();
+  return Object.entries(by).map(([name, cl]) => { const acc = cl.filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }), D = c => FIN.data[c.code], sum = f => acc.reduce((a, c) => a + (f(D(c)) || 0), 0);
+    return { name, me: name === me, cl, acc, ops: sum(d => d.opsNew), chk: sum(d => d.wait + d.err), qs: sum(d => d.qOpen), late: cl.filter(c => finStatus(D(c))[1] === 'ls').length,
+      rep: acc.filter(c => (D(c).checksMonth || {}).send || (D(c).closedMonths || []).indexOf(pm.ym) >= 0).length };
+  }).sort((a, b) => (b.me - a.me) || a.name.localeCompare(b.name));
+}
+function finTeamTable(short) {
+  if (FIN.team.error) return `<div class="muted">Не загрузилось: ${esc(FIN.team.error)}</div>`;
+  if (!FIN.team.users) return '<div class="muted">Загружаю команду…</div>';
+  const pm = finPrevMonth(), rows = finTeamRows(), red = v => v ? `color:var(--bad);font-weight:600` : '';
+  return `<div class="fin-piv"><table><tr><th style="text-align:left">Финансист</th><th>Клиентов</th><th>Без статьи</th><th>Чеки</th>${short ? '' : '<th>Вопросы ждут</th><th>Отстают</th>'}<th>Отчёты за ${pm.name}</th>${short ? '' : '<th>Начислено за месяц</th>'}</tr>${rows.map(r => `<tr class="fin-tr" onclick="FIN.team.open=FIN.team.open==='${esc(r.name)}'?'':'${esc(r.name)}';finNavGo('team')"><td style="text-align:left"><b>${esc(r.name)}</b></td><td>${r.cl.length}</td><td style="${red(r.ops)}">${r.ops}</td><td style="${red(r.chk)}">${r.chk}</td>${short ? '' : `<td>${r.qs}</td><td style="${red(r.late)}">${r.late}</td>`}<td>${r.rep} из ${r.acc.length}</td>${short ? '' : '<td class="muted">—</td>'}</tr>`).join('')}</table></div>`;
+}
+function finTeamHtml() {
+  const rows = FIN.team.users ? finTeamRows() : [], o = rows.find(r => r.name === FIN.team.open);
+  const open = o ? `<div class="card"><h2 style="margin-top:0">Клиенты: ${esc(o.name)}</h2>${o.cl.map(c => { const st = finStatus(FIN.data[c.code]);
+      return `<div class="fin-row" onclick="FIN.view='panel';FIN.cur='${esc(c.code)}';FIN.tab='over';finDraw()"><span><b>${esc(c.name)}</b></span><span class="fb ${st[1]}">${esc(st[0])}</span></div>`; }).join('')}</div>` : '';
+  return `<h1 style="margin:4px 0 10px">Команда <span class="muted" style="font-size:14px;font-weight:400">нажмите на финансиста, чтобы увидеть его клиентов</span></h1>${finLoadingHtml()}
+    <div class="card">${finTeamTable(false)}
+      <div class="chips" style="margin-top:10px"><button class="chip on" onclick="finLeave();openUsers().then(()=>userForm(0))">+ Добавить финансиста</button><button class="chip" onclick="finLeave();openUsers()">Передать клиента другому финансисту</button></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Кто ведёт клиента, берётся из «Пользователей и доступов»: строка с ролью «Финансист» у этого клиента. Клиентов без нанятого финансиста ведёте вы. «Начислено за месяц» пока не из чего считать: решим, откуда брать цифру.</div></div>${open}`;
+}
+function finBossHtml() {
+  const cl = ME.clients || [], D = c => FIN.data[c.code];
+  const late = cl.filter(c => finStatus(D(c))[1] === 'ls'), eavr = cl.filter(c => D(c) && D(c).noEavr), eavrN = eavr.reduce((a, c) => a + D(c).noEavr, 0);
+  const tile = (n, label, sub, js, bad) => `<div class="card fin-tile" ${js ? `onclick="${js}"` : ''}><b style="${n && bad ? 'color:var(--bad)' : ''}">${n}</b><span>${label}${js ? ' <span style="color:var(--accent)">›</span>' : ''}</span><small class="muted">${sub}</small></div>`;
+  const tiles = `<div class="fin-tl4">
+    ${tile(LEAD_NEW, 'Новые заявки', LEAD_NEW ? 'с сайта, ждут звонка' : 'новых нет', "finNavGo('leads')", 1)}
+    ${tile(FB_UNREAD, 'Предложения с сайта', FB_UNREAD ? 'не прочитаны' : 'новых нет', 'finLeave();openFeedback()', 1)}
+    ${tile(late.length, 'Отстающие клиенты', late.length ? late.map(c => esc(c.name)).join(', ').slice(0, 60) : 'все успевают', late.length ? `FIN.view='panel';FIN.cur='${esc(late[0].code)}';FIN.tab='over';finDraw()` : '', 1)}
+    ${tile(eavrN, 'Счета без ЭАВР', eavr.length ? eavr.map(c => esc(c.name)).join(', ').slice(0, 60) : 'все с актами', eavr.length ? `FIN.view='panel';FIN.cur='${esc(eavr[0].code)}';finDraw()` : '', 1)}</div>`;
+  const b = (ico, label, js, n) => `<button onclick="${js}">${ico} ${label}${n ? ` <b style="color:var(--bad)">${n}</b>` : ''}</button>`;
+  const mg = `<div class="card"><h2 style="margin-top:0">Управление</h2><div class="fin-mg">
+    ${b('📞', 'Заявки', "finNavGo('leads')", LEAD_NEW)}${b('📬', 'Предложения', 'finLeave();openFeedback()', FB_UNREAD)}${b('👥', 'Пользователи и доступы', 'finLeave();openUsers()')}${b('➕', 'Новый клиент', 'finLeave();openUsers().then(()=>clientForm())')}
+    ${b('📊', 'Таблицы (Excel)', 'finLeave();openSheets()')}${b('🤖', 'Агенты', "FIN.view='agents';finDraw();finAgLoad()")}${b('✦', 'Ассистент', "FIN.view='assist';finDraw();finAsLoad()")}${b('🧑‍💼', 'Команда', "finNavGo('team')")}</div></div>`;
+  return `<h1 style="margin:4px 0 10px">Руководитель <span class="muted" style="font-size:14px;font-weight:400">команда, заявки, управление</span></h1>${finLoadingHtml()}${tiles}
+    <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Команда</h2><button class="chip" onclick="finNavGo('team')">Подробно ›</button></div>${finTeamTable(true)}</div>
+    ${mg}${aiBalHtml()}`;
+}
+let FIN_LEADS_BUSY = false;
+function finLeadsLoad() {
+  if (FIN_LEADS_BUSY) return; FIN_LEADS_BUSY = true;
+  leadCall('/list').then(r => { LEADS = r.items || []; LEAD_NEW = LEADS.filter(i => i.status === 'новая').length; FIN.leadErr = ''; })
+    .catch(e => { FIN.leadErr = e.message; }).then(() => { FIN_LEADS_BUSY = false; if (FIN.on && FIN.view === 'leads') finDraw(); });
+}
+function finLeadsHtml() {
+  const head = `<h1 style="margin:4px 0 10px">Заявки с сайта <button class="chip" style="font-size:13px;vertical-align:middle" onclick="finLeadsLoad()">Обновить</button></h1>`;
+  if (FIN.leadErr) return head + `<div class="card">Не удалось загрузить: ${esc(FIN.leadErr)}</div>`;
+  if (!LEADS) return head + '<div class="card muted">Загружаю заявки…</div>';
+  const all = LEADS, items = all.filter(x => LEAD_F === 'all' || x.status === LEAD_F), cnt = st => all.filter(x => x.status === st).length;
+  const chips = `<div class="chips" style="margin-bottom:10px"><button class="chip ${LEAD_F === 'all' ? 'on' : ''}" onclick="LEAD_F='all';finDraw()">Все ${all.length}</button>${LEAD_ST.map(st => `<button class="chip ${LEAD_F === st ? 'on' : ''}" onclick="LEAD_F='${st}';finDraw()">${st} ${cnt(st)}</button>`).join('')}<button class="chip" onclick="finLeave();openFeedback()">📬 Предложения${FB_UNREAD ? ' <b style="color:var(--bad)">' + FB_UNREAD + '</b>' : ''}</button></div>`;
+  const stCls = { 'новая': 'ls', 'в работе': 'at', 'клиент': 'ok', 'отказ': 'no' };
+  const cards = items.map(x => { const w = leadWrite(x), id = esc(String(x.id)).replace(/'/g, ''), when = new Date(x.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `<div class="card"${x.status === 'новая' ? ' style="border-left:3px solid var(--accent)"' : ''}><div class="row" style="align-items:flex-start;gap:8px"><span><b>${esc(x.name || 'Без имени')}</b>${x.businessTitle || x.business ? ' · ' + esc(x.businessTitle || x.business) : ''} <span class="muted" style="font-size:13px">· ${esc(when)}${x.page ? ' · ' + esc(x.page) : ''}</span></span><span class="fb ${stCls[x.status] || 'no'}">${esc(x.status || '')}</span></div>
+      <div style="margin-top:4px">${esc(x.contact || '')}${x.wayTitle || x.contact_way ? ' <span class="muted">(' + esc(x.wayTitle || x.contact_way) + ')</span>' : ''}</div>
+      ${x.note ? `<div class="muted" style="margin-top:4px;white-space:pre-wrap">«${esc(x.note)}»</div>` : ''}
+      <div class="chips" style="margin-top:8px;flex-wrap:wrap">${w ? `<a class="chip on" href="${esc(w)}" target="_blank" rel="noopener" style="text-decoration:none">${/^tel:/.test(w) ? 'Позвонить' : 'Написать' + (x.wayTitle ? ' в ' + esc(x.wayTitle) : '')}</a>` : ''}
+        ${x.status === 'новая' ? `<button class="chip" onclick="leadSet('${id}','в работе')">В работу</button><button class="chip" onclick="leadSet('${id}','отказ')">Отказ</button>` : ''}
+        ${x.status === 'в работе' ? `<button class="chip on" onclick="leadSet('${id}','клиент')">Стал клиентом</button><button class="chip" onclick="leadSet('${id}','отказ')">Отказ</button>` : ''}
+        ${x.status === 'клиент' ? `<button class="chip on" onclick="finLeave();openUsers().then(()=>clientForm())">+ Завести клиента</button>` : ''}
+        ${x.status === 'отказ' ? `<button class="chip" onclick="leadSet('${id}','новая')">Вернуть</button>` : ''}</div></div>`; }).join('');
+  return head + chips + (cards || '<div class="card muted">Заявок нет.</div>');
+}
 // ----- Строка вкладок рабочего места и «Закрытие месяца» (v39, макет 4) -----
 FIN.view = 'panel';
 FIN.close = { code: '', month: '', data: null, busy: '' };
 function finTabsHtml() {
   const t = (k, label, on, soon) => `<button class="chip ${on ? 'on' : ''}" ${soon ? 'disabled style="opacity:.5"' : `onclick="${k}"`}>${label}${soon ? ' <span class="muted" style="font-size:11px">скоро</span>' : ''}</button>`;
-  return `<div class="chips fin-tabs" style="margin-bottom:10px">${t("FIN.view='panel';FIN.cur='*';finDraw()", 'Клиенты', FIN.view === 'panel' && FIN.cur === '*')}${t("FIN.view='close';finDraw();finCloseLoad()", 'Закрытие месяца', FIN.view === 'close')}${t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}${ME.user.admin ? t("FIN.view='assist';finAsLoad()", 'Ассистент', FIN.view === 'assist') + t("FIN.view='agents';finAgLoad()", 'Агенты', FIN.view === 'agents') : ''}<button class="chip ${SCREEN ? 'on' : ''}" style="margin-left:auto" onclick="screenToggle()">${SCREEN ? '🙈 Имена скрыты' : '🙈 Режим для скрина'}</button></div>`;
+  const bm = finBossMode(), n = finAcc().length;
+  const sw = BOSS() ? `<span class="fin-sw"><button class="${bm ? 'on' : ''}" onclick="finNavGo('boss')">Я руководитель</button><button class="${bm ? '' : 'on'}" onclick="finNavGo('today')">Я финансист${n ? ' (' + n + ' клиент.)' : ''}</button></span>` : '';
+  return `<div class="chips fin-tabs" style="margin-bottom:10px;align-items:center">${sw}${bm ? '' : t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}<button class="chip ${SCREEN ? 'on' : ''}" style="margin-left:auto" onclick="screenToggle()">${SCREEN ? '🙈 Имена скрыты' : '🙈 Режим для скрина'}</button></div>`;
 }
 function finCloseClients() { return (ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }); }
 function finCloseLoad(keep) {
@@ -4694,7 +4990,7 @@ function finCloseLoad(keep) {
   if (!C.month) C.month = (FIN.data[C.code] || {}).month || '';
   if (!keep) C.data = null;
   const code = C.code, month = C.month;
-  apiFor(code, 'closeInfo', { month }).then(r => { if (C.code !== code || C.month !== month) return; C.data = r; if (FIN.on && FIN.view === 'close') finDraw(); })
+  apiFor(code, 'closeInfo', { month }).then(r => { if (C.code !== code || C.month !== month) return; C.data = r; if (FIN.on && (FIN.view === 'close' || FIN.view === 'rep')) finDraw(); })
     .catch(e => { C.data = { error: e.message }; if (FIN.on) finDraw(); });
 }
 function finCloseHtml() {
@@ -4706,7 +5002,8 @@ function finCloseHtml() {
       const done = steps ? FIN_M.filter(([k]) => steps[k]).length : 0, closed = (d.closedMonths || []).indexOf(C.month) >= 0;
       const st = closed ? ['закрыт', 'ok'] : !steps ? ['', 'no'] : steps.send ? ['отправлен', 'ok'] : done ? [done + ' из ' + FIN_M.length, 'at'] : ['не начат', 'no'];
       return `<div class="fin-row ${c.code === C.code ? 'on' : ''}" onclick="FIN.close.code='${esc(c.code)}';finCloseLoad();finDraw()"><span><b>${esc(c.name)}</b></span><span class="fb ${st[1]}">${esc(st[0])}</span></div>`; }).join('') || '<div class="muted">Клиентов с учётом нет.</div>'}</div>`;
-  if (!C.code) return `<div class="fin-grid"><div>${left}</div><div></div></div>`;
+  const over = finCloseOverHtml(list, x);
+  if (!C.code) return over;
   const name = (list.find(c => c.code === C.code) || {}).name || C.code;
   let right;
   if (!x) right = `<div class="card"><b>${esc(name)}</b><div class="muted">Загружаю…</div></div>`;
@@ -4727,15 +5024,7 @@ function finCloseHtml() {
     const can = k => !closed && (k !== 'cat' || (!a.opsOpen && !a.wait)) && k !== 'send';
     const steps = FIN_M.map(([k, t], i) => { const on = x.steps[k];
       return `<div class="fin-chk" ${can(k) || on ? `onclick="${!closed && k !== 'send' && (on || can(k)) ? `finCloseTick('${k}', ${!on})` : ''}"` : ''}><span class="fin-box ${on ? 'on' : ''}">${on ? '✓' : i + 1}</span><span style="flex:1">${t}<br><span class="muted" style="font-size:12px">${hint[k]}</span></span>${on ? `<span class="muted">${esc([on.by, on.at].filter(Boolean).join(', '))}</span>` : ''}</div>`; }).join('');
-    const s = x.summary, pct = (c, p) => p ? Math.round((c - p) / Math.abs(p) * 100) : null;
-    const table = s ? `<div class="fin-piv"><table><tr><th>Показатель</th><th>${esc(mName(s.prev))}</th><th>${esc(mName(x.month))}</th><th>Изменение</th></tr>${s.rows.map(r => { const ch = pct(r.cur, r.prev);
-        return `<tr${/Прибыль|Выручка/.test(r.name) ? ' class="t"' : ''}><td>${esc(r.name)}</td><td>${r.prev == null ? '-' : money(r.prev)}</td><td>${money(r.cur)}</td><td>${ch == null ? '' : (ch > 0 ? '+' : '') + ch + '%'}</td></tr>`; }).join('')}</table></div>
-        <div class="chips"><button class="chip" onclick="FIN.cur='${esc(C.code)}';finGo('reports')">Открыть ОПиУ и ДДС</button></div>` : '<div class="muted">Отчёта за этот месяц ещё нет.</div>';
-    const allButSend = FIN_M.filter(([k]) => k !== 'send').every(([k]) => x.steps[k]);
-    const allDone = FIN_M.every(([k]) => x.steps[k]);
-    const notes = `<h2>Выводы финансиста для клиента</h2><textarea id="clNotes" rows="5" ${closed ? 'disabled' : ''} style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit" placeholder="1. Прибыль… 2. Расходы… 3. Что сделать в следующем месяце…">${esc(x.notes)}</textarea>
-      ${closed ? '' : `<div class="chips" style="margin-top:6px"><button class="chip" onclick="finCloseNotes()">Сохранить черновик</button><button class="chip on" ${allButSend ? '' : 'disabled style="opacity:.5"'} onclick="finCloseSend()">Отправить клиенту</button></div>
-      <div class="muted" style="font-size:12px">«Отправить клиенту» станет доступно, когда отмечены шаги 1-5. Собственник получит сообщение в переписке и уведомление в Telegram.</div>`}`;
+    const { table, notes, allDone } = finCloseRepParts(x, C, closed);
     const lock = closed ? `<div class="fin-item" style="margin-top:12px"><b style="color:var(--ok)">Месяц закрыт</b> <span class="muted">${esc(x.closed.by)}, ${esc(x.closed.at)}. Операции этого месяца менять нельзя.</span>
         <div class="chips" style="margin-top:6px"><button class="chip on" onclick="finCloseFile()">Скачать Excel месяца</button>${ME.user.admin ? '<button class="chip" onclick="finCloseReopen()">Открыть месяц обратно</button>' : ''}</div></div>`
       : `<div class="fin-item" style="margin-top:12px"><button class="chip on" ${allDone && !a.opsOpen ? '' : 'disabled style="opacity:.5"'} onclick="finCloseMonth()">Закрыть ${esc(mName(x.month))}</button>
@@ -4745,7 +5034,21 @@ function finCloseHtml() {
       <h2>Шаги ${FIN_M.filter(([k]) => x.steps[k]).length} из ${FIN_M.length}</h2>${steps}
       <h2>Итоги месяца: что увидит клиент</h2>${table}${notes}${lock}${log}</div>`;
   }
-  return `<div class="fin-grid"><div>${left}</div><div>${right}</div></div>`;
+  return over + right;
+}
+// v140: итоги месяца и выводы для клиента: одинаково в «Закрытии месяца» и в «Отчётах»
+function finCloseRepParts(x, C, closed) {
+  const mName = m => m ? MONTHS[Number(m.slice(5)) - 1].toLowerCase() + ' ' + m.slice(0, 4) : '';
+    const s = x.summary, pct = (c, p) => p ? Math.round((c - p) / Math.abs(p) * 100) : null;
+    const table = s ? `<div class="fin-piv"><table><tr><th>Показатель</th><th>${esc(mName(s.prev))}</th><th>${esc(mName(x.month))}</th><th>Изменение</th></tr>${s.rows.map(r => { const ch = pct(r.cur, r.prev);
+        return `<tr${/Прибыль|Выручка/.test(r.name) ? ' class="t"' : ''}><td>${esc(r.name)}</td><td>${r.prev == null ? '-' : money(r.prev)}</td><td>${money(r.cur)}</td><td>${ch == null ? '' : (ch > 0 ? '+' : '') + ch + '%'}</td></tr>`; }).join('')}</table></div>
+        <div class="chips"><button class="chip" onclick="FIN.cur='${esc(C.code)}';finGo('reports')">Открыть ОПиУ и ДДС</button></div>` : '<div class="muted">Отчёта за этот месяц ещё нет.</div>';
+    const allButSend = FIN_M.filter(([k]) => k !== 'send').every(([k]) => x.steps[k]);
+    const allDone = FIN_M.every(([k]) => x.steps[k]);
+    const notes = `<h2>Выводы финансиста для клиента</h2><textarea id="clNotes" rows="5" ${closed ? 'disabled' : ''} style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit" placeholder="1. Прибыль… 2. Расходы… 3. Что сделать в следующем месяце…">${esc(x.notes)}</textarea>
+      ${closed ? '' : `<div class="chips" style="margin-top:6px"><button class="chip" onclick="finCloseNotes()">Сохранить черновик</button><button class="chip on" ${allButSend ? '' : 'disabled style="opacity:.5"'} onclick="finCloseSend()">Отправить клиенту</button></div>
+      <div class="muted" style="font-size:12px">«Отправить клиенту» станет доступно, когда отмечены шаги 1-5. Собственник получит сообщение в переписке и уведомление в Telegram.</div>`}`;
+  return { table, notes, allDone };
 }
 function finCloseTick(key, on) {
   const C = FIN.close, code = C.code;
