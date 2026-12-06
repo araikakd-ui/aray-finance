@@ -1424,14 +1424,17 @@ function todoHtml(D) {
     </div>`).join('') : cards ? '' : '<div class="muted" style="padding:8px 0">Всё разобрано 👍</div>'}
   </div>`;
 }
+// v116 личные вопросы рисуются и на «Вопросах» (вкладка «Личное»): перерисовка того экрана, где они открыты
+let TODO_REDRAW = null;
+function todoRedraw() { (TODO_REDRAW || drawPersonal)(); }
 function bindTodo() {
-  $app.querySelectorAll('[data-tall]').forEach(b => b.onclick = () => { PTODO_ALL = b.dataset.tall === '1'; drawPersonal(); });
+  $app.querySelectorAll('[data-tall]').forEach(b => b.onclick = () => { PTODO_ALL = b.dataset.tall === '1'; todoRedraw(); });
   const gsave = async (box, item) => {
     const ids = box.dataset.tgrp.split(','), ts = ids.map(id => PDATA.todo.find(x => x.id === id)).filter(Boolean), old = ts.map(t => ({ answer: t.answer, comment: t.comment, by: t.by }));
     ts.forEach(t => Object.assign(t, { answer: item, comment: '', by: ME.user.name }));
-    haptic('success'); const y = window.scrollY; drawPersonal(); window.scrollTo(0, y);
+    haptic('success'); const y = window.scrollY; todoRedraw(); window.scrollTo(0, y);
     try { await api('personalAnswer', { ids, item, comment: '' }); cput(ckey('personal', {}), PDATA); }
-    catch (e) { ts.forEach((t, i) => Object.assign(t, old[i])); toast('Не сохранилось: ' + e.message); drawPersonal(); }
+    catch (e) { ts.forEach((t, i) => Object.assign(t, old[i])); toast('Не сохранилось: ' + e.message); todoRedraw(); }
   };
   $app.querySelectorAll('[data-gopt]').forEach(b => b.onclick = () => gsave(b.closest('[data-tgrp]'), b.dataset.gopt));
   $app.querySelectorAll('[data-gsave]').forEach(b => b.onclick = () => { const box = b.closest('[data-tgrp]'), v = box.querySelector('[data-gcom]').value.trim();
@@ -1442,13 +1445,13 @@ function bindTodo() {
     if (!sel && !comment) return toast('Напишите ответ');
     const t = PDATA.todo.find(x => x.id === id), old = { answer: t.answer, comment: t.comment, by: t.by };
     Object.assign(t, { answer: item, comment, by: ME.user.name });   // сразу на экране
-    haptic('success'); const y = window.scrollY; drawPersonal(); window.scrollTo(0, y);
+    haptic('success'); const y = window.scrollY; todoRedraw(); window.scrollTo(0, y);
     try { await api('personalAnswer', { id, item, comment }); cput(ckey('personal', {}), PDATA); }
-    catch (e) { Object.assign(t, old); toast('Не сохранилось: ' + e.message); drawPersonal(); }
+    catch (e) { Object.assign(t, old); toast('Не сохранилось: ' + e.message); todoRedraw(); }
   });
 }
 function drawPersonal() {
-  loadOpen();
+  TODO_REDRAW = null; loadOpen();
   const D = Object.assign({}, PDATA, { rows: personalRows(PDATA) }), ms = [...new Set(D.rows.map(r => r.m))].sort();
   if (!ms.length) { $app.innerHTML = `<h1>Личное</h1><div class="card muted">Данных пока нет. Их добавляет финансист по выпискам карт.</div>`; return; }
   if (!PM || (PM !== 'year' && PM !== 'range' && !ms.includes(PM))) PM = ms[ms.length - 1];
@@ -2288,20 +2291,28 @@ function compList(k) {
   document.getElementById('cBack').onclick = () => { renderMe(); window.scrollTo(0, 0); };
   window.scrollTo(0, 0);
 }
+// v116 (просьба Арайлым 06.12.2026): на «Вопросах» все открытые вопросы, сверху «Бизнес | Личное», как в «Отчётах»
+let ASKSEG = 'biz';
 function renderAsk() {
   const A = ME.user.approver;
   const draw = () => {
     if (TAB !== 'ask') return;
     const P = ME.user.personal ? (PDATA || cget(ckey('personal', {}))) : null, pq = P ? (P.todo || []).filter(x => !isDone(x)).length : 0;
+    const seg = ME.user.personal ? `<div class="chips seg" style="margin-bottom:10px">${[['biz', 'Бизнес'], ['pers', 'Личное' + (pq ? ' ' + pq : '')]].map(([k, t]) => `<button class="chip ${k === ASKSEG ? 'on' : ''}" data-aseg="${k}">${t}</button>`).join('')}</div>` : '';
+    const bindSeg = () => $app.querySelectorAll('[data-aseg]').forEach(b => b.onclick = () => { ASKSEG = b.dataset.aseg; draw(); window.scrollTo(0, 0); });
+    if (ME.user.personal && ASKSEG === 'pers') {
+      $app.innerHTML = `<h1>Вопросы</h1>${seg}` + (P ? ((P.todo || []).length ? todoHtml(P) : '<div class="card under">Личных вопросов нет ✓</div>') : '<div class="card muted">Загружаю…</div>');
+      bindSeg(); if (P && PDATA) { TODO_REDRAW = draw; bindTodo(); } askBadge(); return;
+    }
     const q = TODAY ? qHtml(TODAY) : '', tk = TODAY ? tasksHtml(TODAY, A) : '';
-    $app.innerHTML = `<h1>Вопросы</h1><div class="muted" style="margin:-6px 2px 12px">Всё общение с финансистом в одном месте: вопросы по операциям, задачи и переписка</div>
+    $app.innerHTML = `<h1>Вопросы</h1><div class="muted" style="margin:-6px 2px 12px">Всё общение с финансистом в одном месте: вопросы по операциям, задачи и переписка</div>${seg}
       ${ME.user.admin ? '' : `<div class="card rep-it" id="askChat"><span class="ic">💬</span><div style="flex:1;min-width:0"><b>Написать финансисту</b><div class="muted">Спросить, отправить файл или фото</div></div><span class="muted" style="font-size:20px">›</span></div>`}
-      ${P ? `<div class="card rep-it" id="askPers"><span class="ic">👛</span><div style="flex:1;min-width:0"><b>Личные: вопросы и платежи</b><div class="muted">${pq ? pq + ' без ответа' : 'всё отвечено'}</div></div><span class="muted" style="font-size:20px">›</span></div>` : ''}
+      ${P && !seg ? `<div class="card rep-it" id="askPers"><span class="ic">👛</span><div style="flex:1;min-width:0"><b>Личные: вопросы и платежи</b><div class="muted">${pq ? pq + ' без ответа' : 'всё отвечено'}</div></div><span class="muted" style="font-size:20px">›</span></div>` : ''}
       <div id="tdQ">${q}</div><div id="tdTasks">${tk}</div>
       ${TODAY ? (q || tk ? '' : '<div class="card under">Вопросов и задач пока нет ✓</div>') : '<div class="card muted">Загружаю…</div>'}`;
     const c = document.getElementById('askChat'); if (c) c.onclick = () => openChatOwner();
     const pp = document.getElementById('askPers'); if (pp) pp.onclick = () => goFrom('personal');
-    bindQ(); bindTasks(); askBadge();
+    bindSeg(); bindQ(); bindTasks(); askBadge();
   };
   draw();
   api('today', {}).then(t => { cput(ckey('today', {}), t); TODAY = t; draw(); }).catch(() => {});
