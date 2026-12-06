@@ -2501,6 +2501,7 @@ function drawHome(s) {
       <div id="deskAt"></div><div class="home-cols"><div>
       <div class="dblk" data-b="attn"><h2 style="margin-top:0">Требует внимания</h2>
       <div class="card" id="tdAttn">${attnHtml(s, TODAY)}</div></div>
+      <div id="tdVat" hidden style="margin-top:12px"></div>
       <div class="dblk" data-b="cash"><h2>Касса</h2>
       <div class="card rep-it" id="tdCashTop" hidden></div>
       <div class="card" id="tdInc" hidden></div>
@@ -2517,7 +2518,7 @@ function drawHome(s) {
       <div class="dblk w" data-b="pay"><div id="tdPay">${REP ? payCardHtml(REP) : ''}</div></div>
       <div class="dblk w" data-b="docs">${(() => { const o = BLK.has('hdocs+');   // по умолчанию свёрнуто
         return `<h2 class="tg blk" data-blk="hdocs+"><span>${arrow(o)}Документы за месяц</span>${o ? '' : `<span class="bsum">${money(s.approved)}</span>`}</h2>${o ? docsHtml : ''}`; })()}</div>`;
-    mainCard();
+    mainCard(); vatCard('tdVat');   // v128
     wageCard();
   } else {
     $app.innerHTML = head + `<div id="deskAt"></div>
@@ -3696,6 +3697,13 @@ async function invReconRun(pdf) {
   INVC.rb = bin; INVC.rf = (document.getElementById('rcF') || {}).value || ''; INVC.rt = (document.getElementById('rcT') || {}).value || '';   // Документы 06.12.2026: после «Посчитать» выбор не сбрасывается
   try { const r = await api('invRecon', { bin, from, to, pdf: !!pdf }); if (pdf) b64save(r, 'application/pdf'); else { INVC.rc = r; drawInvoices(); } } catch (e) { toast(e.message); }
 }
+function invVatTop() {   // v128 порог НДС над документами; ответ сервера запоминается на клиента, чтобы не спрашивать при каждой перерисовке
+  if (!ME.user.approver || TAB !== 'home' || document.getElementById('invVat')) return;
+  const code = ME.client.code, put = h => { if (h && ME.client.code === code && !document.getElementById('invVat')) $app.insertAdjacentHTML('afterbegin', `<div id="invVat" style="margin-bottom:2px">${h}</div>`); };
+  if (INVC.vatFor === code) return put(INVC.vatH);
+  api('vatLimit').then(r => { INVC.vatFor = code; INVC.vatH = ownTaxVatHtml(r); put(INVC.vatH); }).catch(() => {});
+}
+{ const _di = drawInvoices; drawInvoices = function (...a) { const r = _di.apply(this, a); invVatTop(); return r; }; }
 function drawInvoices() {
   const j = INVC.data; if (!j) return;
   const mark = (t, v) => v ? `<span class="badge b-ok" style="margin-right:4px">${t}</span>` : `<span class="badge b-wait" style="margin-right:4px;opacity:.6">${t}: нет</span>`;
@@ -4861,7 +4869,32 @@ function finAuto(c, d) {
   return out;
 }
 // v127 календарь по режиму каждого клиента (просьба Арайлым 07.12.2026): режим и отметки выбирает финансист прямо здесь
-const TAX_MODE_T = { ip910: 'ИП, упрощёнка (910)', too910: 'ТОО, упрощёнка (910)', tooour: 'ТОО, общий режим' };
+const TAX_MODE_T = { ip910: 'ИП, упрощёнка (910)', too910: 'ТОО, упрощёнка (910)', tooour: 'ТОО, общий режим', ipour: 'ИП, общий режим' };
+const TAX_FLAGS_OF = m => m === 'tooour' ? ['vat', 'adv', 'staff'] : m === 'ipour' ? ['vat', 'staff'] : ['staff'];   // v128
+// v128 порог НДС (консультация «Сроки ИП на ОУР и порог НДС (07.12.2026)»): ОУР без НДС, 10 000 МРП, продажи с 1 января по актам и накладным
+function vatHtml(v, name) {
+  if (!v || !v.limit) return '';
+  const money = x => `<span style="white-space:nowrap">${window.money(x)}</span>`;   // суммы не рвутся по строкам
+  const pc = Math.floor(v.sum / v.limit * 100), col = pc >= 100 ? 'var(--bad)' : pc >= 80 ? 'var(--warn)' : 'var(--accent)';
+  const src = v.src === 'acts' ? 'по актам и накладным' : v.src === 'bank' ? 'примерно, по поступлениям на счёт' : 'документов о продажах пока нет';
+  const msg = pc >= 100 ? `<div style="color:var(--bad);margin-top:6px"><b>Порог превышен.</b> Заявление на учёт по НДС подаётся не позднее 5 рабочих дней после превышения, иначе штраф 50 МРП и 15% от оборота за время без учёта.</div>`
+    : pc >= 80 ? `<div style="color:var(--warn);margin-top:6px">Скоро порог НДС: осталось ${money(v.limit - v.sum)}. Если одна сделка больше остатка, заявление на учёт по НДС подаётся до неё.</div>` : '';
+  return `<div class="row"><span><b>Порог НДС ${v.year}</b>${name ? ' <span class="muted">· ' + esc(name) + '</span>' : ''}</span><b style="color:${col}">${pc}%</b></div>
+    <div class="muted" style="margin-top:2px">Продажи с 1 января: <b style="color:inherit">${money(v.sum)}</b> из ${money(v.limit)}</div>
+    <div class="bar"><i style="width:${Math.min(pc, 100)}%;background:${col}"></i></div>
+    <div class="muted" style="font-size:12px;margin-top:4px">Считается ${src}${v.pend ? `. Ещё счета без акта на ${money(v.pend)}: войдут, когда будет акт или накладная` : ''}.</div>${msg}`;
+}
+function taxOwnHtml(tax) {   // v128 напоминание собственнику о налогах на 30 дней: справочник, сдаёт и платит бухгалтер
+  const L = taxDeadlines(30, tax).slice(0, 5);
+  if (!L.length) return '';
+  return `<div class="row"><b>Сроки налогов</b><span class="muted" style="font-size:12px">30 дней</span></div>` + L.map(x => `<div class="row" style="padding:4px 0;gap:10px"><span>${esc(x.t)}</span><span style="white-space:nowrap;color:${x.left <= 3 ? 'var(--bad)' : x.left <= 7 ? 'var(--warn)' : 'var(--hint)'}">${esc(x.ds)}${x.left <= 7 ? ' · ' + (x.left ? x.left + ' дн.' : 'сегодня') : ''}</span></div>`).join('') +
+    `<div class="muted" style="font-size:12px;margin-top:4px">Напоминание: сдаёт и платит ваш бухгалтер. Срок на выходной уже перенесён на рабочий день.</div>`;
+}
+function ownTaxVatHtml(r) { return [vatHtml(r.vat), taxOwnHtml(r.tax)].filter(Boolean).map(h => `<div class="card" style="margin-bottom:10px">${h}</div>`).join(''); }
+async function vatCard(id) {   // карточка у собственника: показывается только ОУР без НДС
+  const el = document.getElementById(id); if (!el || !ME.user.approver) return;
+  try { const r = await api('vatLimit'); const h = ownTaxVatHtml(r); const box = document.getElementById(id); if (box && h) { box.innerHTML = h; box.hidden = false; } } catch (e) {}
+}
 const TAX_FLAG_T = { vat: 'плательщик НДС', adv: 'платит авансы КПН', staff: 'есть работники' };
 function taxAll(cl, days) {   // ближайшие сроки всех клиентов одним списком, с названием клиента
   const out = [];
@@ -4871,22 +4904,25 @@ function taxAll(cl, days) {   // ближайшие сроки всех клие
 function finTaxSet(code, mode, flag) {
   const d = FIN.data[code] || {}, p = String(d.tax || '').split(',').filter(Boolean);
   let v;
-  if (mode != null) v = mode ? [mode].concat(p.slice(1).filter(f => mode === 'tooour' || f === 'staff')).join(',') : '';
+  if (mode != null) v = mode ? [mode].concat(p.slice(1).filter(f => TAX_FLAGS_OF(mode).indexOf(f) >= 0)).join(',') : '';
   else { const fl = p.slice(1); const k = fl.indexOf(flag); if (k >= 0) fl.splice(k, 1); else fl.push(flag); v = [p[0]].concat(fl).join(','); }
   d.tax = v; finDraw();
   apiFor(code, 'clientFeat', { key: 'tax', value: v }).then(r => { if (r && r.feat) { d.tax = r.feat.tax || ''; finDraw(); } toast('Режим сохранён'); }).catch(e => toast('Не сохранилось: ' + e.message));
 }
 function finCalHtml(cl) {
+  if (!FIN.flow.cli) cl = cl.concat((ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode === 'invoices' && cl.indexOf(c) < 0; }));   // v128 налоги и у клиентов «только Документы»
   if (!cl.length) return '';
+  const vats = cl.map(c => vatHtml((FIN.data[c.code] || {}).vat, c.name)).filter(Boolean);
   FIN.taxOpen = FIN.taxOpen || false;
   const none = cl.filter(c => !(FIN.data[c.code] || {}).tax), L = taxAll(cl, 95);
   const setRow = c => { const t = String((FIN.data[c.code] || {}).tax || ''), p = t.split(','), m = p[0] || '', code = esc(c.code);
     const sel = `<select onchange="finTaxSet('${code}',this.value)" style="width:auto;padding:4px 8px"><option value="">режим не выбран</option>${Object.keys(TAX_MODE_T).map(k => `<option value="${k}"${k === m ? ' selected' : ''}>${TAX_MODE_T[k]}</option>`).join('')}</select>`;
-    const fl = m ? (m === 'tooour' ? ['vat', 'adv', 'staff'] : ['staff']).map(f => `<button class="chip${p.indexOf(f) > 0 ? ' on' : ''}" onclick="finTaxSet('${code}',null,'${f}')">${TAX_FLAG_T[f]}</button>`).join('') : '';
+    const fl = m ? TAX_FLAGS_OF(m).map(f => `<button class="chip${p.indexOf(f) > 0 ? ' on' : ''}" onclick="finTaxSet('${code}',null,'${f}')">${TAX_FLAG_T[f]}</button>`).join('') : '';
     return `<div style="padding:6px 0;border-top:1px solid var(--line)"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="min-width:150px">${esc(c.name)}</b>${sel}</div>${fl ? `<div class="chips" style="margin:6px 0 0">${fl}</div>` : ''}</div>`; };
   const open = FIN.taxOpen || none.length;
-  return `<h2>Календарь сроков: налоги</h2><div class="card">
+  return `<h2>Календарь сроков: налоги</h2><div class="muted" style="margin:-4px 2px 8px">Справка: сдаёт и платит бухгалтер клиента. Клиенту приложение напоминает о сроках само.</div><div class="card">
     ${none.length ? `<div style="color:var(--warn);margin-bottom:6px">Не выбран налоговый режим: ${esc(none.map(c => c.name).join(', '))}. Сроки этих клиентов не показаны, выберите режим ниже.</div>` : ''}
+    ${vats.map(h => `<div style="padding:6px 0 8px;border-bottom:1px solid var(--line);margin-bottom:6px">${h}</div>`).join('')}
     ${L.map(x => `<div class="row" style="padding:4px 0"><span>${esc(x.t)} <span class="muted">· ${esc(x.cname)}</span></span><span style="white-space:nowrap;color:${x.left <= 7 ? 'var(--warn)' : 'var(--hint)'}">${esc(x.ds)}${x.left <= 7 ? ' · ' + x.left + ' дн.' : ''}</span></div>`).join('')}
     <div style="margin-top:8px"><button class="chip" onclick="FIN.taxOpen=!FIN.taxOpen;finDraw()">${open ? '▾' : '▸'} Режимы клиентов</button></div>
     ${open ? cl.map(setRow).join('') : ''}
@@ -4913,15 +4949,18 @@ function taxDeadlines(days, tax) {
   if (!TAX_MODE_T[m]) return [];
   const t = new Date(), t0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()), end = new Date(t0.getTime() + days * 864e5), out = [];
   const MON = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
-  const ou = m === 'tooour', staff = has('staff'), add = (d, txt) => out.push({ d: d, t: txt });
+  const ou = m === 'tooour', our = /our$/.test(m), staff = has('staff'), add = (d, txt) => out.push({ d: d, t: txt });
   for (let k = -1; k <= Math.ceil(days / 28) + 1; k++) {
     const d = new Date(t0.getFullYear(), t0.getMonth() + k, 25), prev = MON[new Date(d.getFullYear(), d.getMonth() - 1, 1).getMonth()];
     if (m === 'ip910') add(d, 'ОПВ, СО, ВОСМС ИП за себя за ' + prev + ': уплатить');
-    if (staff) add(d, 'За работников за ' + prev + ': ИПН, ОПВ, ОПВР, СО, ВОСМС, ООСМС' + (ou ? ', соцналог' : '') + ': уплатить');
+    if (m === 'ipour') add(d, 'Соцналог 2 МРП, ОПВ, СО, ВОСМС ИП за себя за ' + prev + ': уплатить');
+    if (staff) add(d, 'За работников за ' + prev + ': ИПН, ОПВ, ОПВР, СО, ВОСМС, ООСМС' + (our ? ', соцналог' : '') + ': уплатить');
     if (ou && has('adv')) add(d, 'Авансовый платёж по КПН за ' + MON[d.getMonth()] + ': уплатить');
   }
   [t0.getFullYear(), t0.getFullYear() + 1].forEach(y => {
-    if (m !== 'tooour') {
+    if (m === 'ipour') {
+      add(new Date(y, 2, 31), 'Декларация по ИПН (форма 220) за ' + (y - 1) + ': сдать'); add(new Date(y, 3, 10), 'ИПН за ' + (y - 1) + ': уплатить');
+    } else if (m !== 'tooour') {
       add(new Date(y, 7, 15), 'Форма 910 за 1 полугодие ' + y + ': сдать'); add(new Date(y, 7, 25), (m === 'ip910' ? 'ИПН' : 'КПН') + ' по 910 за 1 полугодие ' + y + ': уплатить');
       add(new Date(y, 1, 15), 'Форма 910 за 2 полугодие ' + (y - 1) + ': сдать'); add(new Date(y, 1, 25), (m === 'ip910' ? 'ИПН' : 'КПН') + ' по 910 за 2 полугодие ' + (y - 1) + ': уплатить');
     } else {
@@ -4929,8 +4968,8 @@ function taxDeadlines(days, tax) {
       if (has('adv')) add(new Date(y, 3, 20), 'Расчёт авансовых платежей по КПН на ' + y + ': сдать');
     }
     [[4, 1, y], [7, 2, y], [10, 3, y], [1, 4, y - 1]].forEach(([mo, q, qy]) => {
-      if (m === 'ip910' || staff) add(new Date(y, mo, 15), 'Форма 200 за ' + q + ' квартал ' + qy + ': сдать');
-      if (ou && has('vat')) { add(new Date(y, mo, 15), 'Декларация по НДС (форма 300) за ' + q + ' квартал ' + qy + ': сдать'); add(new Date(y, mo, 25), 'НДС за ' + q + ' квартал ' + qy + ': уплатить'); }
+      if (m === 'ipour' || /^too/.test(m) || staff) add(new Date(y, mo, 15), 'Форма 200 за ' + q + ' квартал ' + qy + ': сдать');
+      if (our && has('vat')) { add(new Date(y, mo, 15), 'Декларация по НДС (форма 300) за ' + q + ' квартал ' + qy + ': сдать'); add(new Date(y, mo, 25), 'НДС за ' + q + ' квартал ' + qy + ': уплатить'); }
     });
   });
   return out.map(x => Object.assign(x, { d: taxWork(x.d) })).filter(x => x.d >= t0 && x.d <= end).sort((a, b) => a.d - b.d).map(x => Object.assign(x, { left: Math.round((x.d - t0) / 864e5), ds: ('0' + x.d.getDate()).slice(-2) + '.' + ('0' + (x.d.getMonth() + 1)).slice(-2) + '.' + x.d.getFullYear() }));
@@ -4948,7 +4987,7 @@ function finFlowHtml() {
       const sub = `${n}${t.due ? ' · ' + (late ? `<span style="color:var(--bad)">срок ${esc(t.due)}</span>` : 'срок ' + esc(t.due)) : ''} · ${esc(t.st === 'work' ? t.who || t.by : t.st === 'done' ? (t.doneBy || '') + ' ' + (t.doneAt || '').slice(0, 5) : 'поставил ' + t.by)}`;
       const card = `<div class="fin-tk${t.st === 'done' ? ' done' : ''}">${esc(t.text)}<small>${sub}</small>${t.st === 'done' ? btn('Вернуть', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:''})`) : (t.st === 'work' ? btn('Вернуть', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:''})`) : btn('Беру', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:'work'})`)) + ' ' + btn('Готово', `finFlowSet('${esc(c.code)}',{id:'${esc(t.id)}',st:'done'})`)}</div>`;
       (t.st === 'done' ? col.done : t.st === 'work' ? col.work : col.todo).push([late ? -4 : t.due ? -1 : 0, card]); });
-    taxDeadlines(7, d.tax).forEach(x => col.todo.push([x.left <= 2 ? -5 : -3, `<div class="fin-tk">${esc(x.t)}<small>${n} · <span style="color:${x.left <= 2 ? 'var(--bad)' : 'inherit'}">до ${esc(x.ds)}${x.left ? ', через ' + x.left + ' дн.' : ', сегодня'}</span></small></div>`]));
+    // v128 налоги не дело финансиста (решение Арайлым 07.12.2026): сдаёт и платит бухгалтер клиента, в «Надо сделать» их нет, только справка в календаре ниже
     (d.questions || []).forEach(q => col.wait.push([-(q.days || 0), `<div class="fin-tk" onclick="${finOpenJs(c.code, 'qs')}">«${esc(String(q.text).slice(0, 80))}»<small>${n} · ${q.days >= 3 ? `<span style="color:var(--bad)">${q.days} дн. без ответа</span>` : q.days ? q.days + ' дн. без ответа' : 'спросили сегодня'}</small></div>`]));
     (d.tasks || []).forEach(t => col.wait.push([t.late ? -100 : 0, `<div class="fin-tk" onclick="${finOpenJs(c.code, 'tasks')}">Задача: ${esc(String(t.text).slice(0, 80))}<small>${n} · ${esc(t.to)}${t.due ? ' · ' + (t.late ? `<span style="color:var(--bad)">просрочено, срок ${esc(t.due)}</span>` : 'срок ' + esc(t.due)) : ''}</small></div>`]));
     const ticks = (list, box, pref) => list.forEach(([k, txt]) => { const b = (box || {})[k]; if (b) col.done.push([0, `<div class="fin-tk done">${pref}${txt}<small>${n} · ${esc([b.by, b.at].filter(Boolean).join(' '))}</small></div>`]); });
@@ -5214,7 +5253,7 @@ function finTodayHtml() {
   const tag = w => w === 3 ? '<span class="fb ls">срочно</span>' : w === 2 ? '<span class="fb at">сегодня</span>' : '';
   const todoHtml = `<div class="card"><h2 style="margin-top:0">Что сделать сегодня</h2>${todo.length ? todo.slice(0, 15).map(t => `<div class="fin-item" style="cursor:pointer;display:flex;gap:10px;align-items:center" onclick="${t[4]}"><span style="flex:1">${t[1]} <span class="muted">·</span> <b>«${t[2]}»</b>${t[3] && t[3] !== 'сегодня' ? `<br><span class="muted">${esc(t[3])}</span>` : ''}</span>${tag(t[0])}<span style="color:var(--accent)">›</span></div>`).join('') : '<div style="color:var(--ok)">Всё сделано ✓</div>'}</div>`;
   const tax = taxAll(acc, 10);
-  const taxHtml = tax.length && acc.length ? `<div class="card"><h2 style="margin-top:0">Налоговые сроки, ближайшие 10 дней</h2>${tax.map(x => `<div class="row" style="padding:4px 0"><span>${esc(x.t)} <span class="muted">· ${esc(x.cname)}</span></span><span style="white-space:nowrap;color:${x.left <= 3 ? 'var(--bad)' : 'var(--hint)'}">${esc(x.ds)}${x.left ? ' · ' + x.left + ' дн.' : ' · сегодня'}</span></div>`).join('')}<div class="muted" style="font-size:12px;margin-top:6px">По налоговому режиму каждого клиента. Режим выбирается в «Потоке дел», в календаре сроков.</div></div>` : '';
+  const taxHtml = tax.length && acc.length ? `<div class="card"><h2 style="margin-top:0">Налоговые сроки, ближайшие 10 дней</h2><div class="muted" style="font-size:12px;margin:-4px 0 6px">Справка: сдаёт и платит бухгалтер клиента</div>${tax.map(x => `<div class="row" style="padding:4px 0"><span>${esc(x.t)} <span class="muted">· ${esc(x.cname)}</span></span><span style="white-space:nowrap;color:${x.left <= 3 ? 'var(--bad)' : 'var(--hint)'}">${esc(x.ds)}${x.left ? ' · ' + x.left + ' дн.' : ' · сегодня'}</span></div>`).join('')}<div class="muted" style="font-size:12px;margin-top:6px">По налоговому режиму каждого клиента. Режим выбирается в «Потоке дел», в календаре сроков.</div></div>` : '';
   const newIn = BOSS() && (LEAD_NEW || FB_UNREAD) ? `<div class="card" style="margin-bottom:10px;border:1.5px solid var(--accent);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       ${LEAD_NEW ? `<button class="chip on" onclick="finLeave();openLeads()">📞 Новые заявки с сайта: ${LEAD_NEW}</button>` : ''}${FB_UNREAD ? `<button class="chip on" onclick="finLeave();openFeedback()">📬 Новые предложения: ${FB_UNREAD}</button>` : ''}</div>` : '';
   const dt = new Date(), day = dt.getDate() + ' ' + ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][dt.getMonth()];
