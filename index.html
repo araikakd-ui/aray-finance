@@ -3443,7 +3443,7 @@ function clientForm() {
     try {
       USERS = await api('clientAdd', { name: val('cName'), code: val('cCode'), mode: val('cMode'), template: val('cTpl'), activity: val('cAct') });
       if (ME && ME.clients) ME.clients = USERS.clients.slice();   // чтобы новый клиент сразу появился в выборе клиента
-      toast('Клиент создан'); usersDraw();
+      toast(USERS.cloud ? 'Клиент создан, папка в облаке готова' + (USERS.cloud.drop ? ', ссылка для выписок в карточке клиента' : '') : USERS.cloudErr ? 'Клиент создан, но папка в облаке не создалась: ' + USERS.cloudErr : 'Клиент создан'); usersDraw();
     } catch (e) { toast(e.message); this.disabled = false; }
   };
 }
@@ -3847,7 +3847,7 @@ function finDraw() {
     let body = '';
     if (FIN.tab === 'over') body = `<div class="fin-k"><div style="cursor:pointer" onclick="FIN.tab='ops';finDraw();finOpsLoad()"><b>${d.opsNew || 0}</b><span class="muted">операции без статьи</span></div><div><b>${d.wait + d.err}</b><span class="muted">документы на проверке</span></div><div><b>${d.qOpen}</b><span class="muted">вопросы без ответа</span></div><div><b>${d.tasks.length}</b><span class="muted">открытые задачи${d.tasksLate ? ', просрочено ' + d.tasksLate : ''}</span></div></div>
       <div class="muted" style="margin-bottom:10px">Последний документ от клиента: ${esc(d.lastDoc || 'нет')}</div>
-      <div id="finFolderBox"></div><div class="chips" style="margin-bottom:6px"><button class="chip" onclick="finFolder()">📁 Папка клиента</button><button class="chip" onclick="FIN.tab='ops';finDraw();finOpsLoad()">Выписки и операции</button><button class="chip" onclick="finGo('docs')">Документы</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="finGo('reports')">Отчёты</button><button class="chip" onclick="finGo('sheets')">Таблицы (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные</button></div>
+      <div id="finFolderBox"></div>${finDropHtml(d)}<div class="chips" style="margin-bottom:6px"><button class="chip" onclick="finFolder()">📁 Папка клиента</button><button class="chip" onclick="FIN.tab='ops';finDraw();finOpsLoad()">Выписки и операции</button><button class="chip" onclick="finGo('docs')">Документы</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="finGo('reports')">Отчёты</button><button class="chip" onclick="finGo('sheets')">Таблицы (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные</button></div>
       ${BOSS() ? `<div class="fin-chk" style="cursor:default;margin:6px 0 4px"><span class="fin-box ${d.personal ? 'on' : ''}" style="cursor:pointer" title="Включить или выключить" onclick="finPersonalSwitch(${d.personal ? 'false' : 'true'})">${d.personal ? '✓' : ''}</span><span style="flex:1"><b>👛 Личные финансы</b> <span class="muted" style="font-size:13px">${d.personal ? 'включены: у клиента есть вкладка «Личное»' : 'выключены: вкладки «Личное» нет'}</span></span></div>` : ''}
       <h2>Неделя с ${dm(d.week)} <span class="muted">${done(FIN_W, d.checksWeek)}</span></h2>${chk('w', FIN_W, d.checksWeek)}
       <h2>Закрытие месяца: ${MONTHS[Number(mm[1]) - 1].toLowerCase()} ${mm[0]} <span class="muted">${done(FIN_M, d.checksMonth)}</span></h2>${chk('m', FIN_M, d.checksMonth)}
@@ -4841,6 +4841,24 @@ function deskHtml() {
     <div class="btns dk-btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" ${D.busy ? 'disabled' : ''} onclick="deskSave()">${D.busy ? 'Сохраняю…' : 'Сохранить'}</button>
       <button class="btn sec" ${D.busy || !c.saved ? 'disabled' : ''} onclick="deskSave(1)">Вернуть как было</button>
       <button class="btn sec" onclick="deskPreview()">${cli ? 'Посмотреть как ' + (D.role === 'approver' ? 'собственник' : 'сотрудник') : 'Открыть этот стол'}</button></div>`;
+}
+// v142 ссылка загрузки выписок: клиент сам кладёт выписки в свою папку в облаке (только загрузка, без пароля)
+function finDropHtml(d) {
+  if (!d || !d.workFolder || /^EsepDos Документы\//.test(d.workFolder)) return '';
+  return `<div class="card" style="margin:0 0 8px;padding:10px 12px"><div class="row" style="gap:8px;flex-wrap:wrap"><span><b>📤 Ссылка для выписок</b> <span class="muted" style="font-size:13px">клиент загружает выписки сам, без пароля</span></span></div>
+    ${d.drop ? `<div style="margin:6px 0;overflow-wrap:anywhere;font-size:13px"><a href="${esc(d.drop)}" target="_blank" rel="noopener">${esc(d.drop)}</a></div>` : '<div class="muted" style="margin:6px 0">Ссылки пока нет.</div>'}
+    <div class="chips">${d.drop ? `<button class="chip" onclick="finDropCopy()">Скопировать</button>` : ''}<button class="chip" onclick="finDropRenew()">${d.drop ? 'Новая ссылка загрузки' : 'Сделать ссылку'}</button></div><div class="muted" id="finDropMsg" style="font-size:12px;margin-top:4px"></div></div>`;
+}
+function finDropCopy() {
+  const d = FIN.data[FIN.cur] || {}, m = document.getElementById('finDropMsg');
+  try { navigator.clipboard.writeText(d.drop).then(() => { if (m) m.textContent = 'Скопировано: отправьте клиенту.'; }, () => { if (m) m.textContent = 'Не скопировалось: выделите ссылку и скопируйте вручную.'; }); } catch (e) { if (m) m.textContent = 'Выделите ссылку и скопируйте вручную.'; }
+}
+function finDropRenew() {
+  const code = FIN.cur, d = FIN.data[code] || {}, m = document.getElementById('finDropMsg');
+  if (d.drop && !confirm('Сделать новую ссылку? Старая перестанет работать, клиенту нужно будет отправить новую.')) return;
+  if (m) m.textContent = 'Делаю ссылку…';
+  apiFor(code, 'cloudDrop').then(r => { if (FIN.data[code]) FIN.data[code].drop = r.drop; finDraw(); toast('Новая ссылка готова'); })
+    .catch(e => { const x = document.getElementById('finDropMsg'); if (x) x.textContent = 'Не получилось: ' + e.message; });
 }
 // «Проверить чеки»: чеки всех клиентов по очереди, слева фото, справа что распознал ИИ, после решения сразу следующий.
 FIN.chk = { cur: '', doc: null, rej: false, done: {} };
