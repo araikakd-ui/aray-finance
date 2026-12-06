@@ -343,6 +343,10 @@
   .fin-sw { display: inline-flex; background: var(--field); border-radius: 12px; padding: 3px; gap: 2px; }
   .fin-sw button { border: 0; background: none; font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 9px; color: var(--hint); cursor: pointer; }
   .fin-sw button.on { background: var(--bg); color: inherit; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  #viewAsBar { position: fixed; top: 0; left: 0; right: 0; z-index: 10001; background: #f5c518; color: #1d1d1d; padding: 10px 14px; display: flex; gap: 10px; align-items: center; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  #viewAsBar b { color: #1d1d1d; }
+  .imp-x { flex: none; border: 0; border-radius: 10px; background: #1d1d1d; color: #fff; font: inherit; font-weight: 600; padding: 9px 14px; cursor: pointer; }
+  .adm-r { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); margin-top: 8px; }
   .fin-mg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .fin-mg button { margin: 0; text-align: left; border: 0; background: var(--field); color: inherit; font: inherit; padding: 12px; border-radius: 12px; cursor: pointer; }
   .fin-tl4.n1 { grid-template-columns: minmax(0, 1fr); } .fin-tl4.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-tl4.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -424,18 +428,66 @@ function viewAsSet(v) {
   if (v && v.client) try { localStorage.setItem('client', v.client); } catch (e) { /* не критично */ }
   location.reload();
 }
-function viewAsBar() {
-  // v61 (решение Арайлым 03.12.2026): вместо фиолетовой полосы кнопки ролей фирмы в шапке, см. roleRow()
+function viewAsBar() { impBar(); }
+// v117 (просьба Арайлым 06.12.2026, как «Запуск от имени» в 1С): пока финансист под другим пользователем или в приложении
+// клиента, сверху всегда жёлтая полоса «Вы вошли как …» и «✕ Выйти»: одно нажатие, и снова своё рабочее место
+function impFull() { try { return !!(ME && ME.user && ME.user.admin && !VIEW_AS && !FIN.on && sessionStorage.getItem('esepdosFull')); } catch (e) { return false; } }
+function impBar() {
   let bar = document.getElementById('viewAsBar');
-  if (bar) bar.remove(); return;
-  if (!VIEW_AS) return;
+  const full = impFull();
+  if (!VIEW_AS && !full) { if (bar) bar.remove(); document.body.style.paddingTop = ''; return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'viewAsBar'; document.body.insertBefore(bar, document.body.firstChild); }
-  bar.style.cssText = 'position:sticky;top:0;z-index:50;background:#5b4bd6;color:#fff;padding:8px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
-  const mates = (VIEW_AS.mates || []).filter(p => p.id !== VIEW_AS.id);
-  bar.innerHTML = `<span>👁 Как видит <b>${esc(VIEW_AS.name)}</b> (${esc(VIEW_AS.role)}, ${esc(VIEW_AS.clientName)}), только просмотр</span>
-    ${mates.map((p, i) => `<button class="chip" style="background:rgba(255,255,255,.18);color:#fff" data-mate="${i}">→ ${esc(p.name)} (${esc(p.role)})</button>`).join('')}
-    <button class="chip" style="background:#fff;color:#2a2272" onclick="viewAsSet(null)">Вернуться к себе</button>`;
-  bar.querySelectorAll('[data-mate]').forEach(b => b.onclick = () => viewAsSet(Object.assign({}, mates[+b.dataset.mate], { mates: VIEW_AS.mates })));
+  const cn = full ? ((ME.clients || []).find(c => c.code === CLIENT) || {}).name || (ME.client && ME.client.name) || CLIENT : '';
+  bar.innerHTML = (VIEW_AS
+    ? `<div style="min-width:0;flex:1"><div>Вы вошли как: <b>${esc(VIEW_AS.name)}</b></div><div style="font-size:13px;opacity:.8">${esc(VIEW_AS.role)}, ${esc(VIEW_AS.clientName)} · ${VIEW_AS.role === 'собственник' ? 'можно менять' : 'только просмотр'}</div></div>`
+    : `<div style="min-width:0;flex:1"><div>Приложение клиента: <b>${esc(cn)}</b></div><div style="font-size:13px;opacity:.8">вы, полный доступ</div></div>`)
+    + '<button class="imp-x" onclick="impExit()">✕ Выйти</button>';
+  document.body.style.paddingTop = bar.offsetHeight + 'px';   // полоса закреплена сверху, страница начинается под ней
+}
+function impExit() {
+  try { sessionStorage.removeItem('esepdosFull'); } catch (e) { /* не критично */ }
+  if (VIEW_AS) return viewAsSet(null);
+  finOpen();
+}
+// «Администрирование»: все, под кем можно войти, по клиентам, с поиском
+let ADM_Q = '';
+function admOpen() {
+  if (!FIN.on) { FIN.on = true; TAB = 'fin'; CUR = null; document.body.classList.add('fin'); $nav.hidden = true; }
+  FIN.view = 'adm'; ADM_Q = '';
+  finDraw(); impBar(); window.scrollTo(0, 0);
+  if (!ROLE_PEOPLE) api('viewAsList').then(r => { ROLE_PEOPLE = r.people; if (FIN.view === 'adm') finDraw(); }).catch(e => { ROLE_PEOPLE = []; toast(e.message); });
+}
+function admListHtml() {
+  if (!ROLE_PEOPLE) return '<div class="card muted">Загружаю пользователей…</div>';
+  const q = ADM_Q.trim().toLowerCase(), hit = s => !q || String(s || '').toLowerCase().indexOf(q) >= 0;
+  const cl = (ME.clients || []).map(c => ({ code: c.code, name: c.name }));
+  ROLE_PEOPLE.forEach(p => { if (p.client && !cl.some(c => c.code === p.client)) cl.push({ code: p.client, name: p.clientName }); });
+  const rows = cl.map(c => {
+    const ppl = ROLE_PEOPLE.map((p, i) => Object.assign({ i }, p)).filter(p => p.client === c.code && (hit(c.name) || hit(p.name) || hit(p.role)))
+      .sort((a, b) => (a.role === 'собственник' ? 0 : 1) - (b.role === 'собственник' ? 0 : 1));
+    const meRow = (ME.clients || []).some(x => x.code === c.code) && hit(c.name);
+    if (!meRow && !ppl.length) return '';
+    return `<div class="card"><b>${esc(c.name)}</b>
+      ${meRow ? `<div class="adm-r"><div style="flex:1;min-width:0">Я <span class="muted">(полный доступ)</span><div class="muted" style="font-size:13px">все вкладки клиента от вашего имени</div></div><button class="chip" onclick="fullOpen('${esc(c.code)}')">Войти</button></div>` : ''}
+      ${ppl.map(p => `<div class="adm-r"><div style="flex:1;min-width:0">${esc(p.name || p.id)}<div class="muted" style="font-size:13px">${esc(p.role)} · ${p.role === 'собственник' ? 'можно менять' : 'только просмотр'}</div></div><button class="chip" data-adm="${p.i}">Войти</button></div>`).join('')}</div>`;
+  }).join('');
+  return rows || '<div class="card muted">Никого не нашла</div>';
+}
+function admHtml() {
+  return `<h1 style="margin:4px 0 6px">Администрирование</h1>
+    <div class="muted" style="margin:0 2px 10px">Войти под пользователем: приложение откроется так, как его видит этот человек. Сверху будет жёлтая полоса с кнопкой «✕ Выйти», она вернёт вас на рабочее место.</div>
+    <input id="admQ" placeholder="Поиск: клиент или имя" value="${esc(ADM_Q)}" style="margin-bottom:10px">
+    <div id="admList">${admListHtml()}</div>`;
+}
+function admBind() {
+  const inp = document.getElementById('admQ');
+  const bindRows = () => document.querySelectorAll('[data-adm]').forEach(b => b.onclick = () => {
+    const p = ROLE_PEOPLE[+b.dataset.adm]; if (!p) return;
+    try { sessionStorage.removeItem('esepdosFull'); } catch (e) { /* не критично */ }
+    viewAsSet(Object.assign({}, p, { mates: ROLE_PEOPLE.filter(x => x.client === p.client) }));
+  });
+  if (inp) inp.oninput = () => { ADM_Q = inp.value; document.getElementById('admList').innerHTML = admListHtml(); bindRows(); };
+  bindRows();
 }
 // Выбор роли (v39, просьба Арайлым 01.12): один список, как выбор клиента. «Я: администратор», «Финансист»,
 // дальше люди клиентов для просмотра их глазами. Позже сюда же «Руководитель».
@@ -1387,7 +1439,7 @@ function personalRows(D) {
   });
   return rows;
 }
-let PTODO_ALL = false, PLIM = '';
+let PTODO_ALL = false, PLIM = '', PTODO_MORE = false;   // v119 PTODO_MORE: открыт весь список вопросов
 // «Вопрос»: уточнение без статьи, ответ текстом (или голосовым боту); платёж: выбрать статью
 const isQ = t => t.bank === 'Вопрос';
 const isDone = t => isQ(t) ? !!t.comment : !!(t.answer || t.comment);   // без статьи, но с пояснением: разберет Арайлым
@@ -1397,20 +1449,18 @@ function todoHtml(D) {
   const list = (PTODO_ALL ? all : open).slice().sort((a, b) => (b.bank === 'Вопрос') - (a.bank === 'Вопрос') || (dkey(b) < dkey(a) ? -1 : 1));   // вопросы сверху, потом свежие
   // v137: вопросы агента по контрагенту одной карточкой (поле counterparty), варианты кнопками (options, до 5)
   const grp = {}; list.filter(t => !isQ(t) && t.counterparty).forEach(t => { (grp[t.counterparty] = grp[t.counterparty] || []).push(t); });
-  const cards = Object.keys(grp).map(k => { const g = grp[k], sum = g.reduce((a, t) => a + t.sum, 0), done = g.every(isDone), opt = [...new Set(g.flatMap(t => t.options || []))].slice(0, 5), ans = g[0].answer || '';
+  const cardsArr = Object.keys(grp).map(k => { const g = grp[k], sum = g.reduce((a, t) => a + t.sum, 0), done = g.every(isDone), opt = [...new Set(g.flatMap(t => t.options || []))].slice(0, 5), ans = g[0].answer || '';
     const ds = g.map(t => t.date).sort((a, b) => a.split('.').reverse().join('') < b.split('.').reverse().join('') ? -1 : 1);
-    return `<div style="border-top:1px solid var(--line);padding:8px 0" data-tgrp="${esc(g.map(t => t.id).join(','))}">
+    return { html: `<div style="border-top:1px solid var(--line);padding:8px 0" data-tgrp="${esc(g.map(t => t.id).join(','))}">
       <div class="row"><b>${esc(k)}</b><b class="${sum < 0 ? '' : 'under'}">${sum > 0 ? '+' : ''}${tg0(sum)}</b></div>
       <div class="muted">${g.length} ${plural(g.length, 'операция', 'операции', 'операций')}${ds.length ? ' · ' + esc(ds[0] === ds[ds.length - 1] ? ds[0] : ds[0] + ' - ' + ds[ds.length - 1]) : ''}${done && ans ? ' · <span class="under">' + esc(ans) + (g[0].by ? ' (' + esc(g[0].by) + ')' : '') + '</span>' : ''}</div>
       <div class="chips" style="margin-top:6px">${opt.map(o => `<button class="chip ${o === ans ? 'on' : ''}" data-gopt="${esc(o)}">${esc(o)}</button>`).join('')}</div>
       <div style="display:flex;gap:6px;margin-top:6px"><input data-gcom placeholder="${opt.length ? 'или свой ответ' : 'ваш ответ: что это'}" value="${esc(ans && opt.indexOf(ans) < 0 ? ans : '')}"><button class="btn" data-gsave style="width:auto;padding:8px 12px">Сохранить</button></div>
       <div class="muted" style="font-size:12px;margin-top:4px">Ответ один на все операции этого контрагента</div>
-    </div>`; }).join('');
+    </div>`, sum }; });
   const opts = (t, v) => `<option value="">выберите статью</option>` + ['Траты', 'Не траты', 'Пришло'].map(sec => `<optgroup label="${sec}">${pansList().filter(x => x[0] === sec && (t.sum < 0 ? sec !== 'Пришло' : true)).map(x => `<option ${x[2] === v ? 'selected' : ''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('');
-  return `<div class="card">
-    <div class="muted" style="margin-bottom:6px">Сверху вопросы финансиста: напишите ответ или отправьте голосовое боту в Telegram (можно по-казахски). Ниже крупные платежи от 20 000, которые непонятно куда отнести: выберите статью и нажмите «Сохранить», цифры пересчитаются сразу.</div>
-    <div class="chips"><button class="chip ${PTODO_ALL ? '' : 'on'}" data-tall="0">Не разобрано ${open.length}</button><button class="chip ${PTODO_ALL ? 'on' : ''}" data-tall="1">Все ${all.length}</button></div>
-    ${cards}${list.length ? list.filter(t => isQ(t) || !t.counterparty).map(t => isQ(t) ? `<div style="border-top:1px solid var(--line);padding:8px 0" data-tid="${esc(t.id)}">
+  // v119 (Арайлым 06.12.2026): агент присылает все вопросы сразу. Сверху вопросы финансиста и 5 самых крупных, остальное по кнопке «Показать все»
+  const one = t => isQ(t) ? `<div style="border-top:1px solid var(--line);padding:8px 0" data-tid="${esc(t.id)}">
       <div class="row"><b>❓ ${esc(t.who)}</b>${t.sum ? `<b>${tg0(t.sum)}</b>` : ''}</div>
       ${t.comment ? `<div class="muted"><span class="under">ответила ${esc(t.by || '')}</span></div>` : ''}
       <textarea data-tcom rows="2" placeholder="ответ" style="margin-top:6px;width:100%">${esc(t.comment)}</textarea>
@@ -1421,7 +1471,15 @@ function todoHtml(D) {
       <select data-tans style="margin-top:6px">${opts(t, t.answer)}</select>
       <div style="display:flex;gap:6px;margin-top:6px"><input data-tcom placeholder="комментарий" value="${esc(t.comment)}"><button class="btn" data-tsave style="width:auto;padding:8px 12px">Сохранить</button></div>
       ${isQ(t) ? '' : '<div class="muted" style="font-size:12px;margin-top:4px">Если не знаете статью, напишите в комментарии, что это</div>'}
-    </div>`).join('') : cards ? '' : '<div class="muted" style="padding:8px 0">Всё разобрано 👍</div>'}
+    </div>`;
+  const qs = list.filter(isQ).map(t => ({ html: one(t) }));
+  const more = cardsArr.concat(list.filter(t => !isQ(t) && !t.counterparty).map(t => ({ html: one(t), sum: t.sum }))).sort((a, b) => Math.abs(b.sum) - Math.abs(a.sum));
+  const PTODO_TOP = 5, units = qs.concat(more), shown = qs.concat(PTODO_MORE ? more : more.slice(0, PTODO_TOP)), rest = PTODO_MORE ? 0 : Math.max(0, more.length - PTODO_TOP);
+  return `<div class="card">
+    <div class="muted" style="margin-bottom:6px">Сверху вопросы финансиста: напишите ответ или отправьте голосовое боту в Telegram (можно по-казахски). Ниже крупные платежи от 20 000, которые непонятно куда отнести: выберите статью и нажмите «Сохранить», цифры пересчитаются сразу.</div>
+    <div class="chips"><button class="chip ${PTODO_ALL ? '' : 'on'}" data-tall="0">Не разобрано ${open.length}</button><button class="chip ${PTODO_ALL ? 'on' : ''}" data-tall="1">Все ${all.length}</button></div>
+    ${units.length ? shown.map(u => u.html).join('') : '<div class="muted" style="padding:8px 0">Всё разобрано 👍</div>'}
+    ${rest > 0 || PTODO_MORE && more.length > PTODO_TOP ? `<button class="btn" data-tmore style="margin-top:8px;background:transparent;color:var(--accent);border:1px solid var(--line)">${PTODO_MORE ? 'Свернуть, показать первые ' + PTODO_TOP : 'Показать все вопросы: ещё ' + rest + ' ›'}</button>` : ''}
   </div>`;
 }
 // v116 личные вопросы рисуются и на «Вопросах» (вкладка «Личное»): перерисовка того экрана, где они открыты
@@ -1429,6 +1487,7 @@ let TODO_REDRAW = null;
 function todoRedraw() { (TODO_REDRAW || drawPersonal)(); }
 function bindTodo() {
   $app.querySelectorAll('[data-tall]').forEach(b => b.onclick = () => { PTODO_ALL = b.dataset.tall === '1'; todoRedraw(); });
+  $app.querySelectorAll('[data-tmore]').forEach(b => b.onclick = () => { PTODO_MORE = !PTODO_MORE; todoRedraw(); });
   const gsave = async (box, item) => {
     const ids = box.dataset.tgrp.split(','), ts = ids.map(id => PDATA.todo.find(x => x.id === id)).filter(Boolean), old = ts.map(t => ({ answer: t.answer, comment: t.comment, by: t.by }));
     ts.forEach(t => Object.assign(t, { answer: item, comment: '', by: ME.user.name }));
@@ -2548,7 +2607,7 @@ function attnHtml(s, t) {
   const P = ME.user.personal ? (PDATA || cget(ckey('personal', {}))) : null;
   if (P) {
     const q = (P.todo || []).filter(x => !isDone(x)).length;
-    if (q) items.push(['❓ Вопросы и платежи без ответа', q, 'personal']);
+    if (q) items.push(['👛 Личные вопросы без ответа', q, 'pq']);   // v119 ведёт на «Вопросы → Личное»
     const mm = monthNow(), rows = personalRows(P), lim = {};
     (P.ref || []).filter(x => x.kind === 'Лимит' && x.month > 0).forEach(x => { lim[x.name] = x.month; });
     Object.keys(lim).forEach(g => {
@@ -2630,6 +2689,7 @@ function bindAttn() {
     else if (g === 'err') { DOCFILTER = 'Ошибка распознавания'; goFrom('docs'); }
     else if (g === 'buy') goFrom('buy');
     else if (g === 'personal') goFrom('personal');
+    else if (g === 'pq') { ASKSEG = 'pers'; goFrom('ask'); }
     else if (g === 'q' || g === 'tasks') goFrom('ask');
     else if (g === 'chat') { CHATN = 0; askBadge(); openChatOwner(); }
     else if (g === 'unc') { UNC_OPEN = !UNC_OPEN; const el = document.getElementById('tdAttn'); if (el && TODAY) { el.innerHTML = attnHtml(LASTSUM, TODAY); bindAttn(); } }
@@ -3792,8 +3852,9 @@ function finBackBar() {
   if (!b) { b = document.createElement('div'); b.id = 'finBack'; $app.parentNode.insertBefore(b, $app); }
   const nm = (ME.client && ME.client.name) || '', who = ME.user.name || (ME.user.admin ? 'Финансист' : ME.user.approver ? 'Собственник' : 'Сотрудник');
   const head = nm ? `<div class="cab-h"><span class="av">${esc(nm.replace(/^(ТОО|ИП|АО)\s+/i, '').replace(/[«»"]/g, '').trim().charAt(0).toUpperCase() || '•')}</span><div style="min-width:0"><b>${esc(nm)}</b><div class="muted">${esc(who)}</div></div></div>` : '';
-  b.innerHTML = `<div style="display:flex;align-items:center;gap:10px;min-width:0">${BACKTO ? '<button class="chip" onclick="goBack()">‹ Назад</button>' : ME.user.admin && !VIEW_AS ? '<button class="chip" onclick="finOpen()">‹ Рабочее место</button>' : ''}${head}</div>` + '<div style="display:flex;flex:none">' + dotsBtn() + thmBtn() + '</div>';
-  roleRow(b);
+  b.innerHTML = `<div style="display:flex;align-items:center;gap:10px;min-width:0">${BACKTO ? '<button class="chip" onclick="goBack()">‹ Назад</button>' : ME.user.admin && !VIEW_AS && !impFull() ? '<button class="chip" onclick="finOpen()">‹ Рабочее место</button>' : ''}${head}</div>` + '<div style="display:flex;flex:none">' + dotsBtn() + thmBtn() + '</div>';
+  const rr = document.getElementById('roleRow'); if (rr) rr.remove();   // v117: кнопки ролей убраны, вход под пользователем через «Администрирование»
+  impBar();
 }
 // v61 кнопки ролей выбранной фирмы: [Я] [Собственник] [Сотрудник]; имена только если людей с одной ролью несколько
 const ROLE_ORDER = ['собственник', 'сотрудник'];
@@ -3839,7 +3900,7 @@ function finOpen() {
   if (BOSS() && !FIN.team.users) finTeamLoad();
   if (FIN.view === 'rep') { FIN.close.month = finPrevMonth().ym; FIN.close.data = null; } if (FIN.view === 'leads') finLeadsLoad();   // v141 первый пункт меню из конструктора
   document.body.classList.add('fin'); $nav.hidden = true; if (tg) tg.BackButton.hide();
-  finDraw(); finLoad(); roleSelFill(); window.scrollTo(0, 0);
+  finDraw(); finLoad(); roleSelFill(); impBar(); window.scrollTo(0, 0);
 }
 function finLeave() { FIN.on = false; document.body.classList.remove('fin'); $nav.hidden = false; finNavDraw(); finBackBar(); }
 async function finGo(tab, docId) {
@@ -3871,7 +3932,7 @@ function finTick(kind, key) {
 }
 function finDraw() {
   finNavDraw();
-  const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${roleSelHtml('fin')}<button class="chip" style="flex:none" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">Обновить</button>${dotsBtn()}${thmBtn()}</div>` + finTabsHtml();
+  const finHead = `<div style="display:flex;gap:8px;align-items:flex-start"><button class="chip" style="flex:1;min-width:0;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="admOpen()">🔑 Администрирование</button><button class="chip" style="flex:none" aria-label="Обновить" title="Обновить" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">🔄</button>${dotsBtn()}${thmBtn()}</div>` + finTabsHtml();
   if (FIN.view === 'boss') { $app.innerHTML = finHead + finBossHtml(); return; }
   if (FIN.view === 'team') { $app.innerHTML = finHead + finTeamHtml(); return; }
   if (FIN.view === 'leads') { $app.innerHTML = finHead + finLeadsHtml(); return; }
@@ -3884,6 +3945,7 @@ function finDraw() {
   if (FIN.view === 'agents') { $app.innerHTML = finHead + finAgentsHtml(); return; }
   if (FIN.view === 'assist') { $app.innerHTML = finHead + finAssistHtml(); return; }
   if (FIN.view === 'desk') { $app.innerHTML = finHead + deskHtml(); return; }
+  if (FIN.view === 'adm') { $app.innerHTML = finHead + admHtml(); admBind(); return; }
   if (FIN.cur === '*') { $app.innerHTML = finHead + finStartHtml(); return; }
   const cl = ME.clients || [], d = FIN.data[FIN.cur], st = finStatus(d);
   const sum = k => cl.reduce((a, c) => { const x = FIN.data[c.code]; return a + (x && !x.error && x.mode !== 'invoices' ? (k === 'tasks' ? x.tasks.length : x[k]) : 0); }, 0);
@@ -5152,7 +5214,7 @@ function finBossHtml() {
     t_eavr: () => tile(eavrN, 'Счета без ЭАВР', eavr.length ? eavr.map(c => esc(c.name)).join(', ').slice(0, 60) : 'все с актами', eavr.length ? `FIN.view='panel';FIN.cur='${esc(eavr[0].code)}';finDraw()` : '', 1) };
   const b = (ico, label, js, n) => `<button onclick="${js}">${ico} ${label}${n ? ` <b style="color:var(--bad)">${n}</b>` : ''}</button>`;
   const mg = `<div class="card"><h2 style="margin-top:0">Управление</h2><div class="fin-mg">
-    ${b('📞', 'Заявки', "finNavGo('leads')", LEAD_NEW)}${b('📬', 'Предложения', 'finLeave();openFeedback()', FB_UNREAD)}${b('👥', 'Пользователи и доступы', 'finLeave();openUsers()')}${b('➕', 'Новый клиент', 'finLeave();openUsers().then(()=>clientForm())')}
+    ${b('📞', 'Заявки', "finNavGo('leads')", LEAD_NEW)}${b('📬', 'Предложения', 'finLeave();openFeedback()', FB_UNREAD)}${b('🔑', 'Администрирование', 'admOpen()')}${b('👥', 'Пользователи и доступы', 'finLeave();openUsers()')}${b('➕', 'Новый клиент', 'finLeave();openUsers().then(()=>clientForm())')}
     ${b('📊', 'Таблицы (Excel)', 'finLeave();openSheets()')}${b('🤖', 'Агенты', "FIN.view='agents';finDraw();finAgLoad()")}${b('✦', 'Ассистент', "FIN.view='assist';finDraw();finAsLoad()")}${b('🧑‍💼', 'Команда', "finNavGo('team')")}${b('🧩', 'Конструктор столов', "deskOpen()")}</div></div>`;
   return `<h1 style="margin:4px 0 10px">Руководитель <span class="muted" style="font-size:14px;font-weight:400">команда, заявки, управление</span></h1>${finLoadingHtml()}${deskBlocks('admin', tl, {
     team: `<div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Команда</h2><button class="chip" onclick="finNavGo('team')">Подробно ›</button></div>${finTeamTable(true)}</div>`,
