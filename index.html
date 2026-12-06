@@ -3913,6 +3913,7 @@ function finDraw() {
     if (FIN.tab === 'rep') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="finGo('reports')">ОПиУ и ДДС (отчёты клиента)</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="FIN.tab='piv';finDraw();finPivLoad()">ДДС по выпискам</button><button class="chip" onclick="FIN.view='close';finDraw();finCloseLoad()">Закрытие месяца</button><button class="chip" onclick="finMoney()">💰 Деньги и мастера</button></div>
       <div class="chips" style="margin-top:4px"><button class="chip on" onclick="finTabGo('pl')">🔄 Обновить отчёт за месяц из журнала</button></div>
       <div class="chips"><button class="chip" onclick="finLeave();openSheets(FIN.cur)">📊 Таблицы клиента (Excel)</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
+      ${finWfHtml()}
       <div class="muted" style="margin-top:8px">ОПиУ и аналитика открываются экраном клиента, назад через «Сводку».</div>${finRepChart()}`;
     if (FIN.tab === 'ref') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="FIN.tab='ops';FIN.ops.rules=true;finDraw();finOpsLoad()">Правила статей</button><button class="chip" onclick="finGo('sheets')">Все таблицы клиента (Excel)</button></div>
       <div class="muted">Статьи, товары, сотрудники и настройки клиента пока правятся через «Таблицы (Excel)»: скачать лист, поправить, загрузить обратно.</div>`;
@@ -5344,6 +5345,21 @@ function finPmSave(id, pm) {
   apiFor(FIN.cur, 'opsSet', { ids: [id], pm }).then(() => { toast(pm ? 'Прибыль этой операции пойдёт в ' + MONTHS[Number(pm.slice(5)) - 1].toLowerCase() : 'Месяц как у оплаты'); const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (op) op.pm = pm; })
     .catch(e => { toast('Не сохранилось: ' + e.message); finOpsLoad(true); });
 }
+// v115 рабочие файлы финансиста (этап «Отчётные Excel», шаг 2): 4 Excel по клиенту в облако и на скачивание. Клиенту не отдаются.
+FIN.wf = { code: '', busy: false, data: null };
+function finWfHtml() {
+  const w = FIN.wf, d = w.code === FIN.cur ? w.data : null;
+  const files = d ? d.files.map((f, i) => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line);gap:8px"><span style="min-width:0"><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(f.tabs.join(' · '))}</div></span><span class="chips" style="flex:none;margin:0">${f.url ? `<a class="chip on" href="${esc(f.url)}" target="_blank" rel="noopener">Открыть в облаке</a>` : ''}<button class="chip" onclick="finWfDl(${i})">📥 Скачать</button></span></div>`).join('') : '';
+  return `<div class="card" style="margin-top:8px"><div class="row"><b>📁 Рабочие файлы (только для нас)</b><button class="chip on" onclick="finWfMake()" ${w.busy ? 'disabled' : ''}>${w.busy ? 'Собираю…' : d ? 'Собрать заново' : 'Собрать 4 файла'}</button></div>
+    <div class="muted" style="font-size:13px;margin-top:4px">ОПиУ, ДДС, Учёт и работа, Личное (если включено). Из тех же цифр, что отчёты. Пока месяц не закрыт, в файлах пометка «Предварительно». Клиенту эти файлы не отправляются. Правки в файлах пока не переносятся в приложение: разносите в приложении, файлы смотрите.</div>
+    ${d ? `<div class="muted" style="margin-top:6px">${esc(d.mark)}${d.files.some(f => f.url) ? ' Файлы лежат в облаке клиента, папка «EsepDos листы».' : ''}</div>` + files : ''}</div>`;
+}
+function finWfMake() {
+  const code = FIN.cur; FIN.wf = { code, busy: true, data: null }; finDraw();
+  apiFor(code, 'workFiles', {}).then(r => { FIN.wf = { code, busy: false, data: r }; finDraw(); toast('Файлы собраны: ' + r.files.length); })
+    .catch(e => { FIN.wf = { code, busy: false, data: null }; finDraw(); toast('Не получилось: ' + e.message); });
+}
+function finWfDl(i) { const f = FIN.wf.data && FIN.wf.data.files[i]; if (f) b64save({ name: f.name, data: f.data }, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
 function finOpsNote(id) {
   const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (!op) return;
   const old = (op.comment.split('; ').find(p => /^Комментарий: /.test(p)) || '').replace(/^Комментарий: /, '');
