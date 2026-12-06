@@ -3419,9 +3419,56 @@ function usersDraw() {
       <div class="muted" style="font-size:13px;margin-top:4px">${u.role === 'Администратор' ? 'все клиенты' : esc(cname(u.client))}${d.paused.indexOf(u.client) >= 0 && u.role !== 'Администратор' ? ' · на паузе' : ''}${u.personal ? ' · видит «Личное»' : ''} · Telegram ID ${esc(u.id)}</div></div>`).join('') +
     `<div class="btns"><button class="btn" onclick="userForm(0)">Добавить человека</button></div>
     <h1 style="margin-top:22px">Клиенты</h1>` +
-    d.clients.map(c => `<div class="card" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.name)}</b><span class="muted">${esc(c.code)}${d.paused.indexOf(c.code) >= 0 ? ' · на паузе' : ''}</span></div>`).join('') +
-    `<div class="btns"><button class="btn sec" onclick="clientForm()">Новый клиент</button></div>`;
+    d.clients.map(c => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="flex:1">${esc(c.name)}</b><span class="muted">${esc(c.code)}${d.paused.indexOf(c.code) >= 0 ? ' · на паузе' : ''}</span>${c.code !== 'esepdos' ? `<button class="chip" onclick="clientCloseForm('${esc(c.code)}')">Закрыть</button>` : ''}</div>`).join('') +
+    `<div class="btns"><button class="btn sec" onclick="clientForm()">Новый клиент</button></div>` +
+    ((d.closed || []).length ? `<h1 style="margin-top:22px">Закрытые клиенты</h1><div class="muted" style="margin-bottom:8px">Данные хранятся 30 дней после закрытия: за это время скачайте их и отправьте клиенту. Потом удаление навсегда (делает Сервер по вашему «да»).</div>` +
+      d.closed.map(c => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.name)}</b><span class="muted">закрыт ${esc(c.at)}</span></div>
+        <div style="margin:6px 0;font-size:13px;${c.left <= 0 ? 'color:#c0392b;font-weight:600' : ''}" class="${c.left <= 0 ? '' : 'muted'}">${c.left > 0 ? 'Осталось ' + c.left + ' дн. до удаления' : '30 дней прошли: пора удалить навсегда (скажите Серверу)'}${c.workFolder ? ' · файлы клиента: папка Work / ' + esc(c.workFolder) : ''}</div>
+        <div class="chips"><button class="chip" onclick="clientExportDl('${esc(c.code)}')">📥 Скачать все данные (Excel)</button><button class="chip" onclick="clientReopen('${esc(c.code)}')">Вернуть клиента</button></div></div>`).join('') : '');
   window.scrollTo(0, 0);
+}
+function clientCloseForm(code) {
+  const c = USERS.clients.find(x => x.code === code); if (!c) return;
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="usersDraw()">‹ Назад</button></div><h1>Закрыть клиента</h1>
+    <div class="card"><b>${esc(c.name)}</b>
+      <div style="margin-top:8px">Что произойдёт:</div>
+      <div class="muted" style="margin-top:4px;line-height:1.5">1. Люди клиента больше не смогут войти, клиент пропадёт из списков и у агентов.<br>2. Ссылка для загрузки выписок перестанет работать.<br>3. Данные хранятся ещё 30 дней: их можно скачать и отправить клиенту. Клиента можно вернуть.<br>4. Через 30 дней приложение напомнит удалить данные навсегда.</div>
+      <label class="muted" style="display:block;margin-top:12px">Для подтверждения впишите название клиента: <b>${esc(c.name)}</b></label><input id="clName" autocomplete="off">
+    </div>
+    <div class="btns"><button class="btn" id="clGo" style="background:#c0392b">Закрыть клиента</button></div>`;
+  window.scrollTo(0, 0);
+  document.getElementById('clGo').onclick = async function () {
+    this.disabled = true;
+    try {
+      USERS = await api('clientClose', { code: code, confirm: document.getElementById('clName').value.trim() });
+      if (ME && ME.clients) ME.clients = USERS.clients.slice();
+      if (CLIENT === code && USERS.clients[0]) CLIENT = USERS.clients[0].code;
+      toast('Клиент закрыт' + (USERS.dropOff === 'ok' ? ', ссылка для выписок отключена' : USERS.dropOff ? '. Ссылку для выписок отключить не получилось: ' + USERS.dropOff : ''));
+      usersDraw();
+    } catch (e) { toast(e.message); this.disabled = false; }
+  };
+}
+async function clientReopen(code) {
+  const c = (USERS.closed || []).find(x => x.code === code);
+  if (!confirm('Вернуть клиента «' + (c ? c.name : code) + '»? Его люди снова смогут войти. Ссылку для выписок финансист выдаст заново кнопкой «Новая ссылка».')) return;
+  try {
+    USERS = await api('clientReopen', { code: code });
+    if (ME && ME.clients) ME.clients = USERS.clients.slice();
+    toast('Клиент возвращён'); usersDraw();
+  } catch (e) { toast(e.message); }
+}
+async function clientExportDl(code) {
+  toast('Готовлю файл, это может занять до минуты…');
+  try {
+    const j = await api('clientExport', { code: code });
+    const bin = atob(j.data), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast(IN_TG ? 'Если файл не скачался, откройте app.esepdos.kz в браузере' : 'Файл скачан');
+  } catch (e) { toast('Не получилось: ' + e.message); }
 }
 function clientForm() {
   const d = USERS;
