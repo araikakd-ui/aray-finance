@@ -378,6 +378,8 @@
   <button data-fv="team" onclick="finNavGo('team')" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg>Команда</button>
   <button data-fv="leads" onclick="finNavGo('leads')" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Заявки<span class="nb" id="finLeadNb" hidden></span></button>
   <button data-fv="today" onclick="finNavGo('today')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Сегодня</button>
+  <button data-fv="bank" onclick="finNavGo('bank')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Банк и касса</button>
+  <button data-fv="ops" onclick="finNavGo('ops')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Операции</button>
   <button data-fv="clients" onclick="finNavGo('clients')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg>Клиенты</button>
   <button data-fv="close" onclick="finNavGo('close')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2 2 4-4"/></svg>Закрытие месяца</button>
   <button data-fv="qs" onclick="finNavGo('qs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Вопросы<span class="nb" id="finQsNb" hidden></span></button>
@@ -3896,7 +3898,7 @@ function finEntry() {
 function finOpen() {
   try { sessionStorage.removeItem('esepdosFull'); } catch (e) { /* не критично */ }
   FIN.on = true; TAB = 'fin'; CUR = null; FIN.tab = 'over';
-  FIN.cur = '*'; FIN.view = deskFirst(BOSS() ? 'admin' : 'fin');   // v140: финансист начинает с «Сегодня», руководитель с «Руководитель» (решение Арайлым 05.12.2026)
+  FIN.cur = '*'; FIN.pick = ''; FIN.view = deskFirst(BOSS() ? 'admin' : 'fin');   // v140: финансист начинает с «Сегодня», руководитель с «Руководитель» (решение Арайлым 05.12.2026)
   if (BOSS() && !FIN.team.users) finTeamLoad();
   if (FIN.view === 'rep') { FIN.close.month = finPrevMonth().ym; FIN.close.data = null; } if (FIN.view === 'leads') finLeadsLoad();   // v141 первый пункт меню из конструктора
   document.body.classList.add('fin'); $nav.hidden = true; if (tg) tg.BackButton.hide();
@@ -3932,7 +3934,7 @@ function finTick(kind, key) {
 }
 function finDraw() {
   finNavDraw();
-  const finHead = `<div style="display:flex;gap:8px;align-items:flex-start"><button class="chip" style="flex:1;min-width:0;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="admOpen()">🔑 Администрирование</button><button class="chip" style="flex:none" aria-label="Обновить" title="Обновить" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">🔄</button>${dotsBtn()}${thmBtn()}</div>` + finTabsHtml();
+  const finHead = `<div style="display:flex;gap:8px;align-items:flex-start">${finBossMode() ? `<button class="chip" style="flex:1;min-width:0;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="admOpen()">🔑 Администрирование</button>` : finPickBtn()}<button class="chip" style="flex:none" aria-label="Обновить" title="Обновить" onclick="FIN.data={};finDraw();finLoad();if(FIN.view==='close')finCloseLoad(true)">🔄</button>${dotsBtn()}${thmBtn()}</div>` + finTabsHtml();
   if (FIN.view === 'boss') { $app.innerHTML = finHead + finBossHtml(); return; }
   if (FIN.view === 'team') { $app.innerHTML = finHead + finTeamHtml(); return; }
   if (FIN.view === 'leads') { $app.innerHTML = finHead + finLeadsHtml(); return; }
@@ -3946,6 +3948,8 @@ function finDraw() {
   if (FIN.view === 'assist') { $app.innerHTML = finHead + finAssistHtml(); return; }
   if (FIN.view === 'desk') { $app.innerHTML = finHead + deskHtml(); return; }
   if (FIN.view === 'adm') { $app.innerHTML = finHead + admHtml(); admBind(); return; }
+  if (FIN.view === 'bank') { $app.innerHTML = finHead + finBankHtml(); return; }
+  if (FIN.view === 'ops') { $app.innerHTML = finHead + finOpsAllHtml(); return; }
   if (FIN.cur === '*') { $app.innerHTML = finHead + finStartHtml(); return; }
   const cl = ME.clients || [], d = FIN.data[FIN.cur], st = finStatus(d);
   const sum = k => cl.reduce((a, c) => { const x = FIN.data[c.code]; return a + (x && !x.error && x.mode !== 'invoices' ? (k === 'tasks' ? x.tasks.length : x[k]) : 0); }, 0);
@@ -4785,7 +4789,7 @@ function finPanelHtml() {
 // Готово: отмеченные шаги недели и закрытия месяца плюс свои дела, сделанные за 7 дней.
 FIN.flow = { cli: '', add: false };
 function finOpenJs(code, tab) {
-  return `FIN.view='panel';FIN.cur='${esc(code)}';FIN.tab='${tab}';finDraw();${tab === 'ops' ? 'finOpsLoad()' : tab === 'rec' ? 'finRecLoad()' : tab === 'piv' ? 'finPivLoad()' : tab === 'chat' ? "CHAT.mode='fin';CHAT.data=null;chatLoad(FIN.cur,finDraw)" : ''}`;
+  return `FIN.view='panel';FIN.cur='${esc(code)}';FIN.pick='${esc(code)}';FIN.tab='${tab}';finDraw();${tab === 'ops' ? 'finOpsLoad()' : tab === 'rec' ? 'finRecLoad()' : tab === 'piv' ? 'finPivLoad()' : tab === 'chat' ? "CHAT.mode='fin';CHAT.data=null;chatLoad(FIN.cur,finDraw)" : ''}`;
 }
 function finPrevMonth() { const t = new Date(), d = new Date(t.getFullYear(), t.getMonth() - 1, 1); return { name: MONTHS[d.getMonth()].toLowerCase(), mm: ('0' + (t.getMonth() + 1)).slice(-2), ym: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) }; }
 function finAuto(c, d) {
@@ -4873,9 +4877,10 @@ function finViewOwner() {
 // Скрытие меняет только то, что видно на экране; права доступа остаются прежними. Без сохранённой настройки всё как было.
 const DESK_ROLES = [['admin', 'Администратор', 'вы в режиме «Я руководитель»'], ['fin', 'Финансист', 'нанятый финансист и вы в режиме «Я финансист»'], ['approver', 'Проверяет', 'собственник клиента'], ['uploader', 'Загружает', 'сотрудник клиента']];
 const DESK_DEF = {
-  admin: { nav: [['boss', 'Руководитель'], ['today', 'Мои клиенты'], ['team', 'Команда'], ['leads', 'Заявки']],
+  // v120 (решение Арайлым 06.12.2026): одно меню из 5 вкладок, без «Я руководитель / Я финансист»; «Клиенты» и «Закрытие месяца» ушли в «Операции»
+  admin: { nav: [['boss', 'Руководитель'], ['today', 'Сегодня'], ['ops', 'Операции'], ['qs', 'Вопросы'], ['rep', 'Отчёты'], ['team', 'Команда', 0], ['leads', 'Заявки', 0]],
     blocks: [['t_leads', 'Плитка «Новые заявки»'], ['t_fb', 'Плитка «Предложения с сайта»'], ['t_late', 'Плитка «Отстающие клиенты»'], ['t_eavr', 'Плитка «Счета без ЭАВР»'], ['team', 'Команда (кто сколько ведёт)'], ['manage', 'Управление (кнопки)'], ['aibal', 'Балансы ИИ']] },
-  fin: { nav: [['today', 'Сегодня'], ['clients', 'Клиенты'], ['close', 'Закрытие месяца'], ['qs', 'Вопросы'], ['rep', 'Отчёты']],
+  fin: { nav: [['today', 'Сегодня'], ['bank', 'Банк и касса'], ['ops', 'Операции'], ['qs', 'Вопросы'], ['rep', 'Отчёты'], ['clients', 'Клиенты', 0], ['close', 'Закрытие месяца', 0]],
     blocks: [['t_ops', 'Плитка «Разнести операции»'], ['t_chk', 'Плитка «Проверить чеки»'], ['t_ans', 'Плитка «Ответить клиентам»'], ['t_rep', 'Плитка «Отчёты за месяц»'], ['todo', 'Что сделать сегодня'], ['tax', 'Налоговые сроки']] },
   approver: { nav: [['home', 'Сводка'], ['reports', 'Отчёты'], ['ask', 'Вопросы'], ['me', 'Компания'], ['docs', 'Документы', 0], ['an', 'Аналитика', 0], ['buy', 'Закупка', 0]],
     blocks: [['attn', 'Требует внимания'], ['cash', 'Касса'], ['alt', 'Сегодня и неделя (если подключён Altegio)'], ['wage', 'Зарплата сотрудникам'], ['kpi', 'Главные цифры месяца'], ['main', 'Главное за месяц'], ['flow', 'Деньги за месяц'], ['pay', 'Платежи на месяц вперёд'], ['docs', 'Документы за месяц']] },
@@ -4887,7 +4892,8 @@ function deskCfg(role) {
     (saved || []).forEach(x => { const d = def.find(z => z[0] === x.k); if (d && !out.some(o => o.k === x.k)) out.push({ k: x.k, on: !!x.on, label: x.label || '', def: d[1] }); });
     def.forEach(d => { if (!out.some(o => o.k === d[0])) out.push({ k: d[0], on: d[2] !== 0, label: '', def: d[1] }); });
     return out; };
-  const c = { nav: mk(D.nav, S && S.nav), blocks: mk(D.blocks, S && S.blocks), saved: !!S, at: S && S.at || '' };
+  const sn = S && S.nav && (role !== 'admin' && role !== 'fin' || S.nav.some(x => x.k === 'ops')) ? S.nav : null;   // v120: меню, сохранённое до новой схемы, не берём
+  const c = { nav: mk(D.nav, sn), blocks: mk(D.blocks, S && S.blocks), saved: !!S, at: S && S.at || '' };
   if (!c.nav.some(x => x.on)) c.nav[0].on = true;
   const h = c.nav.find(x => x.k === 'home'); if (h) h.on = true;   // со «Сводки» приложение открывается, она всегда в меню
   return c;
@@ -4996,14 +5002,21 @@ function finDropRenew() {
 }
 // «Проверить чеки»: чеки всех клиентов по очереди, слева фото, справа что распознал ИИ, после решения сразу следующий.
 FIN.chk = { cur: '', doc: null, rej: false, done: {} };
-function finNavCur() { return FIN.view === 'panel' ? 'clients' : FIN.view === 'checks' ? 'today' : FIN.view === 'agents' || FIN.view === 'assist' || FIN.view === 'desk' ? 'boss' : FIN.view; }
+function finNavCur() {
+  const v = FIN.view;
+  if (v === 'panel') return FIN.cur === '*' ? 'today' : ['ops', 'piv', 'rec'].indexOf(FIN.tab) >= 0 ? 'bank' : 'ops';
+  if (v === 'close' || v === 'checks') return 'ops';
+  if (v === 'flow') return 'today';
+  return v === 'agents' || v === 'assist' || v === 'desk' || v === 'adm' ? 'boss' : v;
+}
 // v140 шаг 3 (вариант 2 для администратора, решение Арайлым 05.12.2026): два режима, «Я руководитель» и «Я финансист»
-const FIN_BOSS_VIEWS = ['boss', 'team', 'leads', 'agents', 'assist', 'desk'];
+const FIN_BOSS_VIEWS = ['boss', 'team', 'leads', 'agents', 'assist', 'desk', 'adm'];
 function finBossMode() { return BOSS() && FIN_BOSS_VIEWS.indexOf(FIN.view) >= 0; }
 function finNavDraw() {
   const n = document.getElementById('finNav'); if (!n) return;
   n.hidden = !FIN.on;
-  const cur = finNavCur(), bm = finBossMode(), dc = deskCfg(bm ? 'admin' : 'fin'), show = dc.nav.filter(x => x.on).map(x => x.k);   // v141 конструктор столов
+  const dc = deskCfg(BOSS() ? 'admin' : 'fin'), show = dc.nav.filter(x => x.on).map(x => x.k);   // v141 конструктор столов; v120 у руководителя всегда своё меню
+  let cur = finNavCur(); if (show.indexOf(cur) < 0) cur = BOSS() && FIN_BOSS_VIEWS.indexOf(cur) >= 0 ? 'boss' : show.indexOf('ops') >= 0 && cur === 'bank' ? 'ops' : cur;
   n.querySelectorAll('button').forEach(b => { b.hidden = show.indexOf(b.dataset.fv) < 0; b.style.order = show.indexOf(b.dataset.fv); b.classList.toggle('on', b.dataset.fv === cur); const it = dc.nav.find(x => x.k === b.dataset.fv); if (it) deskLabel(b, it.label || it.def); });
   const ln = document.getElementById('finLeadNb'); if (ln) { ln.hidden = !LEAD_NEW; ln.textContent = LEAD_NEW; }
   const acc = (ME && ME.clients || []).map(c => FIN.data[c.code]).filter(d => d && !d.error && d.mode !== 'invoices');
@@ -5012,12 +5025,70 @@ function finNavDraw() {
 }
 function finNavGo(v) {
   if (v === 'clients') { FIN.view = 'panel'; FIN.cur = '*'; } else FIN.view = v;
-  if (v === 'qs') { CHAT.mode = 'fin'; FIN.qs.code = ''; }
-  if (v === 'rep') { FIN.close.month = finPrevMonth().ym; FIN.close.data = null; }
+  if (v === 'today' || v === 'boss') FIN.pick = '';   // v120 на «Сегодня» снова все клиенты
+  if (v === 'qs') { CHAT.mode = 'fin'; FIN.qs.code = FIN.pick || ''; }
+  if (v === 'rep') { FIN.close.month = finPrevMonth().ym; FIN.close.data = null; if (FIN.pick) FIN.close.code = FIN.pick; }
   if (v === 'close' || v === 'rep') finCloseLoad();   // сначала выбрать клиента и месяц, потом рисовать
   if ((v === 'team' || v === 'boss') && !FIN.team.users) finTeamLoad();
   if (v === 'leads') finLeadsLoad();
   finDraw(); window.scrollTo(0, 0);
+}
+// ====== v120 (решение Арайлым 06.12.2026): выбор клиента вверху, вкладки «Банк и касса» и «Операции» (как в 1С) ======
+FIN.pick = '';   // выбранный клиент ('' = все клиенты)
+function finPickName() { return FIN.pick ? ((ME.clients || []).find(c => c.code === FIN.pick) || {}).name || FIN.pick : 'Все клиенты'; }
+function finPickBtn() { return `<button class="chip" style="flex:1;min-width:0;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="finPickOpen()">${FIN.pick ? '🏢' : '👥'} ${esc(finPickName())} ▾</button>`; }
+function finPickOpen() {
+  let o = document.getElementById('finPick'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'finPick';
+  o.style.cssText = 'position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:60px 12px 12px';
+  o.onclick = e => { if (e.target === o) o.remove(); };
+  const cl = ME.clients || [], many = cl.length > 6;
+  const list = q => [['', 'Все клиенты', 'сводка по всем']].concat(cl.filter(c => !q || c.name.toLowerCase().indexOf(q) >= 0).map(c => { const x = FIN.data[c.code], s = finStatus(x);
+      const sub = x && !x.error && x.mode !== 'invoices' ? [x.opsNew ? x.opsNew + ' без статьи' : '', x.wait + x.err ? (x.wait + x.err) + ' на проверке' : '', x.qOpen ? x.qOpen + ' вопр.' : ''].filter(Boolean).join(' · ') || 'ничего не ждёт' : '';
+      return [c.code, c.name, sub, s[1], s[0]]; }))
+    .map(([k, n, sub, cls, st]) => `<div class="fin-row ${k === FIN.pick ? 'on' : ''}" data-pk="${esc(k)}"><span><b>${esc(n)}</b>${sub ? `<br><span class="muted" style="font-size:13px">${esc(sub)}</span>` : ''}</span>${cls ? `<span class="fb ${cls}">${esc(st)}</span>` : '<span class="muted">›</span>'}</div>`).join('');
+  o.innerHTML = `<div class="card" style="width:100%;max-width:460px;max-height:80vh;overflow:auto;margin:0"><div class="row" style="margin-bottom:6px"><b>Выберите клиента</b><button class="chip" onclick="document.getElementById('finPick').remove()">✕</button></div>${many ? '<input id="finPickQ" placeholder="Поиск клиента" style="margin-bottom:8px">' : ''}<div id="finPickL">${list('')}</div></div>`;
+  document.body.appendChild(o);
+  const bind = () => o.querySelectorAll('[data-pk]').forEach(r => r.onclick = () => { o.remove(); finPickSet(r.dataset.pk); });
+  const q = document.getElementById('finPickQ'); if (q) q.oninput = () => { document.getElementById('finPickL').innerHTML = list(q.value.trim().toLowerCase()); bind(); };
+  bind();
+}
+function finPickSet(code) {
+  FIN.pick = code; const v = FIN.view;
+  if (v === 'qs') { if (code) return finQsOpen(code); return finDraw(); }
+  if (v === 'rep' || v === 'close') { if (code) { FIN.close.code = code; FIN.close.data = null; finCloseLoad(); } return finDraw(); }
+  if (v === 'panel') { if (code) return new Function(finOpenJs(code, FIN.tab))(); FIN.view = ['ops', 'piv', 'rec'].indexOf(FIN.tab) >= 0 && !BOSS() ? 'bank' : 'ops'; return finDraw(); }
+  if (v === 'today' || v === 'flow' || v === 'checks') { if (code) return new Function(finOpenJs(code, 'over'))(); return finDraw(); }
+  finDraw(); window.scrollTo(0, 0);
+}
+function finPickList() { return finAcc().filter(c => !FIN.pick || c.code === FIN.pick); }
+function finSec(title, rows, empty) { return `<div class="card"><h2 style="margin-top:0">${title}</h2>${rows || `<div class="muted">${empty || 'Пусто'}</div>`}</div>`; }
+function finLine(js, name, sub, right, cls) { return `<div class="fin-row" onclick="${js}"><span><b>${esc(name)}</b>${sub ? `<br><span class="muted" style="font-size:13px">${sub}</span>` : ''}</span>${cls ? `<span class="fb ${cls}">${right}</span>` : `<span>${right} <span style="color:var(--accent)">›</span></span>`}</div>`; }
+function finBankCard(c) {
+  const d = FIN.data[c.code];
+  const vyp = d.opDays == null ? 'выписок нет' : 'последняя операция ' + esc(String(d.lastOp || '').slice(0, 5)) + (d.opDays > 7 ? `, <span style="color:var(--bad)">${d.opDays} дн. назад</span>` : '');
+  const rec = d.recon ? (/не сходится/.test(d.recon) ? `<span style="color:var(--bad)">${esc(d.recon)}</span>` : esc(d.recon)) : 'не делали';
+  return `<div class="card"><div class="row"><b>${esc(c.name)}</b>${d.opsNew ? `<span class="fb at">${d.opsNew} без статьи</span>` : '<span class="fb ok">всё разнесено</span>'}</div>
+    <div class="muted" style="margin:4px 0 8px">Выписка: ${vyp} · Сверка остатков: ${rec}</div>
+    <div class="chips" style="flex-wrap:wrap;overflow:visible"><button class="chip ${d.opsNew ? 'on' : ''}" onclick="${finOpenJs(c.code, 'ops')}">Разнести операции${d.opsNew ? ' (' + d.opsNew + ')' : ''}</button><button class="chip" onclick="${finOpenJs(c.code, 'piv')}">ДДС по выпискам</button><button class="chip" onclick="${finOpenJs(c.code, 'rec')}">Сверка остатков</button></div></div>`;
+}
+function finBankHtml() {
+  const list = finPickList();
+  return `<h1 style="margin:4px 0 6px">Банк и касса</h1><div class="muted" style="margin:0 2px 10px">Выписки банков и касса: статьи операций, ДДС, сверка остатков${FIN.pick ? '' : ', по всем клиентам'}</div>${finLoadingHtml()}` +
+    (list.map(finBankCard).join('') || '<div class="card muted">Клиентов с учётом пока нет.</div>');
+}
+function finOpsAllHtml() {
+  const list = finPickList(), D = c => FIN.data[c.code], pm = finPrevMonth(), boss = BOSS();
+  const bank = boss ? finSec('Банк и касса', list.map(c => finLine(finOpenJs(c.code, 'ops'), c.name, 'выписки, статьи, сверка' + (D(c).recon && /не сходится/.test(D(c).recon) ? ' · <span style="color:var(--bad)">остатки не сходятся</span>' : ''), D(c).opsNew ? D(c).opsNew + ' без статьи' : 'всё разнесено', D(c).opsNew ? '' : 'ok')).join('')) : '';
+  const close = finSec('Закрытие ' + (pm.name === 'май' ? 'мая' : pm.name.replace(/ь$/, 'я').replace(/т$/, 'та')), list.map(c => { const d = D(c), done = (d.closedMonths || []).indexOf(pm.ym) >= 0, sent = (d.checksMonth || {}).send;
+    return finLine(`FIN.view='close';FIN.close.code='${esc(c.code)}';FIN.close.month='${pm.ym}';FIN.close.data=null;finDraw();finCloseLoad()`, c.name, 'срок отчёта 10.' + pm.mm, done ? 'закрыт ✓' : sent ? 'отчёт отправлен' : 'не закрыт', done ? 'ok' : sent ? 'at' : ''); }).join(''));
+  const chkN = list.reduce((a, c) => a + D(c).wait + D(c).err, 0);
+  const docs = finSec('Чеки и документы', (chkN > 1 && !FIN.pick ? `<button class="btn" style="margin-bottom:8px" onclick="finNavGo('checks')">Проверить все по очереди (${chkN})</button>` : '') +
+    list.map(c => finLine(finOpenJs(c.code, 'docs'), c.name, '', D(c).wait + D(c).err ? (D(c).wait + D(c).err) + ' на проверке' : 'новых нет', D(c).wait + D(c).err ? '' : 'ok')).join(''));
+  const tasks = finSec('Задачи сотрудникам клиента', list.map(c => finLine(finOpenJs(c.code, 'tasks'), c.name, D(c).tasksLate ? `<span style="color:var(--bad)">просрочено ${D(c).tasksLate}</span>` : '', D(c).tasks.length ? D(c).tasks.length + ' открыто' : 'нет', D(c).tasks.length ? '' : 'ok')).join(''));
+  const all = finSec('Журнал и все разделы клиента', list.map(c => finLine(finOpenJs(c.code, 'over'), c.name, 'обзор, операции, сверка, документы, переписка', '', '')).join(''));
+  return `<h1 style="margin:4px 0 6px">Операции</h1><div class="muted" style="margin:0 2px 10px">${FIN.pick ? 'Клиент: ' + esc(finPickName()) : 'По всем вашим клиентам'}</div>${finLoadingHtml()}` +
+    (list.length ? bank + close + docs + tasks + all : '<div class="card muted">Клиентов с учётом пока нет.</div>');
 }
 function finAcc() { return (ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }); }
 function finLoadingHtml() { const n = (ME.clients || []).filter(c => !FIN.data[c.code]).length; return n ? `<div class="muted" style="margin-bottom:6px">Загружаю ${n} клиент.…</div>` : ''; }
@@ -5250,7 +5321,7 @@ FIN.close = { code: '', month: '', data: null, busy: '' };
 function finTabsHtml() {
   const t = (k, label, on, soon) => `<button class="chip ${on ? 'on' : ''}" ${soon ? 'disabled style="opacity:.5"' : `onclick="${k}"`}>${label}${soon ? ' <span class="muted" style="font-size:11px">скоро</span>' : ''}</button>`;
   const bm = finBossMode(), n = finAcc().length;
-  const sw = BOSS() ? `<span class="fin-sw"><button class="${bm ? 'on' : ''}" onclick="finNavGo('boss')">Я руководитель</button><button class="${bm ? '' : 'on'}" onclick="finNavGo('today')">Я финансист${n ? ' (' + n + ' клиент.)' : ''}</button></span>` : '';
+  const sw = '';   // v120: переключатель «Я руководитель / Я финансист» убран, всё в одном меню
   return `<div class="chips fin-tabs" style="margin-bottom:10px;align-items:center">${sw}${bm ? '' : t("FIN.view='flow';finDraw()", 'Поток дел', FIN.view === 'flow')}<button class="chip ${SCREEN ? 'on' : ''}" style="margin-left:auto" onclick="screenToggle()">${SCREEN ? '🙈 Имена скрыты' : '🙈 Режим для скрина'}</button></div>`;
 }
 function finCloseClients() { return (ME.clients || []).filter(c => { const d = FIN.data[c.code]; return d && !d.error && d.mode !== 'invoices'; }); }
