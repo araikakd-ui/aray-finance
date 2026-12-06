@@ -646,8 +646,8 @@ function nb(n) { return money(Math.round(n || 0)).replace(' тг', ''); }
 function pct(a, b) { return b ? Math.round((a - b) / Math.abs(b) * 100) : null; }
 
 async function renderReports() {
-  if (REP) return drawRepView();
-  return load('reports', {}, {
+  if (REP && (REP.nap || '') === REPNAP) return drawRepView();
+  return load('reports', REPNAP ? { nap: REPNAP } : {}, {
     wait: () => loading('Загружаю отчёты…'),
     alive: () => TAB === 'reports',
     fail: failCard,
@@ -659,7 +659,7 @@ async function renderReports() {
   });
 }
 function drawRepView() {
-  if (!REP.months.length) { $app.innerHTML = '<div class="card muted">Отчётов пока нет. Их добавляет финансист после обновления модели.</div>'; return; }
+  if (!REP.months.length) { $app.innerHTML = napChips() + (REPNAP ? '<div class="card muted">По направлению «' + esc(REPNAP) + '» разнесённых операций пока нет.</div>' : '<div class="card muted">Отчётов пока нет. Их добавляет финансист после обновления модели.</div>'); return; }
   if (!REPVIEW) REPVIEW = ME.user.admin ? 'fin' : 'list';
   if (REPVIEW === 'fin' && !ME.user.admin) { if (!REPONE) REPONE = 'opiu'; BLK.delete(REPONE); if (REPONE === 'alerts') BLK.delete('pf'); }
   if (REPVIEW === 'list') drawRepList();
@@ -684,6 +684,7 @@ let REPSEG = 'biz';
 function drawRepList() {
   $app.innerHTML = `<h1>Отчёты · ${esc(ME.client.name)}</h1>
     <div class="muted" style="margin:-6px 2px 12px">Факт по ${esc((MONTHS[+REP.factTo.slice(5, 7) - 1] || '').toLowerCase() + ' ' + REP.factTo.slice(0, 4))}. Нажмите на отчёт или скачайте в Excel.</div>
+    ${REPSEG === 'pers' ? '' : napChips()}
     ${(() => {   // v65 группы, как «Требует внимания» на Сводке (решение Арайлым 03.12.2026)
       const L = REP_LIST.filter(r => ALT() || (r[0] !== 'staff' && r[0] !== 'days')).concat([   // v112 без Altegio нет «Сотрудников» и «По дням»
         ['personal', '👛', 'Личные финансы', 'Ваши траты, лимиты, вопросы и платежи', '']]), by = k => L.find(r => r[0] === k);
@@ -1130,8 +1131,16 @@ async function fillWeek() {
 let REPVIEW = null;   // первый раз: Арайлым «Финансы», остальные «Главное»
 // v53 у клиента каждый отчёт отдельной страницей (как в ПланФакте): без второго ряда вкладок
 let REPONE = null;
+// v121 направление (решение Арайлым 06.12.2026): отчёты по всему ИП или по одному направлению («Проект EsepDos» и т.п.)
+let REPNAP = '';
+function napChips() {
+  const l = REP && REP.naps || []; if (!l.length) return '';
+  return `<div class="chips" style="margin-bottom:8px">${[['', 'Всё вместе']].concat(l.map(n => [n, n])).map(([k, n]) => `<button class="chip ${k === REPNAP ? 'on' : ''}" data-nap="${esc(k)}" onclick="repNapSet(this.dataset.nap)">${esc(n)}</button>`).join('')}</div>`;
+}
+function repNapSet(n) { if (n === REPNAP) return; REPNAP = n; REP = null; renderReports(); }
 function repH1() { return ME.user.admin ? `<h1>Отчёты · ${esc(ME.client.name)}</h1>` : ''; }
-function viewChips() {
+function viewChips() { return viewChips0() + napChips(); }
+function viewChips0() {
   if (!ME.user.admin) {
     const k = REPVIEW === 'fin' ? (REPONE || 'opiu') : REPVIEW, it = REP_LIST.find(x => x[0] === k) || ['', '', 'Отчёт', '', ''];
     return `<div class="chips" style="margin-bottom:6px"><button class="chip" data-v="list">‹ Все отчёты</button></div>
@@ -4425,24 +4434,29 @@ function finOpsHtml(d) {
   const mon = (x.months || []).length > 1 || o.month ? `<div class="chips" style="margin-bottom:6px"><button class="chip ${!o.month ? 'on' : ''}" onclick="FIN.ops.month='';finOpsLoad()">Все месяцы</button>${(x.months || []).map(m => `<button class="chip ${o.month === m ? 'on' : ''}" onclick="FIN.ops.month='${m}';finOpsLoad()">${esc(mName(m))}</button>`).join('')}</div>` : '';
   if (o.status === 'pairs') return up + flt + finPairsHtml(x);
   if (!c.open && !c.done) return up + `<div class="muted">Операций пока нет. Скачайте выписку из банка в Excel и загрузите её кнопкой выше. Повторно загруженные операции не задвоятся.</div>`;
-  const tot = x.ops.reduce((a, op) => { if (op.sum > 0) a.i += op.sum; else a.o += op.sum; return a; }, { i: 0, o: 0 });
-  const sumLine = x.ops.length ? `<div class="muted" style="margin:4px 0 2px">В списке: поступления <b style="color:var(--ok)">+${money(tot.i)}</b>, списания <b style="color:var(--bad)">${money(tot.o)}</b>${x.total > x.shown ? ' (по первым ' + x.shown + ')' : ''}</div>` : '';
+  const shown0 = FIN.ops.nap && x.naps && x.naps.length ? x.ops.filter(op => (op.nap || '') === (FIN.ops.nap === '-' ? '' : FIN.ops.nap)) : x.ops;   // v121 итог по выбранному направлению
+  const tot = shown0.reduce((a, op) => { if (op.sum > 0) a.i += op.sum; else a.o += op.sum; return a; }, { i: 0, o: 0 });
+  const sumLine = shown0.length ? `<div class="muted" style="margin:4px 0 2px">В списке: поступления <b style="color:var(--ok)">+${money(tot.i)}</b>, списания <b style="color:var(--bad)">${money(tot.o)}</b>${x.total > x.shown ? ' (по первым ' + x.shown + ')' : ''}</div>` : '';
   const qLine = op => {
     if (op.q) return `<div class="fin-op-h"><span class="muted">Спросили клиента: ${esc(op.q.text)}</span>${op.q.answer || op.q.comment ? `<br><b>Ответ${op.q.by ? ' (' + esc(op.q.by) + ')' : ''}:</b> ${esc([op.q.answer, op.q.comment].filter(Boolean).join('. '))}` : '<br><span class="muted">Ответа пока нет.</span>'}</div>`;
     if (o.ask !== op.id) return '';
     const def = `Что это за ${op.sum > 0 ? 'поступление' : 'платёж'}: ${op.date}, ${op.sum > 0 ? '+' : ''}${money(op.sum)}${op.who ? ', ' + op.who : op.text ? ', ' + op.text.slice(0, 60) : ''}? ${op.sum > 0 ? 'Откуда эти деньги' : 'За что платили'} и к какой статье отнести?`;
     return `<div class="fin-op-h fin-ask"><textarea id="finAskT" rows="3">${esc(def)}</textarea><div class="chips" style="margin-top:6px"><button class="chip on" onclick="finOpsAsk('${esc(op.id)}')">Отправить клиенту</button><button class="chip" onclick="FIN.ops.ask='';finDraw()">Отмена</button></div><div class="muted">Вопрос уйдёт проверяющим клиента (собственнику) в приложение и придёт напоминанием в 10:00. Ответ появится здесь.</div></div>`;
   };
-  const rows = x.ops.map(op => `<div class="fin-op"><div class="muted">${esc(op.date)}</div>
+  // v121 направление (как «точка»): выбор вверху показывает операции одного направления, у каждой операции своё поле
+  const naps = x.naps || [], shownOps = o.nap ? x.ops.filter(op => (op.nap || '') === (o.nap === '-' ? '' : o.nap)) : x.ops;
+  const napF = naps.length ? `<div class="chips" style="margin-bottom:6px"><button class="chip ${!o.nap ? 'on' : ''}" onclick="FIN.ops.nap='';finDraw()">Все направления</button>${naps.map(n => `<button class="chip ${o.nap === n ? 'on' : ''}" onclick="FIN.ops.nap=this.dataset.n;finDraw()" data-n="${esc(n)}">${esc(n)}</button>`).join('')}<button class="chip ${o.nap === '-' ? 'on' : ''}" onclick="FIN.ops.nap='-';finDraw()">Без направления</button></div>` : '';
+  const rows = shownOps.map(op => `<div class="fin-op"><div class="muted">${esc(op.date)}</div>
     <div><b>${esc(op.who || op.text.slice(0, 60))}</b><div class="muted">${esc([op.who ? op.text : '', op.acc].filter(Boolean).join(' · '))}</div></div>
     <div class="fin-op-s" style="color:${op.sum < 0 ? 'var(--bad)' : 'var(--ok)'}">${op.sum > 0 ? '+' : ''}${money(op.sum)}</div>
     <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat || (op.bot && op.bot.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? op.bot.cat : ''), `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
     <div class="fin-op-h muted">Прибыль за месяц: ${finPmSel(op)}</div>
+    ${naps.length ? `<div class="fin-op-h muted">Направление: ${finNapSel(op, naps)}</div>` : ''}
     ${op.bot ? `<div class="fin-op-h" style="color:var(--gold)">${op.bot.app ? '✍️ В приложении' : '🤖 В боте'} ${esc(op.bot.date.slice(0, 5))} ${esc(op.bot.by)} написал(а): «${esc(op.bot.text)}»${op.bot.personal ? '. Это личный расход: выберите статью «Личное…».' : op.bot.cat && !op.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? '. Статья из бота подставлена, проверьте и нажмите ✓.' : ''}</div>` : ''}
     ${op.st === 'Предложена' ? '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>' : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
   const keys = x.ops.length ? `<div class="muted fin-keys">С клавиатуры: выберите статью (можно начать печатать её название), <kbd>Enter</kbd> сохранить и перейти к следующей, <kbd>Ctrl</kbd>+<kbd>↓</kbd> пропустить, <kbd>Ctrl</kbd>+<kbd>↑</kbd> назад.</div>` : '';
-  return up + flt + mon + sumLine + keys + dl('finCatsIn', x.catsIn || x.cats) + dl('finCatsOut', x.catsOut || x.cats) + (rows || `<div class="muted" style="padding:10px 0">Здесь пусто.</div>`) +
+  return up + flt + mon + napF + sumLine + keys + dl('finCatsIn', x.catsIn || x.cats) + dl('finCatsOut', x.catsOut || x.cats) + (rows || `<div class="muted" style="padding:10px 0">Здесь пусто.</div>`) +
     (x.total > x.shown ? `<div class="muted" style="margin-top:8px">Показаны первые ${x.shown} из ${x.total}.</div>` : '') +
     `<div class="muted" style="margin-top:10px">Выберите статью из списка (в конце списка «+ своя статья…») и нажмите ✓. Пояснение вроде «на др Нурдоса» пишите кнопкой ✎ (комментарий), не в статью. Приложение запомнит контрагента и в следующий раз подставит статью само. Непонятную операцию можно спросить у клиента кнопкой «?». ИИ здесь не используется.</div>`;
 }
@@ -5509,6 +5523,17 @@ function finOpsNote(id) {
   const old = (op.comment.split('; ').find(p => /^Комментарий: /.test(p)) || '').replace(/^Комментарий: /, '');
   const t = prompt('Комментарий к операции (например: на др Нурдоса)', old); if (t === null) return;
   apiFor(FIN.cur, 'opsNote', { id, comment: t.trim() }).then(() => { toast('Комментарий сохранён'); finOpsLoad(true); }).catch(e => toast('Не сохранилось: ' + e.message));
+}
+function finNapSel(op, naps) {
+  const l = naps.indexOf(op.nap || '') < 0 && op.nap ? naps.concat([op.nap]) : naps;
+  return `<select style="width:auto;display:inline-block;padding:2px 6px;font-size:13px" onchange="finOpsNap('${esc(op.id)}',this.value)"><option value="">не указано</option>${l.map(n => `<option ${n === op.nap ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>${op.nap ? ` <span style="font-size:12px">${op.napBy === 'агент' ? '(поставил агент)' : op.napBy ? '(' + esc(op.napBy) + ')' : ''}</span>` : ''}`;
+}
+async function finOpsNap(id, v) {
+  const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (!op) return;
+  const old = [op.nap, op.napBy]; op.nap = v; op.napBy = v ? (ME.user.name || '').split(/\s+/)[0] : '';
+  try { await apiFor(FIN.cur, 'opsSet', { ids: [id], nap: v }); toast(v ? 'Направление: ' + v : 'Направление снято'); }
+  catch (e) { [op.nap, op.napBy] = old; toast('Не сохранилось: ' + e.message); }
+  finDraw();
 }
 function finOpsSave(id) {
   const inp = $app.querySelector(`[data-op="${CSS.escape(id)}"]`), cat = inp ? inp.value.trim() : '', code = FIN.cur;
