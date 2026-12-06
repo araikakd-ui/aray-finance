@@ -325,6 +325,7 @@
   .fin-ask textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 10px; border: 1px solid var(--field); background: var(--field); color: inherit; }
   .fin-op > div { min-width: 0; overflow-wrap: anywhere; }
   .fin-op-c input { flex: 1; min-width: 0; }
+  .fin-pm { width: auto; font-size: 13px; padding: 2px 4px; }
   @media (max-width: 820px) { .fin-op { grid-template-columns: minmax(0, 1fr); gap: 4px; } .fin-op-s { text-align: left; } }
   /* v140 рабочий стол финансиста, вариант 1 (решение Арайлым 05.12.2026): меню внизу, «Сегодня», «Проверить чеки» */
   body.fin #nav { display: none !important; }   /* в рабочем месте своё меню внизу */
@@ -732,7 +733,9 @@ function plCalc(R, idx) {
   const F = calc('f'), P = calc('p');
   // что вышло за план
   const alerts = [];
-  if (hasFact) pl.forEach(l => {
+  // v114 без плана (отчёт из операций) сравнивать не с чем: иначе каждая статья расходов «вышла за план»
+  const hasPlan = pl.some(l => l.plan && l.plan.some(x => x));
+  if (hasFact && hasPlan) pl.forEach(l => {
     const f = val(l, 'f'), p = val(l, 'p'), d = f - p;
     if (l.grp === 'Выручка') { if (p > 0 && d < -Math.max(20000, p * 0.05)) alerts.push({ t: l.name + ': ниже плана', d }); }
     else if (l.name === 'Расходники и материалы') return;   // в ОПиУ по норме от услуг, следим за закупками ниже
@@ -911,10 +914,11 @@ function drawReports() {
       }).join('')}<div class="muted">Полоса = факт, черта = план. Красная: больше плана на 5% и выше.</div></div>`);
     })() : ''}
 
-    ${hasFact ? block('alerts', 'Что вышло за план', alerts.length ? alerts.length + ' ' + plural(alerts.length, 'статья', 'статьи', 'статей') : 'всё в плане',
+    ${hasFact && pl.some(l => l.plan && l.plan.some(x => x)) ? block('alerts', 'Что вышло за план', alerts.length ? alerts.length + ' ' + plural(alerts.length, 'статья', 'статьи', 'статей') : 'всё в плане',
       `<div class="card">${alerts.length ? alerts.slice(0, 8).map(a => `<div class="alert"><span>${esc(a.t)}</span><b class="over">${a.d > 0 ? '+' : ''}${tg0(a.d)}</b></div>`).join('') : '<div class="muted">Всё в пределах плана</div>'}</div>`) : ''}
 
     ${block('opiu', `Прибыли и убытки (ОПиУ) · ${esc(period)}`, 'прибыль ' + tg0(hasFact ? F.net : P.net), `
+    ${R.src === 'ops' ? `<div class="muted" style="margin:0 4px 6px">Собрано из операций по выпискам. Прибыль считается по месяцу, за который платёж («за какой месяц»), деньги в ДДС по дате оплаты.${R.notDone ? ` Ещё не разнесены операции: ${R.notDone}. В отчёт они пока не вошли.` : ''}</div>` : ''}
     <div class="card" style="padding:10px"><table class="rep"><tbody>
       <tr class="h"><td>тг</td><td class="n">Факт</td><td class="n">План</td><td class="n">Откл.</td></tr>
       ${grpBlock('Выручка', 'Выручка', F.rev, P.rev, true)}
@@ -4355,6 +4359,7 @@ function finOpsHtml(d) {
     <div><b>${esc(op.who || op.text.slice(0, 60))}</b><div class="muted">${esc([op.who ? op.text : '', op.acc].filter(Boolean).join(' · '))}</div></div>
     <div class="fin-op-s" style="color:${op.sum < 0 ? 'var(--bad)' : 'var(--ok)'}">${op.sum > 0 ? '+' : ''}${money(op.sum)}</div>
     <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat || (op.bot && op.bot.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? op.bot.cat : ''), `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
+    <div class="fin-op-h muted">Прибыль за месяц: ${finPmSel(op)}</div>
     ${op.bot ? `<div class="fin-op-h" style="color:var(--gold)">${op.bot.app ? '✍️ В приложении' : '🤖 В боте'} ${esc(op.bot.date.slice(0, 5))} ${esc(op.bot.by)} написал(а): «${esc(op.bot.text)}»${op.bot.personal ? '. Это личный расход: выберите статью «Личное…».' : op.bot.cat && !op.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? '. Статья из бота подставлена, проверьте и нажмите ✓.' : ''}</div>` : ''}
     ${op.st === 'Предложена' ? '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>' : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
@@ -5326,6 +5331,18 @@ function catNew(sel) {
   const name = (prompt('Название новой статьи') || '').trim();
   if (!name) { sel.value = ''; return; }
   const op = document.createElement('option'); op.value = name; op.textContent = name; sel.insertBefore(op, sel.lastElementChild); sel.value = name;
+}
+// v114 «за какой месяц» у операции: месяц для прибыли (ОПиУ). Пусто = месяц оплаты. Деньги (ДДС) всегда по дате оплаты.
+function finPmSel(op) {
+  const pay = op.date.slice(6, 10) + '-' + op.date.slice(3, 5), [y, m] = pay.split('-').map(Number), opts = [];
+  for (let k = -3; k <= 3; k++) { const d = new Date(y, m - 1 + k, 1), v = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); opts.push(v); }
+  if (op.pm && opts.indexOf(op.pm) < 0) opts.push(op.pm);
+  const nm = v => MONTHS[Number(v.slice(5)) - 1].toLowerCase() + ' ' + v.slice(0, 4);
+  return `<select class="fin-pm" title="За какой месяц (для прибыли). Деньги считаются по дате оплаты." onchange="finPmSave('${esc(op.id)}',this.value)">${opts.map(v => `<option value="${v === pay ? '' : v}"${(op.pm || pay) === v ? ' selected' : ''}>за ${nm(v)}${v === pay ? ' (оплата)' : ''}</option>`).join('')}</select>`;
+}
+function finPmSave(id, pm) {
+  apiFor(FIN.cur, 'opsSet', { ids: [id], pm }).then(() => { toast(pm ? 'Прибыль этой операции пойдёт в ' + MONTHS[Number(pm.slice(5)) - 1].toLowerCase() : 'Месяц как у оплаты'); const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (op) op.pm = pm; })
+    .catch(e => { toast('Не сохранилось: ' + e.message); finOpsLoad(true); });
 }
 function finOpsNote(id) {
   const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (!op) return;
