@@ -681,6 +681,31 @@ const REP_LIST = [
   ['years', '📊', 'По годам', 'Этот год рядом с прошлым', ''],
   ['an', '💡', 'Аналитика', 'Выводы финансиста: безубыточность, рост расходов, запас денег', '']];
 let REPSEG = 'biz';
+// v123 файлы отчётов за проверенные месяцы (ОПиУ, ДДС, Данные): собираются при «Отправить клиенту» и не меняются, исправление = новая версия
+let PACKS = null, PACKS_ALL = false, PACKS_OLD = '';
+async function packsLoad() {
+  const code = ME.client.code;
+  if (!(PACKS && PACKS.code === code)) { try { const r = await api('packList'); PACKS = { code, list: r.packs || [] }; } catch (e) { PACKS = { code, list: [], err: e.message }; } }
+  packsDraw();
+}
+function packsDraw() {
+  const el = document.getElementById('repPacks'); if (!el || !PACKS || PACKS.code !== ME.client.code) return;
+  if (PACKS.err) { el.innerHTML = `<div class="card muted">Не удалось загрузить файлы: ${esc(PACKS.err)}</div>`; return; }
+  if (!PACKS.list.length) { el.innerHTML = '<div class="card muted">Пока нет. Файлы за месяц (ОПиУ, ДДС, Данные) появятся здесь, когда финансист проверит месяц и отправит отчёт.</div>'; return; }
+  const mL = m => MONTHS[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
+  const btns = (m, x) => x.files.map((f, i) => `<button class="chip" data-pk="${esc(m)}|${x.v}|${i}" title="${esc(f.tabs.join(', '))}">📥 ${esc(f.name.split(' ').slice(0, 2).join(' '))}</button>`).join('');
+  const shown = PACKS_ALL ? PACKS.list : PACKS.list.slice(0, 3);
+  el.innerHTML = shown.map(p => { const x = p.versions[0], old = p.versions.slice(1);
+    return `<div class="card"><div class="row"><b>${esc(mL(p.month))}</b><span class="muted" style="font-size:12px">проверено ${esc(x.at.slice(0, 10))}${x.v > 1 ? ' · версия ' + x.v : ''}</span></div>
+      ${x.fix ? `<div class="notes" style="margin:6px 0">${esc(x.fix)}</div>` : ''}<div class="chips" style="margin-top:6px">${btns(p.month, x)}</div>
+      ${old.length ? (PACKS_OLD === p.month ? `<div class="muted" style="margin-top:8px;font-size:13px">Прежние версии (до исправления):</div>${old.map(o => `<div class="muted" style="font-size:12px;margin-top:4px">Версия ${o.v} от ${esc(o.at.slice(0, 10))}</div><div class="chips">${btns(p.month, o)}</div>`).join('')}`
+        : `<button class="chip" style="margin-top:6px" data-pkold="${esc(p.month)}">Прежние версии: ${old.length}</button>`) : ''}</div>`; }).join('')
+    + (PACKS.list.length > 3 ? `<div class="chips"><button class="chip" data-pkall="1">${PACKS_ALL ? 'Свернуть' : 'Показать все месяцы: ещё ' + (PACKS.list.length - 3)}</button></div>` : '');
+  el.querySelectorAll('[data-pk]').forEach(b => b.onclick = async e => { e.stopPropagation(); const [month, v, i] = b.dataset.pk.split('|'); toast('Готовлю файл…');
+    try { b64save(await api('packFile', { month, v: +v, i: +i }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (er) { toast(er.message); } });
+  el.querySelectorAll('[data-pkold]').forEach(b => b.onclick = () => { PACKS_OLD = PACKS_OLD === b.dataset.pkold ? '' : b.dataset.pkold; packsDraw(); });
+  el.querySelectorAll('[data-pkall]').forEach(b => b.onclick = () => { PACKS_ALL = !PACKS_ALL; packsDraw(); });
+}
 function drawRepList() {
   $app.innerHTML = `<h1>Отчёты · ${esc(ME.client.name)}</h1>
     <div class="muted" style="margin:-6px 2px 12px">Факт по ${esc((MONTHS[+REP.factTo.slice(5, 7) - 1] || '').toLowerCase() + ' ' + REP.factTo.slice(0, 4))}. Нажмите на отчёт или скачайте в Excel.</div>
@@ -700,7 +725,9 @@ function drawRepList() {
       if (ME.user.personal && REPSEG === 'pers') return seg + `<h2>Личные отчёты</h2>${PL.map(([k, ic, t, d]) => card([k, ic, t, d, ''])).join('')}<div class="muted" style="padding:0 6px">Видите только вы и финансист.</div>`;
       return seg + `<h2>Главное</h2>${['main', 'an'].map(by).map(card).join('')}
         <h2>Подробно</h2><div class="ctiles rtiles">${['staff', 'days', 'years'].filter(k => k === 'years' || ALT()).map(by).map(tile).join('')}</div>
-        <h2>Финансовые отчёты</h2>${['opiu', 'dds', 'alerts'].map(by).map(card).join('')}`; })()}`;
+        <h2>Финансовые отчёты</h2>${['opiu', 'dds', 'alerts'].map(by).map(card).join('')}
+        <h2>Файлы отчётов</h2><div id="repPacks"><div class="card muted">Загружаю…</div></div>`; })()}`;
+  if (REPSEG !== 'pers') packsLoad();
   $app.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { REPSEG = b.dataset.rseg; drawRepList(); });
   $app.querySelectorAll('[data-rl]').forEach(c => c.onclick = e => {
     const x = e.target.closest('[data-rx]'); if (x) { repExcel(x.dataset.rx); return; }
@@ -5403,7 +5430,7 @@ function finCloseRepParts(x, C, closed) {
     const allDone = FIN_M.every(([k]) => x.steps[k]);
     const notes = `<h2>Выводы финансиста для клиента</h2><textarea id="clNotes" rows="5" ${closed ? 'disabled' : ''} style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit" placeholder="1. Прибыль… 2. Расходы… 3. Что сделать в следующем месяце…">${esc(x.notes)}</textarea>
       ${closed ? '' : `<div class="chips" style="margin-top:6px"><button class="chip" onclick="finCloseNotes()">Сохранить черновик</button><button class="chip on" ${allButSend ? '' : 'disabled style="opacity:.5"'} onclick="finCloseSend()">Отправить клиенту</button></div>
-      <div class="muted" style="font-size:12px">«Отправить клиенту» станет доступно, когда отмечены шаги 1-5. Собственник получит сообщение в переписке и уведомление в Telegram.</div>`}`;
+      <div class="muted" style="font-size:12px">«Отправить клиенту» станет доступно, когда отмечены шаги 1-5. Собственник получит сообщение в переписке, уведомление в Telegram и 3 файла отчёта (ОПиУ, ДДС, Данные) в «Отчётах». Повторная отправка: новая версия с пометкой «Исправлено».</div>`}`;
   return { table, notes, allDone };
 }
 function finCloseTick(key, on) {
@@ -5417,9 +5444,12 @@ function finCloseNotes(quiet) {
 }
 function finCloseSend() {
   const C = FIN.close;
-  if (!confirm('Отправить собственнику отчёт за месяц с выводами? Он получит сообщение в переписке и уведомление.')) return;
+  const again = !!(C.data && C.data.steps && C.data.steps.send);   // v123 месяц уже отправлялся: новая версия файлов с пометкой «Исправлено»
+  let fix = '';
+  if (again) { fix = prompt('Этот месяц уже отправлялся. Что исправлено? Клиент получит новую версию файлов с пометкой «Исправлено» (что и на сколько изменилось, приложение допишет само).', ''); if (fix === null) return; fix = fix.trim(); if (!fix) { toast('Напишите, что исправлено'); return; } }
+  else if (!confirm('Отправить собственнику отчёт за месяц с выводами? Он получит сообщение в переписке, уведомление и 3 файла отчёта: ОПиУ, ДДС, Данные. Файлы потом не меняются, исправление уйдёт новой версией.')) return;
   C.busy = 'Отправляю…'; finDraw();
-  finCloseNotes(true).then(() => apiFor(C.code, 'closeSend', { month: C.month })).then(() => { C.busy = ''; toast('Отчёт отправлен клиенту'); finCloseLoad(true); apiFor(C.code, 'finDesk').then(d => { FIN.data[C.code] = d; finDraw(); }); })
+  finCloseNotes(true).then(() => apiFor(C.code, 'closeSend', { month: C.month, fix })).then(r => { C.busy = ''; PACKS = null; toast(r && r.pack ? (r.pack.fix ? 'Исправленный отчёт отправлен, версия ' + r.pack.v : 'Отчёт и 3 файла отправлены клиенту') : 'Отчёт отправлен клиенту'); finCloseLoad(true); apiFor(C.code, 'finDesk').then(d => { FIN.data[C.code] = d; finDraw(); }); })
     .catch(e => { C.busy = ''; toast('Не отправилось: ' + e.message); finDraw(); });
 }
 function finCloseMonth() {
