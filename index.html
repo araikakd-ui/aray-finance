@@ -3667,6 +3667,7 @@ function showInvOnly() {
 const INVC = { data: null, f: 'all', rc: null };
 async function renderInvoices() {
   const code = ME.client.code;
+  if (INVC.code !== code) Object.assign(INVC, { code: code, rc: null, rb: '', rf: '', rt: '' });   // Документы 06.12.2026: расчёт сверки другой фирмы не показываем
   loading('Загружаю документы…');
   try { INVC.data = await api('invoices'); } catch (e) { if (TAB === 'home' && ME.client.code === code) $app.innerHTML = `<div class="card">Не удалось загрузить: ${esc(e.message)}</div>`; return; }
   if (TAB !== 'home' || CUR || ME.client.code !== code) return;
@@ -3691,6 +3692,7 @@ function invStatementUp(inp) {
 async function invReconRun(pdf) {
   const bin = (document.getElementById('rcB') || {}).value, from = ((document.getElementById('rcF') || {}).value || '').split('-').reverse().join('.'), to = ((document.getElementById('rcT') || {}).value || '').split('-').reverse().join('.');
   if (!bin) return toast('Выберите покупателя');
+  INVC.rb = bin; INVC.rf = (document.getElementById('rcF') || {}).value || ''; INVC.rt = (document.getElementById('rcT') || {}).value || '';   // Документы 06.12.2026: после «Посчитать» выбор не сбрасывается
   try { const r = await api('invRecon', { bin, from, to, pdf: !!pdf }); if (pdf) b64save(r, 'application/pdf'); else { INVC.rc = r; drawInvoices(); } } catch (e) { toast(e.message); }
 }
 function drawInvoices() {
@@ -3703,8 +3705,8 @@ function drawInvoices() {
   const tools = `<div class="chips" style="margin:6px 0 10px"><button class="chip ${INVC.f === 'all' ? 'on' : ''}" onclick="INVC.f='all';drawInvoices()">Все</button><button class="chip ${INVC.f === 'unpaid' ? 'on' : ''}" onclick="INVC.f='unpaid';drawInvoices()">Не оплачены</button>
     <button class="chip" onclick="invExcel()">📥 Скачать в Excel</button><label class="chip" style="cursor:pointer">🏦 Загрузить выписку<input type="file" accept=".xlsx,.pdf" hidden onchange="invStatementUp(this)"></label></div>`;
   const today = new Date().toISOString().slice(0, 10), y0 = today.slice(0, 4) + '-01-01';
-  const rc = j.monthly ? `<h2>Акт сверки</h2><div class="card"><select id="rcB"><option value="">Покупатель…</option>${(j.buyerList || []).map(b => `<option value="${esc(b.bin)}">${esc(b.name)}</option>`).join('')}</select>
-    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="rcF" type="date" value="${y0}" style="flex:1;min-width:140px"><input id="rcT" type="date" value="${today}" style="flex:1;min-width:140px"></div>
+  const rc = j.monthly ? `<h2>Акт сверки</h2><div class="card"><select id="rcB"><option value="">Покупатель…</option>${(j.buyerList || []).map(b => `<option value="${esc(b.bin)}"${b.bin === INVC.rb ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="rcF" type="date" value="${INVC.rf || y0}" style="flex:1;min-width:140px"><input id="rcT" type="date" value="${INVC.rt || today}" style="flex:1;min-width:140px"></div>
     <div class="chips" style="margin-top:6px"><button class="chip" onclick="invReconRun(false)">Посчитать</button><button class="chip on" onclick="invReconRun(true)">PDF акта сверки</button></div>
     ${INVC.rc ? `<div style="margin-top:6px">Сальдо на ${esc(INVC.rc.from)}: <b>${money(INVC.rc.calc.open)}</b> · отгрузили ${money(INVC.rc.calc.deb)} · оплатили ${money(INVC.rc.calc.cred)} · на ${esc(INVC.rc.to)}: <b>${money(INVC.rc.calc.close)}</b>${INVC.rc.calc.noOpen ? '<div class="muted" style="font-size:12px">Сальдо на начало не вводили: если до бота были долги, напишите боту «сальдо Альфа 150 000 на 01.01.2026».</div>' : ''}</div>` : ''}
     <div class="muted" style="font-size:12px;margin-top:4px">Перед актом проверьте, что все оплаты отмечены («Оплачено» у счёта или загрузите выписку).</div></div>` : '';
