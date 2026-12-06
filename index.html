@@ -3424,7 +3424,8 @@ function usersDraw() {
     ((d.closed || []).length ? `<h1 style="margin-top:22px">Закрытые клиенты</h1><div class="muted" style="margin-bottom:8px">Данные хранятся 30 дней после закрытия: за это время скачайте их и отправьте клиенту. Потом удаление навсегда (делает Сервер по вашему «да»).</div>` +
       d.closed.map(c => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.name)}</b><span class="muted">закрыт ${esc(c.at)}</span></div>
         <div style="margin:6px 0;font-size:13px;${c.left <= 0 ? 'color:#c0392b;font-weight:600' : ''}" class="${c.left <= 0 ? '' : 'muted'}">${c.left > 0 ? 'Осталось ' + c.left + ' дн. до удаления' : '30 дней прошли: пора удалить навсегда (скажите Серверу)'}${c.workFolder ? ' · файлы клиента: папка Work / ' + esc(c.workFolder) : ''}</div>
-        <div class="chips"><button class="chip" onclick="clientExportDl('${esc(c.code)}')">📥 Скачать все данные (Excel)</button><button class="chip" onclick="clientReopen('${esc(c.code)}')">Вернуть клиента</button></div></div>`).join('') : '');
+        ${c.share ? `<div style="margin:6px 0"><div class="muted" style="font-size:13px">Ссылка на документы и фото клиента (только скачивание${c.shareExp ? ', до ' + esc(c.shareExp.split('-').reverse().join('.')) : ''}): отправьте её клиенту вместе с Excel</div><div style="word-break:break-all;font-size:13px;margin-top:2px">${esc(c.share)}</div></div>` : c.shareErr ? `<div class="muted" style="font-size:13px;margin:6px 0">Ссылка на документы и фото не создалась: ${esc(c.shareErr)}</div>` : ''}
+        <div class="chips">${c.share ? `<button class="chip" onclick="navigator.clipboard.writeText('${esc(c.share)}').then(()=>toast('Ссылка скопирована'),()=>toast('Не скопировалось, выделите ссылку вручную'))">📋 Скопировать ссылку на файлы</button>` : ''}<button class="chip" onclick="clientExportDl('${esc(c.code)}')">📥 Скачать все данные (Excel)</button><button class="chip" onclick="clientReopen('${esc(c.code)}')">Вернуть клиента</button></div></div>`).join('') : '');
   window.scrollTo(0, 0);
 }
 function clientCloseForm(code) {
@@ -3432,7 +3433,7 @@ function clientCloseForm(code) {
   $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="usersDraw()">‹ Назад</button></div><h1>Закрыть клиента</h1>
     <div class="card"><b>${esc(c.name)}</b>
       <div style="margin-top:8px">Что произойдёт:</div>
-      <div class="muted" style="margin-top:4px;line-height:1.5">1. Люди клиента больше не смогут войти, клиент пропадёт из списков и у агентов.<br>2. Ссылка для загрузки выписок перестанет работать.<br>3. Данные хранятся ещё 30 дней: их можно скачать и отправить клиенту. Клиента можно вернуть.<br>4. Через 30 дней приложение напомнит удалить данные навсегда.</div>
+      <div class="muted" style="margin-top:4px;line-height:1.5">1. Люди клиента больше не смогут войти, клиент пропадёт из списков и у агентов.<br>2. Ссылка для загрузки выписок перестанет работать.<br>3. Данные хранятся ещё 30 дней. Будет Excel и ссылка на документы и фото клиента (только скачивание), их нужно отправить клиенту. Клиента можно вернуть.<br>4. Через 30 дней приложение напомнит удалить данные навсегда.</div>
       <label class="muted" style="display:block;margin-top:12px">Для подтверждения впишите название клиента: <b>${esc(c.name)}</b></label><input id="clName" autocomplete="off">
     </div>
     <div class="btns"><button class="btn" id="clGo" style="background:#c0392b">Закрыть клиента</button></div>`;
@@ -3443,7 +3444,7 @@ function clientCloseForm(code) {
       USERS = await api('clientClose', { code: code, confirm: document.getElementById('clName').value.trim() });
       if (ME && ME.clients) ME.clients = USERS.clients.slice();
       if (CLIENT === code && USERS.clients[0]) CLIENT = USERS.clients[0].code;
-      toast('Клиент закрыт' + (USERS.dropOff === 'ok' ? ', ссылка для выписок отключена' : USERS.dropOff ? '. Ссылку для выписок отключить не получилось: ' + USERS.dropOff : ''));
+      toast('Клиент закрыт' + (USERS.dropOff === 'ok' ? ', ссылка для выписок отключена' : USERS.dropOff ? '. Ссылку для выписок отключить не получилось: ' + USERS.dropOff : '') + (USERS.shareErr ? '. Ссылка на файлы не создалась: ' + USERS.shareErr : ''));
       usersDraw();
     } catch (e) { toast(e.message); this.disabled = false; }
   };
@@ -3454,7 +3455,7 @@ async function clientReopen(code) {
   try {
     USERS = await api('clientReopen', { code: code });
     if (ME && ME.clients) ME.clients = USERS.clients.slice();
-    toast('Клиент возвращён'); usersDraw();
+    toast('Клиент возвращён' + (USERS.shareOff && USERS.shareOff !== 'ok' ? '. Ссылку на файлы отключить не получилось: ' + USERS.shareOff : '')); usersDraw();
   } catch (e) { toast(e.message); }
 }
 async function clientExportDl(code) {
