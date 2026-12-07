@@ -1554,7 +1554,7 @@ function todoHtml(D) {
   const opts = (t, v) => `<option value="">выберите статью</option>` + ['Траты', 'Не траты', 'Пришло'].map(sec => `<optgroup label="${sec}">${pansList().filter(x => x[0] === sec && (t.sum < 0 ? sec !== 'Пришло' : true)).map(x => `<option ${x[2] === v ? 'selected' : ''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('');
   // v119 (Арайлым 06.12.2026): агент присылает все вопросы сразу. Сверху вопросы финансиста и 5 самых крупных, остальное по кнопке «Показать все»
   const one = t => isQ(t) ? `<div style="border-top:1px solid var(--line);padding:8px 0" data-tid="${esc(t.id)}">
-      <div class="row" style="align-items:flex-start"><b class="ptodo-t">❓ ${esc(t.who)}</b>${t.sum ? `<b class="ptodo-s">${tg0(t.sum)}</b>` : ''}</div>
+      <div class="row" style="align-items:flex-start"${popsClick(t.id)}><b class="ptodo-t">❓ ${esc(t.who)}</b>${t.sum ? `<b class="ptodo-s">${tg0(t.sum)}</b>` : ''}</div>
       ${t.comment ? `<div class="muted"><span class="under">ответила ${esc(t.by || '')}</span></div>` : ''}
       <textarea data-tcom rows="2" placeholder="ответ" style="margin-top:6px;width:100%">${esc(t.comment)}</textarea>
       <button class="btn" data-tsave style="width:auto;padding:8px 12px;margin-top:6px">Сохранить ответ</button>
