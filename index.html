@@ -1487,6 +1487,8 @@ function personalRows(D) {
 const POPS = { list: [], title: '', dir: '', bank: '', m: '' };
 const popsOf = f => (PDATA && PDATA.ops || []).filter(f);
 const popsKey = d => String(d || '').split('.').reverse().join('');
+// v132 (просьба Арайлым 07.12.2026): нажать на сам вопрос и открыть его платежи из выписки
+function popsClick(ids) { const s = String(ids).split(','); return popsOf(o => s.indexOf(o.todo) >= 0).length ? ` style="cursor:pointer" onclick="if(event.target.closest('button,select,input,textarea'))return;popsTodo('${esc(ids)}')"` : ''; }
 function popsLink(n, js) { return n ? ` · <span class="pops-link" onclick="event.stopPropagation();${js}">${n} ${plural(n, 'операция', 'операции', 'операций')} из выписки ›</span>` : ''; }
 function popsOpen(title, list) { Object.assign(POPS, { list: list.slice().sort((a, b) => popsKey(b.date) < popsKey(a.date) ? -1 : 1), title, dir: '', bank: '', m: '' }); popsDraw(); }
 function popsTodo(ids) { const s = String(ids).split(','); const L = popsOf(o => s.indexOf(o.todo) >= 0); popsOpen('Операции из выписки', L); }
@@ -1541,7 +1543,7 @@ function todoHtml(D) {
     return { html: `<div style="border-top:1px solid var(--line);padding:8px 0" data-tgrp="${esc(g.map(t => t.id).join(','))}" data-gkey="${esc(k)}">
       <div class="row ptodo-h" data-gopen style="cursor:pointer;align-items:flex-start"><b class="ptodo-t">${esc(k)}</b><b class="ptodo-s ${sum < 0 ? '' : 'under'}">${sum > 0 ? '+' : ''}${tg0(sum)}</b></div>
       <div class="muted" data-gopen style="cursor:pointer">${(n => n ? popsLink(n, `popsTodo('${esc(g.map(t => t.id).join(','))}')`).slice(3) + ' · ' : '')(popsOf(o => g.some(t => t.id === o.todo)).length)}${g.length} ${plural(g.length, 'операция', 'операции', 'операций')}${ds.length ? ' · ' + esc(ds[0] === ds[ds.length - 1] ? ds[0] : ds[0] + ' - ' + ds[ds.length - 1]) : ''}${done && ans ? ' · <span class="under">' + esc(ans) + (g[0].by ? ' (' + esc(g[0].by) + ')' : '') + '</span>' : ''} · <span style="color:var(--accent)">${isOpen ? 'скрыть операции ▴' : 'показать операции ▾'}</span></div>
-      ${isOpen ? `<div class="ptodo-ops">${gs.map(t => `<div class="ptodo-op"><div class="row" style="align-items:flex-start"><span class="muted">${esc(t.date)} · ${esc(t.bank)}</span><b class="ptodo-s">${t.sum > 0 ? '+' : ''}${tg0(t.sum)}</b></div><div class="ptodo-t" style="font-size:14px">${esc(t.who)}</div>${(n => n ? `<div class="muted" style="font-size:13px">${popsLink(n, `popsTodo('${esc(t.id)}')`).slice(3)}</div>` : '')(popsOf(o => o.todo === t.id).length)}</div>`).join('')}</div>` : ''}
+      ${isOpen ? `<div class="ptodo-ops">${gs.map(t => `<div class="ptodo-op"${popsClick(t.id)}><div class="row" style="align-items:flex-start"><span class="muted">${esc(t.date)} · ${esc(t.bank)}</span><b class="ptodo-s">${t.sum > 0 ? '+' : ''}${tg0(t.sum)}</b></div><div class="ptodo-t" style="font-size:14px">${esc(t.who)}</div>${(n => n ? `<div class="muted" style="font-size:13px">${popsLink(n, `popsTodo('${esc(t.id)}')`).slice(3)}</div>` : '')(popsOf(o => o.todo === t.id).length)}</div>`).join('')}</div>` : ''}
       <div class="chips" style="margin-top:6px;flex-wrap:wrap;overflow:visible">${opt.map(o => `<button class="chip ${o === (k in PTODO_PICK ? PTODO_PICK[k] : ans) ? 'on' : ''}" data-gopt="${esc(o)}">${esc(o)}</button>`).join('')}</div>
       <div style="display:flex;gap:6px;margin-top:6px"><input data-gcom placeholder="${opt.length ? 'или свой ответ' : 'ваш ответ: что это'}" value="${esc(ans && opt.indexOf(ans) < 0 ? ans : '')}"><button class="btn" data-gsave style="width:auto;padding:8px 12px">Сохранить</button></div>
       <div class="muted" style="font-size:12px;margin-top:4px">Ответ один на все операции этого контрагента</div>
@@ -1554,7 +1556,7 @@ function todoHtml(D) {
       <textarea data-tcom rows="2" placeholder="ответ" style="margin-top:6px;width:100%">${esc(t.comment)}</textarea>
       <button class="btn" data-tsave style="width:auto;padding:8px 12px;margin-top:6px">Сохранить ответ</button>
     </div>` : `<div style="border-top:1px solid var(--line);padding:8px 0" data-tid="${esc(t.id)}">
-      <div class="row" style="align-items:flex-start"><b class="ptodo-t">${esc(t.who)}</b><b class="ptodo-s ${t.sum < 0 ? '' : 'under'}">${t.sum > 0 ? '+' : ''}${tg0(t.sum)}</b></div>
+      <div class="row" style="align-items:flex-start"${popsClick(t.id)}><b class="ptodo-t">${esc(t.who)}</b><b class="ptodo-s ${t.sum < 0 ? '' : 'under'}">${t.sum > 0 ? '+' : ''}${tg0(t.sum)}</b></div>
       <div class="muted">${esc(t.date)} · ${esc(t.bank)}${t.answer ? ' · <span class="under">' + esc(t.answer) + (t.by ? ' (' + esc(t.by) + ')' : '') + '</span>' : ''}${popsLink(popsOf(o => o.todo === t.id).length, `popsTodo('${esc(t.id)}')`)}</div>
       <select data-tans style="margin-top:6px">${opts(t, t.answer)}</select>
       <div style="display:flex;gap:6px;margin-top:6px"><input data-tcom placeholder="комментарий" value="${esc(t.comment)}"><button class="btn" data-tsave style="width:auto;padding:8px 12px">Сохранить</button></div>
