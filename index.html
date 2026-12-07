@@ -4549,7 +4549,7 @@ function finOpsHtml(d) {
     <div><b>${esc(op.who || op.text.slice(0, 60))}</b><div class="muted">${esc([op.who ? op.text : '', op.acc].filter(Boolean).join(' · '))}</div></div>
     <div class="fin-op-s" style="color:${op.sum < 0 ? 'var(--bad)' : 'var(--ok)'}">${op.sum > 0 ? '+' : ''}${money(op.sum)}</div>
     <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat || (op.bot && op.bot.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? op.bot.cat : ''), `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
-    <div class="fin-op-h muted">Учесть в ОПиУ: ${finPmSel(op)}</div>
+    <div class="fin-op-h muted">За какой месяц: ${finPmSel(op)}</div>
     ${naps.length ? `<div class="fin-op-h muted">Направление: ${finNapSel(op, naps)}</div>` : ''}
     ${op.bot ? `<div class="fin-op-h" style="color:var(--gold)">${op.bot.app ? '✍️ В приложении' : '🤖 В боте'} ${esc(op.bot.date.slice(0, 5))} ${esc(op.bot.by)} написал(а): «${esc(op.bot.text)}»${op.bot.personal ? '. Это личный расход: выберите статью «Личное…».' : op.bot.cat && !op.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? '. Статья из бота подставлена, проверьте и нажмите ✓.' : ''}</div>` : ''}
     ${op.st === 'Предложена' ? '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>' : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
@@ -5676,7 +5676,7 @@ function finPmSel(op) {
   for (let k = -3; k <= 3; k++) { const d = new Date(y, m - 1 + k, 1), v = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); opts.push(v); }
   if (op.pm && opts.indexOf(op.pm) < 0) opts.push(op.pm);
   const nm = v => MONTHS[Number(v.slice(5)) - 1].toLowerCase() + ' ' + v.slice(0, 4);
-  return `<select class="fin-pm" title="За какой месяц (для прибыли). Деньги считаются по дате оплаты." onchange="finPmSave('${esc(op.id)}',this.value)">${opts.map(v => `<option value="${v === pay ? '' : v}"${(op.pm || pay) === v ? ' selected' : ''}>за ${nm(v)}${v === pay ? ' (оплата)' : ''}</option>`).join('')}</select>`;
+  return `<select class="fin-pm" title="За какой месяц этот платёж в отчёте о прибыли. Движение денег всегда по дате оплаты." onchange="finPmSave('${esc(op.id)}',this.value)">${opts.map(v => `<option value="${v === pay ? '' : v}"${(op.pm || pay) === v ? ' selected' : ''}>${nm(v)}${v === pay ? ' (месяц оплаты)' : ''}</option>`).join('')}</select>`;
 }
 function finPmSave(id, pm) {
   apiFor(FIN.cur, 'opsSet', { ids: [id], pm }).then(() => { toast(pm ? 'Прибыль этой операции пойдёт в ' + MONTHS[Number(pm.slice(5)) - 1].toLowerCase() : 'Месяц как у оплаты'); const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (op) op.pm = pm; })
