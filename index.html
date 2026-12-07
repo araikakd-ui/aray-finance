@@ -3302,7 +3302,7 @@ function renderDoc(d) {
     </div>
     <h2>Строки документа · ${money(d.linesSum)}</h2>
     <div class="card"><table><tbody>${d.lines.map((l, i) => `
-      <tr><td>${esc(l.name)}${d.canEdit
+      <tr><td>${esc(l.name)}${!ALT() ? '' : d.canEdit   /* v131: строка Altegio только у клиентов с Altegio */
           ? `<select data-good="${i}" style="margin-top:4px;padding:6px;font-size:13px;width:100%"><option value="${esc(l.goodId)}">${l.goodId ? 'Altegio: ' + esc(l.goodTitle) : '— нет в Altegio —'}</option></select>`
           : `<div class="alt ${l.goodId ? 'yes' : 'no'}">${l.goodId ? 'Altegio: ' + esc(l.goodTitle) : 'нет в Altegio'}</div>`}
         ${d.canEdit ? `<select data-line="${i}" style="margin-top:4px;padding:6px;font-size:13px">${catOpts(l.category)}</select>` : `<div class="muted">${esc(l.category)}</div>`}</td>
