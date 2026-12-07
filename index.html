@@ -727,11 +727,11 @@ function drawRepList() {
       // v70 «Личное»: каждый личный отчёт отдельной строкой (раньше одна карточка)
       const PL = [['pm', '👛', 'Траты за месяц', 'Пришло, личные траты по группам, лимиты, по месяцам'], ['pq', '❓', 'Вопросы и платежи', 'Что уточнить по тратам и что скоро платить'],
         ['pc', '💳', 'Кредиты и рассрочки', 'Сколько осталось, переплата, порядок погашения'], ['pg', '🎯', 'Цели', 'Куда направлять доход и план действий'],
-        ['pr', '🔁', 'Регулярные платежи', 'Что повторяется каждый месяц'], ['pa', '💡', 'Аналитика личная', 'Выводы финансиста по личным деньгам']];
+        ['pr', '🔁', 'Регулярные платежи', 'Что повторяется каждый месяц'], ['pops', '📄', 'Все операции', 'Каждый платёж по картам: приход и расход по месяцам'], ['pa', '💡', 'Аналитика личная', 'Выводы финансиста по личным деньгам']];
       if (ME.user.personal && REPSEG === 'pers') return seg + `<h2>Личные отчёты</h2>${PL.map(([k, ic, t, d]) => card([k, ic, t, d, ''])).join('')}<div class="muted" style="padding:0 6px">Видите только вы и финансист.</div>`;
       return seg + `<h2>Главное</h2>${['main', 'an'].map(by).map(card).join('')}
         <h2>Подробно</h2><div class="ctiles rtiles">${['staff', 'days', 'years'].filter(k => k === 'years' || ALT()).map(by).map(tile).join('')}</div>
-        <h2>Финансовые отчёты</h2>${['opiu', 'dds', 'alerts'].map(by).map(card).join('')}
+        <h2>Финансовые отчёты</h2>${['opiu', 'dds', 'alerts'].map(by).map(card).join('')}${card(['bops', '📄', 'Все операции', 'Каждый платёж из выписки банка: приход и расход по месяцам', ''])}
         <h2>Файлы отчётов</h2><div id="repPacks"><div class="card muted">Загружаю…</div></div>`; })()}`;
   if (REPSEG !== 'pers') packsLoad();
   $app.querySelectorAll('[data-rseg]').forEach(b => b.onclick = () => { REPSEG = b.dataset.rseg; drawRepList(); });
@@ -741,6 +741,9 @@ function drawRepList() {
     if (k === 'an') { ANV = 'biz'; goFrom('an'); return; }
     if (k === 'docs') { DOCFILTER = 'Все'; goFrom('docs'); return; }
     if (k === 'personal') { goFrom('personal'); return; }
+    // v133 (решение Арайлым 07.12.2026): все платежи из выписок у собственника
+    if (k === 'bops') { toast('Загружаю операции…'); api('opsView').then(r => popsOpen('Все операции по счёту', r.ops || [], true)).catch(er => toast(er.message)); return; }
+    if (k === 'pops') { (PDATA ? Promise.resolve(PDATA) : api('personal', {}).then(d => (PDATA = d))).then(d => popsOpen('Все операции', d.ops || [], true)).catch(er => toast(er.message)); return; }
     const PG = { pm: ['main'], pq: ['main', 'ptodo'], pc: ['cred'], pg: ['goal'], pr: ['reg'] }[k];
     if (PG) { PTAB = PG[0]; PSCROLL = PG[1] || 'top'; if (PG[1]) BLK.delete(PG[1]); goFrom('personal'); return; }
     if (k === 'pa') { ANV = 'pers'; goFrom('an'); return; }
@@ -1490,7 +1493,7 @@ const popsKey = d => String(d || '').split('.').reverse().join('');
 // v132 (просьба Арайлым 07.12.2026): нажать на сам вопрос и открыть его платежи из выписки
 function popsClick(ids) { const s = String(ids).split(','); return popsOf(o => s.indexOf(o.todo) >= 0).length ? ` style="cursor:pointer" onclick="if(event.target.closest('button,select,input,textarea'))return;popsTodo('${esc(ids)}')"` : ''; }
 function popsLink(n, js) { return n ? ` · <span class="pops-link" onclick="event.stopPropagation();${js}">${n} ${plural(n, 'операция', 'операции', 'операций')} из выписки ›</span>` : ''; }
-function popsOpen(title, list) { Object.assign(POPS, { list: list.slice().sort((a, b) => popsKey(b.date) < popsKey(a.date) ? -1 : 1), title, dir: '', bank: '', m: '' }); popsDraw(); }
+function popsOpen(title, list, last) { const L = list.slice().sort((a, b) => popsKey(b.date) < popsKey(a.date) ? -1 : 1); Object.assign(POPS, { list: L, title, dir: '', bank: '', m: last && L.length ? popsKey(L[0].date).slice(0, 6) : '' }); popsDraw(); }   // v133 last: сразу последний месяц
 function popsTodo(ids) { const s = String(ids).split(','); const L = popsOf(o => s.indexOf(o.todo) >= 0); popsOpen('Операции из выписки', L); }
 function popsItem(item, months) { const ms = String(months).split(','); popsOpen(item, popsOf(o => (o.item || 'Не определено') === item && ms.indexOf(popsKey(o.date).slice(0, 4) + '-' + popsKey(o.date).slice(4, 6)) >= 0)); }
 function popsAll(months) { const ms = String(months).split(','); popsOpen('Все операции', popsOf(o => ms.indexOf(popsKey(o.date).slice(0, 4) + '-' + popsKey(o.date).slice(4, 6)) >= 0)); }
@@ -1517,11 +1520,11 @@ function popsDraw() {
   if (!bg) { bg = document.createElement('div'); bg.id = 'popsBg'; bg.className = 'pops-bg'; bg.onclick = e => { if (e.target === bg) bg.remove(); }; document.body.appendChild(bg); }
   bg.innerHTML = `<div class="pops"><div class="row" style="align-items:flex-start"><h2 style="margin:0">${esc(P.title)}</h2><button class="chip" onclick="document.getElementById('popsBg').remove()">✕ Закрыть</button></div>
     <div class="chips" style="margin:8px 0 4px">${chip(!P.dir, "POPS.dir=''", 'Все')}${chip(P.dir === 'in', "POPS.dir='in'", 'Приход')}${chip(P.dir === 'out', "POPS.dir='out'", 'Расход')}</div>
-    ${banks.length > 1 ? `<div class="chips" style="margin-bottom:4px">${chip(!P.bank, "POPS.bank=''", 'Все карты')}${banks.map(b => chip(P.bank === b, `POPS.bank=${esc(JSON.stringify(b))}`, esc(b))).join('')}</div>` : ''}
+    ${banks.length > 1 ? `<div class="chips" style="margin-bottom:4px">${chip(!P.bank, "POPS.bank=''", /по счёту/.test(P.title) ? 'Все счета' : 'Все карты')}${banks.map(b => chip(P.bank === b, `POPS.bank=${esc(JSON.stringify(b))}`, esc(b))).join('')}</div>` : ''}
     ${mon.length > 1 ? `<div class="chips" style="margin-bottom:4px">${chip(!P.m, "POPS.m=''", 'Все месяцы')}${mon.map(m => chip(P.m === m, `POPS.m='${m}'`, MSHORT[Number(m.slice(4)) - 1] + ' ' + m.slice(2, 4))).join('')}</div>` : ''}
     <div class="muted" style="margin:6px 0">${L.length} ${plural(L.length, 'операция', 'операции', 'операций')} · приход <b style="color:var(--ok)">+${tg0(inS)}</b> · расход <b style="color:var(--bad)">${tg0(outS)}</b> · итого <b>${tg0(inS + outS)}</b></div>
     ${L.slice(0, 1000).map(o => `<div class="pops-op"><div class="row" style="align-items:flex-start"><span class="muted">${esc(o.date)}${o.bank ? ' · ' + esc(o.bank) : ''}</span><b style="white-space:nowrap;color:${o.sum < 0 ? 'inherit' : 'var(--ok)'}">${o.sum > 0 ? '+' : ''}${tg0(o.sum)}</b></div>
-      <div>${esc(o.who || '—')}</div>${o.det && o.det !== o.who ? `<div class="muted" style="font-size:13px">${esc(o.det)}</div>` : ''}${o.item ? `<div class="muted" style="font-size:12px">Статья: ${esc(o.item)}</div>` : ''}</div>`).join('') || `<div class="muted" style="padding:10px 0">${(PDATA && PDATA.ops || []).length ? 'Здесь операций нет' : 'Операции по одной пока не загружены: их добавит агент при следующем разборе выписок'}</div>`}
+      <div>${esc(o.who || '—')}</div>${o.det && o.det !== o.who ? `<div class="muted" style="font-size:13px">${esc(o.det)}</div>` : ''}${o.item ? `<div class="muted" style="font-size:12px">Статья: ${esc(o.item)}</div>` : ''}</div>`).join('') || `<div class="muted" style="padding:10px 0">${P.title === 'Все операции по счёту' || (PDATA && PDATA.ops || []).length ? 'Здесь операций нет' : 'Операции по одной пока не загружены: их добавит агент при следующем разборе выписок'}</div>`}
     ${L.length > 1000 ? '<div class="muted">Показаны первые 1000</div>' : ''}</div>`;
 }
 let PTODO_ALL = false, PLIM = '', PTODO_MORE = false;   // v119 PTODO_MORE: открыт весь список вопросов
