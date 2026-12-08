@@ -742,7 +742,7 @@ function drawRepList() {
     if (k === 'docs') { DOCFILTER = 'Все'; goFrom('docs'); return; }
     if (k === 'personal') { goFrom('personal'); return; }
     // v133 (решение Арайлым 07.12.2026): все платежи из выписок у собственника
-    if (k === 'bops') { toast('Загружаю операции…'); api('opsView').then(r => popsOpen('Все операции по счёту', r.ops || [], true)).catch(er => toast(er.message)); return; }
+    if (k === 'bops') { toast('Загружаю операции…'); api('opsView').then(r => { popsOpen('Все операции по счёту', r.ops || [], true); Object.assign(POPS, { kind: 'biz', cats: r.cats || null, closed: r.closed || [] }); popsDraw(); }).catch(er => toast(er.message)); return; }
     if (k === 'pops') { (PDATA ? Promise.resolve(PDATA) : api('personal', {}).then(d => (PDATA = d))).then(d => popsOpen('Все операции', d.ops || [], true)).catch(er => toast(er.message)); return; }
     const PG = { pm: ['main'], pq: ['main', 'ptodo'], pc: ['cred'], pg: ['goal'], pr: ['reg'] }[k];
     if (PG) { PTAB = PG[0]; PSCROLL = PG[1] || 'top'; if (PG[1]) BLK.delete(PG[1]); goFrom('personal'); return; }
@@ -1487,13 +1487,13 @@ function personalRows(D) {
   return rows;
 }
 // v129 (просьба Арайлым 07.12.2026): провалиться в операции личных карт: из вопроса, из статьи и «Все операции» (лист «Личное: операции» от агента)
-const POPS = { list: [], title: '', dir: '', bank: '', m: '' };
+const POPS = { list: [], title: '', dir: '', bank: '', m: '', kind: 'pers', cats: null, closed: [], edit: '' };   // v138 kind pers/biz, edit: у какого платежа открыт выбор статьи
 const popsOf = f => (PDATA && PDATA.ops || []).filter(f);
 const popsKey = d => String(d || '').split('.').reverse().join('');
 // v132 (просьба Арайлым 07.12.2026): нажать на сам вопрос и открыть его платежи из выписки
 function popsClick(ids) { const s = String(ids).split(','); return popsOf(o => s.indexOf(o.todo) >= 0).length ? ` style="cursor:pointer" onclick="if(event.target.closest('button,select,input,textarea'))return;popsTodo('${esc(ids)}')"` : ''; }
 function popsLink(n, js) { return n ? ` · <span class="pops-link" onclick="event.stopPropagation();${js}">${n} ${plural(n, 'операция', 'операции', 'операций')} из выписки ›</span>` : ''; }
-function popsOpen(title, list, last) { const L = list.slice().sort((a, b) => popsKey(b.date) < popsKey(a.date) ? -1 : 1); Object.assign(POPS, { list: L, title, dir: '', bank: '', m: last && L.length ? popsKey(L[0].date).slice(0, 6) : '' }); popsDraw(); }   // v133 last: сразу последний месяц
+function popsOpen(title, list, last) { const L = list.slice().sort((a, b) => popsKey(b.date) < popsKey(a.date) ? -1 : 1); Object.assign(POPS, { list: L, title, dir: '', bank: '', m: last && L.length ? popsKey(L[0].date).slice(0, 6) : '', kind: 'pers', cats: null, closed: [], edit: '' }); popsDraw(); }   // v133 last: сразу последний месяц
 function popsTodo(ids) { const s = String(ids).split(','); const L = popsOf(o => s.indexOf(o.todo) >= 0); popsOpen('Операции из выписки', L); }
 function popsItem(item, months) { const ms = String(months).split(','); popsOpen(item, popsOf(o => (o.item || 'Не определено') === item && ms.indexOf(popsKey(o.date).slice(0, 4) + '-' + popsKey(o.date).slice(4, 6)) >= 0)); }
 function popsAll(months) { const ms = String(months).split(','); popsOpen('Все операции', popsOf(o => ms.indexOf(popsKey(o.date).slice(0, 4) + '-' + popsKey(o.date).slice(4, 6)) >= 0)); }
@@ -1511,6 +1511,42 @@ function covHtml(list, fromKey, toKey) {
   if (warn.length) return `<div class="notes" style="margin:0 2px 8px;border-left:3px solid var(--bad)"><b style="color:var(--bad)">Не хватает выписок</b>, поэтому суммы за этот период неполные:<br>${warn.map(w => '• ' + w).join('<br>')}</div>`;
   return `<div class="muted" style="margin:0 2px 8px;font-size:13px">Выписки есть: ${list.map(c => esc(c.name) + ' по ' + esc(String(c.to || '').slice(0, 5))).join(', ')}</div>`;
 }
+// v138 (решение Арайлым 08.12.2026): нажать на платёж в окне и поменять статью. Личное: правка запоминается, агент её не затрёт.
+// Бизнес: собственник меняет сразу, платёж помечается «поменял собственник», финансист подтверждает или возвращает.
+function popsCats(o) {
+  if (POPS.kind === 'biz') { const c = POPS.cats || {}; return (o.sum > 0 ? c.catsIn : c.catsOut) || []; }
+  const it = {}; (PDATA && PDATA.rows || []).forEach(r => { if (r.item && r.sum && (r.sum > 0) === (o.sum > 0)) it[r.item] = 1; });
+  return Object.keys(it).sort((a, b) => a.localeCompare(b, 'ru'));
+}
+function popsCanEdit(o) {
+  if (POPS.kind === 'biz') return !!POPS.cats && POPS.closed.indexOf(popsKey(o.date).slice(0, 4) + '-' + popsKey(o.date).slice(4, 6)) < 0;
+  return !!(PDATA && PDATA.rows && PDATA.rows.length);
+}
+function popsTap(id) { POPS.edit = POPS.edit === id ? '' : id; popsDraw(); }
+function popsSave(id) {
+  const o = POPS.list.find(x => x.id === id), sel = document.getElementById('popsSel'), v = sel ? sel.value : '';
+  if (!o || !v) return toast('Выберите статью');
+  if (v === (o.item || '')) { POPS.edit = ''; popsDraw(); return; }
+  const btn = document.getElementById('popsSave'); if (btn) { btn.disabled = true; btn.textContent = 'Сохраняю…'; }
+  const fail = er => { toast(er.message); if (btn) { btn.disabled = false; btn.textContent = 'Сохранить'; } };
+  if (POPS.kind === 'biz') return api('opsItemSet', { id, category: v }).then(r => {
+    if (r.owner) { if (!o.owner) o.was = o.item; o.owner = (ME.user.name || '').split(/\s+/)[0] || 'собственник'; } else { delete o.owner; delete o.was; }
+    o.item = v; POPS.edit = ''; haptic('success'); toast('Статья сохранена' + (r.owner ? ': финансист увидит правку' : '')); popsDraw();
+  }).catch(fail);
+  api('personalOpSet', { id, item: v }).then(() => api('personal', {})).then(d => {
+    PDATA = d; const by = {}; (d.ops || []).forEach(x => { by[x.id] = x; });
+    POPS.list = POPS.list.map(x => by[x.id] || x); POPS.edit = ''; haptic('success'); toast('Статья сохранена, итоги пересчитаны'); popsDraw();
+    if (TAB === 'personal' || TAB === 'an') { const yy = window.scrollY; TAB === 'an' ? renderAn() : drawPersonal(); window.scrollTo(0, yy); }
+  }).catch(fail);
+}
+function popsEditHtml(o) {
+  const cats = popsCats(o).slice(), cur = o.item || '';
+  if (cur && cats.indexOf(cur) < 0) cats.unshift(cur);
+  return `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center" onclick="event.stopPropagation()">
+    <select id="popsSel" style="flex:1;min-width:180px">${cur ? '' : '<option value="">Выберите статью</option>'}${cats.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <button class="btn" id="popsSave" onclick="popsSave(${esc(JSON.stringify(o.id))})">Сохранить</button><button class="chip" onclick="popsTap('')">Отмена</button>
+    ${POPS.kind === 'biz' && !ME.user.admin ? '<div class="muted" style="font-size:12px;width:100%">Финансист увидит, что статью поменяли вы, и проверит</div>' : ''}</div>`;
+}
 function popsDraw() {
   const P = POPS, banks = [...new Set(P.list.map(o => o.bank).filter(Boolean))].sort(), mon = [...new Set(P.list.map(o => popsKey(o.date).slice(0, 6)))].sort();
   const L = P.list.filter(o => (!P.dir || (P.dir === 'in' ? o.sum > 0 : o.sum < 0)) && (!P.bank || o.bank === P.bank) && (!P.m || popsKey(o.date).slice(0, 6) === P.m));
@@ -1518,14 +1554,17 @@ function popsDraw() {
   const chip = (on, js, t) => `<button class="chip ${on ? 'on' : ''}" onclick="${js};popsDraw()">${t}</button>`;
   let bg = document.getElementById('popsBg');
   if (!bg) { bg = document.createElement('div'); bg.id = 'popsBg'; bg.className = 'pops-bg'; bg.onclick = e => { if (e.target === bg) bg.remove(); }; document.body.appendChild(bg); }
+  const sc = bg.querySelector('.pops') ? bg.querySelector('.pops').scrollTop : 0;
   bg.innerHTML = `<div class="pops"><div class="row" style="align-items:flex-start"><h2 style="margin:0">${esc(P.title)}</h2><button class="chip" onclick="document.getElementById('popsBg').remove()">✕ Закрыть</button></div>
     <div class="chips" style="margin:8px 0 4px">${chip(!P.dir, "POPS.dir=''", 'Все')}${chip(P.dir === 'in', "POPS.dir='in'", 'Приход')}${chip(P.dir === 'out', "POPS.dir='out'", 'Расход')}</div>
     ${banks.length > 1 ? `<div class="chips" style="margin-bottom:4px">${chip(!P.bank, "POPS.bank=''", /по счёту/.test(P.title) ? 'Все счета' : 'Все карты')}${banks.map(b => chip(P.bank === b, `POPS.bank=${esc(JSON.stringify(b))}`, esc(b))).join('')}</div>` : ''}
     ${mon.length > 1 ? `<div class="chips" style="margin-bottom:4px">${chip(!P.m, "POPS.m=''", 'Все месяцы')}${mon.map(m => chip(P.m === m, `POPS.m='${m}'`, MSHORT[Number(m.slice(4)) - 1] + ' ' + m.slice(2, 4))).join('')}</div>` : ''}
     <div class="muted" style="margin:6px 0">${L.length} ${plural(L.length, 'операция', 'операции', 'операций')} · приход <b style="color:var(--ok)">+${tg0(inS)}</b> · расход <b style="color:var(--bad)">${tg0(outS)}</b> · итого <b>${tg0(inS + outS)}</b></div>
-    ${L.slice(0, 1000).map(o => `<div class="pops-op"><div class="row" style="align-items:flex-start"><span class="muted">${esc(o.date)}${o.bank ? ' · ' + esc(o.bank) : ''}</span><b style="white-space:nowrap;color:${o.sum < 0 ? 'inherit' : 'var(--ok)'}">${o.sum > 0 ? '+' : ''}${tg0(o.sum)}</b></div>
-      <div>${esc(o.who || '—')}</div>${o.det && o.det !== o.who ? `<div class="muted" style="font-size:13px">${esc(o.det)}</div>` : ''}${o.item ? `<div class="muted" style="font-size:12px">Статья: ${esc(o.item)}</div>` : ''}</div>`).join('') || `<div class="muted" style="padding:10px 0">${P.title === 'Все операции по счёту' || (PDATA && PDATA.ops || []).length ? 'Здесь операций нет' : 'Операции по одной пока не загружены: их добавит агент при следующем разборе выписок'}</div>`}
+    ${L.length && L.some(popsCanEdit) ? '<div class="muted" style="font-size:12px;margin-bottom:4px">Нажмите на платёж, чтобы поменять статью</div>' : ''}
+    ${L.slice(0, 1000).map(o => `<div class="pops-op"${popsCanEdit(o) ? ` style="cursor:pointer" onclick="popsTap(${esc(JSON.stringify(o.id))})"` : ''}><div class="row" style="align-items:flex-start"><span class="muted">${esc(o.date)}${o.bank ? ' · ' + esc(o.bank) : ''}</span><b style="white-space:nowrap;color:${o.sum < 0 ? 'inherit' : 'var(--ok)'}">${o.sum > 0 ? '+' : ''}${tg0(o.sum)}</b></div>
+      <div>${esc(o.who || '—')}</div>${o.det && o.det !== o.who ? `<div class="muted" style="font-size:13px">${esc(o.det)}</div>` : ''}${o.item || popsCanEdit(o) ? `<div class="muted" style="font-size:12px">Статья: ${esc(o.item || 'не указана')}${popsCanEdit(o) && POPS.edit !== o.id ? ' <span class="pops-link">✎ поменять</span>' : ''}</div>` : ''}${o.owner ? `<div style="font-size:12px;color:var(--warn,#b7791f)">Поменял собственник (${esc(o.owner)})${o.was ? ', было: ' + esc(o.was) : ''}</div>` : ''}${o.edited ? '<div class="muted" style="font-size:12px">Статью поменяли в приложении</div>' : ''}${POPS.edit === o.id ? popsEditHtml(o) : ''}</div>`).join('') || `<div class="muted" style="padding:10px 0">${P.title === 'Все операции по счёту' || (PDATA && PDATA.ops || []).length ? 'Здесь операций нет' : 'Операции по одной пока не загружены: их добавит агент при следующем разборе выписок'}</div>`}
     ${L.length > 1000 ? '<div class="muted">Показаны первые 1000</div>' : ''}</div>`;
+  if (sc) bg.querySelector('.pops').scrollTop = sc;
 }
 let PTODO_ALL = false, PLIM = '', PTODO_MORE = false;   // v119 PTODO_MORE: открыт весь список вопросов
 const PTODO_OPEN = new Set();   // v126 раскрытые карточки контрагентов
@@ -4509,6 +4548,9 @@ function finOpsRestore(keep) {
   const f = (FIN.ops.focus && $app.querySelector(`.fin-op select[data-op="${CSS.escape(FIN.ops.focus)}"]`)) || $app.querySelector('.fin-op select[data-op]');
   if (f) f.focus({ preventScroll: !FIN.ops.focus });
 }
+function finOwnerOk(id, revert) {
+  apiFor(FIN.cur, 'opsOwnerOk', { id, revert: !!revert }).then(() => { haptic('success'); toast(revert ? 'Статья возвращена' : 'Правка подтверждена'); finOpsLoad(true); }).catch(e => toast(e.message));
+}
 function finOpsLoad(keep) {
   const o = FIN.ops, code = FIN.cur;
   if (!keep || o.code !== code) o.data = null;
@@ -4556,7 +4598,12 @@ function finOpsHtml(d) {
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
   const keys = x.ops.length ? `<div class="muted fin-keys">С клавиатуры: выберите статью (можно начать печатать её название), <kbd>Enter</kbd> сохранить и перейти к следующей, <kbd>Ctrl</kbd>+<kbd>↓</kbd> пропустить, <kbd>Ctrl</kbd>+<kbd>↑</kbd> назад.</div>` : '';
   const cov = covHtml(x.cover, o.month ? o.month.replace('-', '') + '01' : '', o.month ? o.month.replace('-', '') + '31' : '');   // v130 пропущенные выписки
-  return up + flt + mon + cov + napF + sumLine + keys + dl('finCatsIn', x.catsIn || x.cats) + dl('finCatsOut', x.catsOut || x.cats) + (rows || `<div class="muted" style="padding:10px 0">Здесь пусто.</div>`) +
+  // v138 правки статей собственником из окна «Все операции»: финансист подтверждает или возвращает
+  const oe = (x.ownerEdits || []).length ? `<div class="notes" style="margin:0 2px 10px;border-left:3px solid var(--gold)"><b>Поменял собственник: ${x.ownerEdits.length}</b>
+    ${x.ownerEdits.map(e => `<div style="padding:6px 0;border-top:1px solid var(--line)"><div class="row"><span class="muted">${esc(e.date || '')} · ${esc(e.by)} ${esc(e.at)}</span><b style="white-space:nowrap">${e.sum !== undefined ? (e.sum > 0 ? '+' : '') + money(e.sum) : ''}</b></div>
+      <div>${esc(e.who || '')}</div><div class="muted" style="font-size:13px">Было: ${esc(e.was || 'без статьи')} → стало: <b>${esc(e.now || e.cat)}</b></div>
+      <div class="chips" style="margin-top:4px"><button class="chip on" onclick="finOwnerOk('${esc(e.id)}')">✓ Верно</button><button class="chip" onclick="finOwnerOk('${esc(e.id)}',1)">↩ Вернуть «${esc(e.was || 'без статьи')}»</button></div></div>`).join('')}</div>` : '';
+  return up + flt + mon + cov + oe + napF + sumLine + keys + dl('finCatsIn', x.catsIn || x.cats) + dl('finCatsOut', x.catsOut || x.cats) + (rows || `<div class="muted" style="padding:10px 0">Здесь пусто.</div>`) +
     (x.total > x.shown ? `<div class="muted" style="margin-top:8px">Показаны первые ${x.shown} из ${x.total}.</div>` : '') +
     `<div class="muted" style="margin-top:10px">Выберите статью из списка (в конце списка «+ своя статья…») и нажмите ✓. Пояснение вроде «на др Нурдоса» пишите кнопкой ✎ (комментарий), не в статью. Приложение запомнит контрагента и в следующий раз подставит статью само. Непонятную операцию можно спросить у клиента кнопкой «?». ИИ здесь не используется.</div>`;
 }
