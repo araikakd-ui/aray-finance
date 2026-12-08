@@ -527,13 +527,26 @@ async function viewAsOpen() {
   box.innerHTML = `<select style="font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit;max-width:100%" onchange="if(this.value){const p=JSON.parse(this.value);viewAsSet(p)}">
     <option value="">Смотреть как…</option>${r.people.map(p => `<option value='${esc(JSON.stringify(p)).replace(/'/g, '&#39;')}'>${esc(p.clientName)}: ${esc(p.name)} (${esc(p.role)})</option>`).join('')}</select>`;
 }
+// v139 (аудит 09.12.2026): понятные ошибки связи по-русски и ожидание не бесконечное:
+// обычный запрос ждём 1 минуту, долгий (распознавание, загрузка выписок, файлы, закрытие месяца) 3 минуты
+const API_LONG = ['upload', 'line', 'retry', 'approve', 'opsImport', 'invStatement', 'jourImport', 'sheetImport', 'workFiles', 'closeSend', 'closeMonth', 'closeFile',
+  'repExport', 'dataExport', 'cashExport', 'sheetExport', 'invPdf', 'invExport', 'invRecon', 'packFile', 'opsReapply', 'assist', 'assistAct', 'syncAltegio', 'sendAltegio',
+  'clientAdd', 'clientExport', 'clientClose', 'opsXlsBack'];
+async function apiPost(action, body) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tm = ctl ? setTimeout(() => ctl.abort(), API_LONG.indexOf(action) >= 0 ? 180000 : 60000) : 0;
+  const slow = 'Сервер долго отвечает. Если вы что-то сохраняли, не нажимайте повторно: через минуту обновите экран и проверьте.';
+  try {
+    let res;
+    try { res = await fetch(API_URL, { method: 'POST', body, signal: ctl ? ctl.signal : undefined }); }
+    catch (e) { throw new Error(ctl && ctl.signal.aborted ? slow : 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'); }
+    try { return await res.json(); }
+    catch (e) { throw new Error(ctl && ctl.signal.aborted ? slow : res.ok ? 'Сервер ответил непонятно. Попробуйте ещё раз через минуту.' : 'Сервер временно не отвечает (код ' + res.status + '). Попробуйте через минуту.'); }
+  } finally { if (tm) clearTimeout(tm); }
+}
 async function api(action, data) {
   const forClient = CLIENT;   // для какого клиента запрос: ответ для прежнего клиента после переключения не применяем
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    body: JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: CLIENT, viewAs: VIEW_AS ? VIEW_AS.id : '' }, data || {})),
-  });
-  const j = await res.json();
+  const j = await apiPost(action, JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: CLIENT, viewAs: VIEW_AS ? VIEW_AS.id : '' }, data || {})));
   if (!IN_TG && j.error === 'Войдите заново') { webLogout(); throw new Error(j.error); }
   // Пока шёл запрос, выбрали другого клиента: ответ не записываем и не показываем (иначе цифры одного клиента попадут к другому)
   if (forClient && CLIENT !== forClient && action !== 'start') return new Promise(() => {});
@@ -664,16 +677,24 @@ async function renderReports() {
     },
   });
 }
+// v139 (решение Арайлым 06.12.2026, аудит 09.12): пока последний месяц факта не закрыт финансистом, на экране отчёта пометка сверху.
+// Список закрытых месяцев присылает сервер (REP.closed); старый сервер его не шлёт, тогда пометки нет.
+function repMarkPut() {
+  if (!REP || !Array.isArray(REP.closed) || !REP.factTo || REPSEG === 'pers' || REP.closed.indexOf(REP.factTo) >= 0) return;
+  const h = $app.querySelector('h1'), m = (MONTHS[+REP.factTo.slice(5, 7) - 1] || '').toLowerCase() + ' ' + REP.factTo.slice(0, 4);
+  const html = `<div class="card" style="border-left:3px solid var(--warn);padding:10px 12px;font-size:14px">Предварительно: ${esc(m)} не закрыт, цифры могут измениться.</div>`;
+  if (h) h.insertAdjacentHTML('afterend', html); else $app.insertAdjacentHTML('afterbegin', html);
+}
 function drawRepView() {
   if (!REP.months.length) { $app.innerHTML = napChips() + (REPNAP ? '<div class="card muted">По направлению «' + esc(REPNAP) + '» разнесённых операций пока нет.</div>' : '<div class="card muted">Отчётов пока нет. Их добавляет финансист после обновления модели.</div>'); return; }
   if (!REPVIEW) REPVIEW = ME.user.admin ? 'fin' : 'list';
   if (REPVIEW === 'fin' && !ME.user.admin) { if (!REPONE) REPONE = 'opiu'; BLK.delete(REPONE); if (REPONE === 'alerts') BLK.delete('pf'); }
-  if (REPVIEW === 'list') drawRepList();
-  else if (REPVIEW === 'main') drawMain();
-  else if (REPVIEW === 'staff') drawStaff();
+  if (REPVIEW === 'list') { drawRepList(); repMarkPut(); }
+  else if (REPVIEW === 'main') { drawMain(); repMarkPut(); }
+  else if (REPVIEW === 'staff') { drawStaff(); repMarkPut(); }
   else if (REPVIEW === 'days') renderDays();
-  else if (REPVIEW === 'years') drawYears();
-  else { drawReports(); if (REPGO) { const k = REPGO; REPGO = null; const h = $app.querySelector(`[data-blk="${k}"]`); if (h) setTimeout(() => h.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
+  else if (REPVIEW === 'years') { drawYears(); repMarkPut(); }
+  else { drawReports(); repMarkPut(); if (REPGO) { const k = REPGO; REPGO = null; const h = $app.querySelector(`[data-blk="${k}"]`); if (h) setTimeout(() => h.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } }
 }
 // Список отчётов (как в ПланФакте): что за отчёт одной строкой, открыть или скачать в Excel
 let REPGO = null;
@@ -1673,7 +1694,7 @@ function drawPersonal() {
     return `<div class="kv tg" data-tg="${k}"><span>${arrow(open)}<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${PCOL[x.g]};margin-right:6px"></span>${esc(x.g)}</span><b>${tg0(x.tot)}</b></div>
       ${l ? `<div class="bar" style="margin:0 0 6px"><i style="width:${Math.min(100, x.tot / l * 100)}%;${x.tot > l ? 'background:var(--bad)' : ''}"></i></div><div class="muted" style="margin:-2px 0 6px">лимит ${tg0(l)}${x.tot > l ? ' · <span class="over">больше на ' + tg0(x.tot - l) + '</span>' : ''}</div>` : ''}
       ${open ? its.map(([n, v]) => `<div class="kv" style="padding-left:22px;font-size:13px${PDATA.ops && PDATA.ops.length ? ';cursor:pointer' : ''}"${PDATA.ops && PDATA.ops.length ? ` onclick="popsItem(${esc(JSON.stringify(n))},'${sel.join(',')}')"` : ''}><span class="muted">${esc(n)}${PDATA.ops && PDATA.ops.length ? ' ›' : ''}</span><span>${tg0(v)}</span></div>`).join('') : ''}
-      ${open ? `<div style="display:flex;gap:6px;align-items:center;padding:4px 0 8px 22px"><span class="muted" style="white-space:nowrap">Лимит в месяц</span><input data-plim="${esc(x.g)}" inputmode="numeric" placeholder="без лимита" value="${lim[x.g] ? lim[x.g] : ''}" style="padding:6px"><button class="btn sec" data-plsave="${esc(x.g)}" style="width:auto;padding:6px 10px">OK</button></div>` : ''}`;
+      ${open && !ME.user.fin ? `<div style="display:flex;gap:6px;align-items:center;padding:4px 0 8px 22px"><span class="muted" style="white-space:nowrap">Лимит в месяц</span><input data-plim="${esc(x.g)}" inputmode="numeric" placeholder="без лимита" value="${lim[x.g] ? lim[x.g] : ''}" style="padding:6px"><button class="btn sec" data-plsave="${esc(x.g)}" style="width:auto;padding:6px 10px">OK</button></div>` : ''}`;
   }).join('');
   // график трат по месяцам
   const bars = ms.map(m => ({ key: m, title: mLabel(m), parts: PORDER.map(g => ({ v: Math.max(0, -D.rows.filter(r => r.m === m && r.sec === 'Траты' && r.grp === g).reduce((s, r) => s + r.sum, 0)), c: PCOL[g] })) }));
@@ -1919,8 +1940,8 @@ function drawPersonal() {
     </div>
     ${PTAB !== 'main' ? '' : (D.todo || []).length ? block('ptodo', 'Вопросы и платежи', (D.todo.filter(t => !isDone(t)).length ? D.todo.filter(t => !isDone(t)).length + ' без ответа' : 'всё разобрано'), todoHtml(D)) : ''}
     ${PTAB !== 'main' ? '' : block('ptr', 'Траты по группам', tg0(spent), `<div class="card">${grpHtml || '<div class="muted">Трат нет</div>'}
-      <button class="btn sec" data-plimall style="margin-top:8px">${PLIMALL ? 'Скрыть лимиты' : '🎯 Лимиты в месяц'}</button>
-      ${PLIMALL ? `<div style="margin-top:8px">${PORDER.map(g => `<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span style="flex:1">${esc(g)}</span><input data-pliml="${esc(g)}" inputmode="numeric" placeholder="без лимита" value="${lim[g] || ''}" style="width:45%;padding:6px"></div>`).join('')}
+      ${ME.user.fin ? '' : `<button class="btn sec" data-plimall style="margin-top:8px">${PLIMALL ? 'Скрыть лимиты' : '🎯 Лимиты в месяц'}</button>`}
+      ${PLIMALL && !ME.user.fin ? `<div style="margin-top:8px">${PORDER.map(g => `<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span style="flex:1">${esc(g)}</span><input data-pliml="${esc(g)}" inputmode="numeric" placeholder="без лимита" value="${lim[g] || ''}" style="width:45%;padding:6px"></div>`).join('')}
         <button class="btn" data-plimsave>Сохранить лимиты</button><div class="muted" style="margin-top:4px">Лимит на месяц. Если траты больше, группа станет красной, а в «Сводке» появится предупреждение.</div></div>` : ''}</div>`)}
     ${PTAB === 'main' && tips.length ? block('ptips', 'Советы', tips.length + ' ' + plural(tips.length, 'совет', 'совета', 'советов'), `<div class="card">${tips.map(t => `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line, rgba(128,128,128,.15))"><span>${t.i}</span><span>${t.txt}</span></div>`).join('')}<div class="muted" style="margin-top:6px">По трем последним полным месяцам: ${full3.map(mLabel).join(', ')}.</div></div>`) : ''}
     ${PTAB !== 'main' ? '' : block('pmon', 'По месяцам', '', `<div class="card"><div class="lg">${PORDER.map(g => `<span style="--c:${PCOL[g]}">${esc(g)}</span>`).join('')}</div>${stackBars(bars, ms.map(m => MSHORT[Number(m.slice(5)) - 1]), { on: PM })}<div class="muted" style="margin-top:6px">Нажмите на столбик, чтобы открыть месяц.</div></div>`)}
@@ -2125,7 +2146,7 @@ function drawBuy() {
 const PAY_ACC = [['Kaspi Pay', 'Kaspi'], ['Kaspi Gold', 'Kaspi'], ['Halyk бизнес', 'Перевод'], ['Halyk личный', 'Личная карта'], ['Freedom личный', 'Личная карта'], ['Наличные', 'Наличные']];   // v72 счета Podo: Halyk бизнес, личные Halyk и Freedom (03.12.2026)
 function renderManual() {
   const today = new Date(), d = String(today.getDate()).padStart(2, '0') + '.' + String(today.getMonth() + 1).padStart(2, '0') + '.' + today.getFullYear();
-  const P = ME.user.personal && ME.user.approver;
+  const P = ME.user.personal && ME.user.approver && !ME.user.fin;   // v139 личный расход вносит клиент, не финансист
   const ACC = PAY_ACC.filter(a => ME.user.approver || !/личный/.test(a[0]));   // v72 личные карты собственника сотруднику не показываем
   let acc = '', pers = false;
   $app.innerHTML = `
@@ -2200,7 +2221,7 @@ let TODAY = null, MAINAT = 0;
 const WAGE_DAY = 2;   // вторник
 function wageCard() {
   const el = () => document.getElementById('tdWage');
-  if (!el() || !ME.user.approver) return;
+  if (!el() || !ME.user.approver || !ALT()) return;   // v139: без Altegio выручки мастеров нет, на сервер не ходим
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const T = new Date(today); T.setDate(T.getDate() + ((WAGE_DAY - today.getDay() + 7) % 7));   // ближайший вторник (сегодня, если вторник)
   const mon = new Date(T); mon.setDate(T.getDate() - 8); const sun = new Date(T); sun.setDate(T.getDate() - 2);
@@ -3966,8 +3987,7 @@ const FIN = { on: false, cur: null, tab: 'over', data: {} };
 const FIN_W = [['vyp', 'Выписки за неделю загружены'], ['sv', 'Сверка: Altegio, банк и касса'], ['chk', 'Чеки и документы проверены'], ['st', 'Операции разнесены по статьям'], ['q', 'Вопросы клиенту заданы']];
 const FIN_M = [['all', 'Все выписки за месяц загружены'], ['rec', 'Сверка сошлась: остатки выписок, журнал, Altegio'], ['cat', 'Нет чеков на проверке и операций без статьи'], ['zp', 'Зарплата посчитана'], ['viv', 'ОПиУ и ДДС проверены, выводы написаны'], ['send', 'Отчёт отправлен клиенту']];
 async function apiFor(code, action, data) {
-  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: code, viewAs: VIEW_AS ? VIEW_AS.id : '' }, data || {})) });
-  const j = await res.json();
+  const j = await apiPost(action, JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: code, viewAs: VIEW_AS ? VIEW_AS.id : '' }, data || {})));
   if (j.error) throw new Error(j.error === 'inv_only' ? 'только счета' : j.error);
   return j;
 }
@@ -5819,7 +5839,7 @@ function homeExtraEntry() {
 }
 const MONEY = { data: null, m: 'cur', staff: null };
 function openMoney() { TAB = 'money'; MONEY.data = null; MONEY.staff = null; drawMoney(); window.scrollTo(0, 0);
-  api('money').then(r => { MONEY.data = r; drawMoney(); }).catch(e => { MONEY.data = { error: e.message }; drawMoney(); }); moneyStaffLoad(); }
+  api('money').then(r => { MONEY.data = r; drawMoney(); }).catch(e => { MONEY.data = { error: e.message }; drawMoney(); }); if (ALT()) moneyStaffLoad(); }   // v139: «Мастера» только у клиентов с Altegio
 function moneyStaffLoad() {
   const t = new Date(), f = MONEY.m === 'cur' ? new Date(t.getFullYear(), t.getMonth(), 1) : new Date(t.getFullYear(), t.getMonth() - 1, 1);
   const to = MONEY.m === 'cur' ? t : new Date(t.getFullYear(), t.getMonth(), 0), want = MONEY.m;
@@ -5867,6 +5887,7 @@ function drawMoney() {
     staff = `<div class="card"><div class="fin-piv"><table><tr><th style="text-align:left">Мастер</th><th>Выручка</th><th>Клиентов</th><th>Средний чек</th><th>Доля</th><th>Начислено</th></tr>${rows || '<tr><td colspan="6" class="muted">Нет данных за этот период.</td></tr>'}<tr class="t"><td style="text-align:left">Всего</td><td>${tg0(tot)}</td><td></td><td></td><td></td><td></td></tr></table></div>
       <div class="muted" style="margin-top:6px;font-size:12px">По Altegio: услуги, где клиент пришёл. «Начислено» по проценту мастера из листа «Сотрудники».</div></div>`;
   }
+  if (!ALT()) { $app.innerHTML = back + cash; return; }   // v139 (аудит 09.12): без Altegio блока «Мастера» нет
   $app.innerHTML = back + cash + `<h2>Мастера</h2><div class="chips" style="margin-bottom:6px"><button class="chip ${MONEY.m === 'cur' ? 'on' : ''}" onclick="MONEY.m='cur';moneyStaffLoad()">Этот месяц</button><button class="chip ${MONEY.m === 'prev' ? 'on' : ''}" onclick="MONEY.m='prev';moneyStaffLoad()">Прошлый месяц</button></div>` + staff;
 }
 // администратор центра: что закончилось, отметить и попросить заказать
