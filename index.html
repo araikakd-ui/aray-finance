@@ -531,7 +531,7 @@ async function viewAsOpen() {
 // обычный запрос ждём 1 минуту, долгий (распознавание, загрузка выписок, файлы, закрытие месяца) 3 минуты
 const API_LONG = ['upload', 'line', 'retry', 'approve', 'opsImport', 'invStatement', 'jourImport', 'sheetImport', 'workFiles', 'closeSend', 'closeMonth', 'closeFile',
   'repExport', 'dataExport', 'cashExport', 'sheetExport', 'invPdf', 'invExport', 'invRecon', 'packFile', 'opsReapply', 'assist', 'assistAct', 'syncAltegio', 'sendAltegio',
-  'clientAdd', 'clientExport', 'clientClose', 'opsXlsBack'];
+  'clientAdd', 'clientExport', 'clientClose', 'opsXlsBack', 'finrepFull', 'ownerReport'];
 async function apiPost(action, body) {
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const tm = ctl ? setTimeout(() => ctl.abort(), API_LONG.indexOf(action) >= 0 ? 180000 : 60000) : 0;
@@ -1601,6 +1601,7 @@ function todoHtml(D) {
   // v137: вопросы агента по контрагенту одной карточкой (поле counterparty), варианты кнопками (options, до 5)
   const grp = {}; list.filter(t => !isQ(t) && t.counterparty).forEach(t => { (grp[t.counterparty] = grp[t.counterparty] || []).push(t); });
   const cardsArr = Object.keys(grp).map(k => { const g = grp[k], sum = g.reduce((a, t) => a + t.sum, 0), done = g.every(isDone), opt = [...new Set(g.flatMap(t => t.options || []))].slice(0, 5), ans = g[0].answer || '';
+    const hint = (g.find(t => t.hint) || {}).hint || '';   // v144 подсказка ИИ
     const ds = g.map(t => t.date).sort((a, b) => a.split('.').reverse().join('') < b.split('.').reverse().join('') ? -1 : 1);
     const isOpen = PTODO_OPEN.has(k), gs = g.slice().sort((a, b) => a.date.split('.').reverse().join('') < b.date.split('.').reverse().join('') ? -1 : 1);
     // v126 (Арайлым 06.12.2026): нажатие раскрывает операции (банк, дата, сумма, полное назначение); название целиком; сумма в одну строку
@@ -1608,6 +1609,7 @@ function todoHtml(D) {
       <div class="row ptodo-h" data-gopen style="cursor:pointer;align-items:flex-start"><b class="ptodo-t">${esc(k)}</b><b class="ptodo-s ${sum < 0 ? '' : 'under'}">${sum > 0 ? '+' : ''}${tg0(sum)}</b></div>
       <div class="muted" data-gopen style="cursor:pointer">${(n => n ? popsLink(n, `popsTodo('${esc(g.map(t => t.id).join(','))}')`).slice(3) + ' · ' : '')(popsOf(o => g.some(t => t.id === o.todo)).length)}${g.length} ${plural(g.length, 'операция', 'операции', 'операций')}${ds.length ? ' · ' + esc(ds[0] === ds[ds.length - 1] ? ds[0] : ds[0] + ' - ' + ds[ds.length - 1]) : ''}${done && ans ? ' · <span class="under">' + esc(ans) + (g[0].by ? ' (' + esc(g[0].by) + ')' : '') + '</span>' : ''} · <span style="color:var(--accent)">${isOpen ? 'скрыть операции ▴' : 'показать операции ▾'}</span></div>
       ${isOpen ? `<div class="ptodo-ops">${gs.map(t => `<div class="ptodo-op"${popsClick(t.id)}><div class="row" style="align-items:flex-start"><span class="muted">${esc(t.date)} · ${esc(t.bank)}</span><b class="ptodo-s">${t.sum > 0 ? '+' : ''}${tg0(t.sum)}</b></div><div class="ptodo-t" style="font-size:14px">${esc(t.who)}</div>${(n => n ? `<div class="muted" style="font-size:13px">${popsLink(n, `popsTodo('${esc(t.id)}')`).slice(3)}</div>` : '')(popsOf(o => o.todo === t.id).length)}</div>`).join('')}</div>` : ''}
+      ${!done && hint ? `<div class="notes" style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:140px">Похоже на: <b>${esc(hint)}</b>. Верно?</span><button class="btn" data-ghint="${esc(hint)}" style="width:auto;padding:8px 12px">✓ Да, ${esc(hint)}</button></div>` : ''}
       <div class="chips" style="margin-top:6px;flex-wrap:wrap;overflow:visible">${opt.map(o => `<button class="chip ${o === (k in PTODO_PICK ? PTODO_PICK[k] : ans) ? 'on' : ''}" data-gopt="${esc(o)}">${esc(o)}</button>`).join('')}</div>
       <div style="display:flex;gap:6px;margin-top:6px"><input data-gcom placeholder="${opt.length ? 'или свой ответ' : 'ваш ответ: что это'}" value="${esc(ans && opt.indexOf(ans) < 0 ? ans : '')}"><button class="btn" data-gsave style="width:auto;padding:8px 12px">Сохранить</button></div>
       <div class="muted" style="font-size:12px;margin-top:4px">Ответ один на все операции этого контрагента</div>
@@ -1622,6 +1624,7 @@ function todoHtml(D) {
     </div>` : `<div style="border-top:1px solid var(--line);padding:8px 0" data-tid="${esc(t.id)}">
       <div class="row" style="align-items:flex-start"${popsClick(t.id)}><b class="ptodo-t">${esc(t.who)}</b><b class="ptodo-s ${t.sum < 0 ? '' : 'under'}">${t.sum > 0 ? '+' : ''}${tg0(t.sum)}</b></div>
       <div class="muted">${esc(t.date)} · ${esc(t.bank)}${t.answer ? ' · <span class="under">' + esc(t.answer) + (t.by ? ' (' + esc(t.by) + ')' : '') + '</span>' : ''}${popsLink(popsOf(o => o.todo === t.id).length, `popsTodo('${esc(t.id)}')`)}</div>
+      ${!isDone(t) && t.hint ? `<div class="notes" style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:140px">Похоже на: <b>${esc(t.hint)}</b>. Верно?</span><button class="btn" data-thint style="width:auto;padding:8px 12px">✓ Да, ${esc(t.hint)}</button></div>` : ''}
       <select data-tans style="margin-top:6px">${opts(t, t.answer)}</select>
       <div style="display:flex;gap:6px;margin-top:6px"><input data-tcom placeholder="комментарий" value="${esc(t.comment)}"><button class="btn" data-tsave style="width:auto;padding:8px 12px">Сохранить</button></div>
       ${isQ(t) ? '' : '<div class="muted" style="font-size:12px;margin-top:4px">Если не знаете статью, напишите в комментарии, что это</div>'}
@@ -1656,6 +1659,16 @@ function bindTodo() {
   $app.querySelectorAll('[data-gcom]').forEach(i => i.oninput = () => { if (i.value.trim()) { const box = i.closest('[data-tgrp]'); box.querySelectorAll('[data-gopt]').forEach(x => x.classList.remove('on')); PTODO_PICK[box.dataset.gkey] = ''; } });
   $app.querySelectorAll('[data-gsave]').forEach(b => b.onclick = () => { const box = b.closest('[data-tgrp]'), pick = box.querySelector('[data-gopt].on'), v = box.querySelector('[data-gcom]').value.trim() || (pick ? pick.dataset.gopt : '');
     if (!v) return toast('Выберите вариант или напишите свой ответ'); delete PTODO_PICK[box.dataset.gkey]; gsave(box, v); });
+  // v144 подсказка ИИ: одно нажатие = ответ статьёй из подсказки (агент запомнит правило)
+  $app.querySelectorAll('[data-ghint]').forEach(b => b.onclick = () => { const box = b.closest('[data-tgrp]'); delete PTODO_PICK[box.dataset.gkey]; gsave(box, b.dataset.ghint); });
+  $app.querySelectorAll('[data-thint]').forEach(b => b.onclick = async () => {
+    const box = b.closest('[data-tid]'), id = box.dataset.tid, t = PDATA.todo.find(x => x.id === id); if (!t || !t.hint) return;
+    const comment = box.querySelector('[data-tcom]').value.trim(), old = { answer: t.answer, comment: t.comment, by: t.by };
+    Object.assign(t, { answer: t.hint, comment, by: ME.user.name });
+    haptic('success'); const y = window.scrollY; todoRedraw(); window.scrollTo(0, y);
+    try { await api('personalAnswer', { id, item: t.hint, comment }); cput(ckey('personal', {}), PDATA); }
+    catch (e) { Object.assign(t, old); toast('Не сохранилось: ' + e.message); todoRedraw(); }
+  });
   $app.querySelectorAll('[data-tsave]').forEach(b => b.onclick = async () => {
     const box = b.closest('[data-tid]'), id = box.dataset.tid, sel = box.querySelector('[data-tans]'), item = sel ? sel.value : '', comment = box.querySelector('[data-tcom]').value.trim();
     if (sel && !item && !comment) return toast('Выберите статью или напишите, что это');
@@ -2705,6 +2718,7 @@ function qHtml(t) {
   const card = q => {
     const sel = QSEL[q.id] !== undefined ? QSEL[q.id] : q.answer;
     return `<div style="border-top:1px solid var(--line);padding:10px 0" data-q="${esc(q.id)}">${head(q)}
+      ${q.hint ? `<div class="notes" style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:150px">Похоже на: <b>${esc(q.hint)}</b>. Верно?</span><button class="btn" data-qhint style="width:auto;padding:8px 14px">✓ Да, ${esc(q.hint)}</button></div><div class="muted" style="font-size:12px;margin-top:4px">Если нет, выберите ответ ниже.</div>` : ''}
       ${q.opts.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${q.opts.map(o => `<button class="chip ${sel === o ? 'on' : ''}" data-qopt="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
       <input data-qcom maxlength="200" placeholder="${q.opts.length ? 'комментарий, если нужно' : 'ваш ответ'}" value="${esc(QCOM[q.id] !== undefined ? QCOM[q.id] : q.comment)}" style="margin-top:8px">
       <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap">
@@ -2713,7 +2727,7 @@ function qHtml(t) {
   };
   const row = q => `<div style="border-top:1px solid var(--line);padding:8px 0" data-q="${esc(q.id)}">
     <div class="row"><span>${esc([q.date, q.who].filter(Boolean).join(', ') || q.text.slice(0, 60))}${q.sum ? ' · ' + tg0(q.sum) : ''}</span><span style="display:flex;gap:6px">${ME.user.admin ? '' : '<button class="chip" data-qchat>💬 Финансисту</button>'}<button class="chip" data-qedit>изменить</button></span></div>
-    <div class="muted">✓ ${shortTxt([q.answer, q.comment].filter(Boolean).join(': '), 100)}${q.photo ? ' · 📎' : ''}${q.by ? ' · ' + esc(q.by) + ' ' + esc(q.at) : ''}</div></div>`;
+    <div class="muted">✓ ${shortTxt([q.answer, q.comment].filter(Boolean).join(': '), 100)}${q.hinted ? ' (по подсказке)' : ''}${q.photo ? ' · 📎' : ''}${q.by ? ' · ' + esc(q.by) + ' ' + esc(q.at) : ''}</div></div>`;
   const doneBlock = done.length ? `<div style="border-top:1px solid var(--line);padding:8px 0;cursor:pointer" data-qopen class="row"><span class="muted">${QOPEN ? '▾' : '▸'} Отвечено (${done.length})</span><span class="muted" style="font-size:12px">${QOPEN ? 'свернуть' : 'показать'}</span></div>${QOPEN ? done.map(row).join('') : ''}` : '';
   const own = ME.user.approver && !ME.user.admin, my = t && t.motto && t.motto.length ? t.motto : MOTTO;
   return `<h2>❓ Вопросы от ${esc(window.FIN_FROM || 'финансиста')}${open.length ? ` <span class="muted" style="font-weight:400">${open.length}</span>` : ''}</h2>${own && open.length ? `<div style="margin:-4px 4px 8px;font-size:14px;color:var(--gold)">${esc(mottoOf(my))}</div>` : ''}<div class="card">
@@ -2741,6 +2755,18 @@ function bindQ() {
     const com = inp.closest('[data-q]').querySelector('[data-qcom]'); if (com) QCOM[id] = com.value;
     try { QPHOTO[id] = await prepareFile(f); rd(); } catch (e) { toast(e.message); }
   });
+  // v144 подсказка ИИ: одно нажатие = ответ статьёй из подсказки, агент запомнит правило
+  box.querySelectorAll('[data-qhint]').forEach(b => b.onclick = async () => {
+    const el = b.closest('[data-q]'), id = el.dataset.q, q = TODAY.questions.find(x => x.id === id); if (!q || !q.hint) return;
+    const comment = (el.querySelector('[data-qcom]') || {}).value || '', old = { answer: q.answer, comment: q.comment, by: q.by, at: q.at, hinted: q.hinted };
+    b.disabled = true; b.textContent = 'Сохраняю…';
+    try {
+      await api('questionAnswer', { id, answer: q.hint, comment: comment.trim(), hint: true, photo: QPHOTO[id] || null });
+      Object.assign(q, { answer: q.hint, comment: comment.trim(), by: ME.user.name, at: new Date().toLocaleDateString('ru-RU'), hinted: true });
+      delete QSEL[id]; delete QPHOTO[id]; delete QCOM[id]; if (QEDIT === id) QEDIT = null;
+      haptic('success'); cput(ckey('today', {}), TODAY); rd();
+    } catch (e) { Object.assign(q, old); toast('Не сохранилось: ' + e.message); b.disabled = false; b.textContent = '✓ Да, ' + q.hint; }
+  });
   box.querySelectorAll('[data-qsend]').forEach(b => b.onclick = async () => {
     const el = b.closest('[data-q]'), id = el.dataset.q, q = TODAY.questions.find(x => x.id === id);
     const answer = QSEL[id] !== undefined ? QSEL[id] : q.answer, comment = el.querySelector('[data-qcom]').value.trim();
@@ -2750,7 +2776,7 @@ function bindQ() {
     const old = { answer: q.answer, comment: q.comment, by: q.by, at: q.at, photo: q.photo };
     try {
       const r = await api('questionAnswer', { id, answer, comment, photo: QPHOTO[id] || null });
-      Object.assign(q, { answer, comment, by: ME.user.name, at: new Date().toLocaleDateString('ru-RU'), photo: !!(r && r.photo) || q.photo });
+      Object.assign(q, { answer, comment, by: ME.user.name, at: new Date().toLocaleDateString('ru-RU'), photo: !!(r && r.photo) || q.photo, hinted: false });
       delete QSEL[id]; delete QPHOTO[id]; delete QCOM[id]; if (QEDIT === id) QEDIT = null;
       haptic('success'); cput(ckey('today', {}), TODAY); rd();
     } catch (e) { Object.assign(q, old); toast('Не сохранилось: ' + e.message); b.disabled = false; b.textContent = 'Ответить'; }
@@ -5889,9 +5915,10 @@ FIN.wf = { code: '', busy: false, data: null };
 function finWfHtml() {
   const w = FIN.wf, d = w.code === FIN.cur ? w.data : null;
   const files = d ? d.files.map((f, i) => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line);gap:8px"><span style="min-width:0"><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(f.tabs.join(' · '))}</div></span><span class="chips" style="flex:none;margin:0">${f.url ? `<a class="chip on" href="${esc(f.url)}" target="_blank" rel="noopener">Открыть в облаке</a>` : ''}<button class="chip" onclick="finWfDl(${i})">📥 Скачать</button></span></div>`).join('') : '';
-  return `<div class="card" style="margin-top:8px"><div class="row"><b>📁 Рабочие файлы (только для нас)</b><button class="chip on" onclick="finWfMake()" ${w.busy ? 'disabled' : ''}>${w.busy ? 'Собираю…' : d ? 'Собрать заново' : 'Собрать 4 файла'}</button></div>
-    <div class="muted" style="font-size:13px;margin-top:4px">ОПиУ, ДДС, Учёт и работа, Личное (если включено). Из тех же цифр, что отчёты. Пока месяц не закрыт, в файлах пометка «Предварительно». Клиенту эти файлы не отправляются. Правки статьи, «за какой месяц» и комментария во вкладке «Операции» файла «3 Учёт и работа» переносятся в приложение кнопкой ниже, остальные колонки только смотреть.</div>
-    ${d ? `<div class="muted" style="margin-top:6px">${esc(d.mark)}${d.files.some(f => f.url) ? ' Файлы лежат в облаке, в папке клиента «3 Финотчётность».' : ''}</div>` + files : ''}${finXbHtml()}</div>`;
+  return `<div class="card" style="margin-top:8px"><div class="row"><b>📁 Рабочие файлы (только для нас)</b><button class="chip on" onclick="finWfMake()" ${w.busy ? 'disabled' : ''}>${w.busy ? 'Собираю…' : d ? 'Собрать заново' : 'Собрать файлы'}</button></div>
+    <div class="muted" style="font-size:13px;margin-top:4px">ОПиУ, ДДС, Учёт и работа, Личное (если включено) и «Финотчётность» за год по шаблону (формулы считаются при открытии в Excel; «Календарь платежей», «Настройки» и правки плана сохраняются при пересборке). Из тех же цифр, что отчёты. Пока месяц не закрыт, в файлах пометка «Предварительно». Клиенту эти файлы не отправляются. Правки статьи, «за какой месяц» и комментария во вкладке «Операции» файла «3 Учёт и работа» переносятся в приложение кнопкой ниже, остальные колонки только смотреть.</div>
+    ${finOwnHtml()}
+    ${d ? `<div class="muted" style="margin-top:6px">${esc(d.mark)}${d.finrepErr ? ' Финотчётность не собралась: ' + esc(d.finrepErr) : ''}${d.files.some(f => f.url) ? ' Файлы лежат в облаке, в папке клиента «3 Финотчётность».' : ''}</div>` + files : ''}${finXbHtml()}</div>`;
 }
 // v125 правки разноски из Excel («3 Учёт и работа» → «Операции»): просмотр, потом перенос; журнал правок
 FIN.xb = { code: '', busy: '', data: null, file: '', log: null };
@@ -5931,6 +5958,27 @@ function finXbLog() {
   const code = FIN.cur, x = FIN.xb;
   apiFor(code, 'opsXlsLog', {}).then(r => { if (x.code !== code) { x.code = code; x.data = null; x.file = ''; } x.log = r.list || []; x.auto = r.auto || null; finDraw(); }).catch(e => toast(e.message));
 }
+// v144 для собственника за месяц (папка «2 Для собственника/ММГГГГ», её видит клиент): лёгкий отчёт и «Полная финотчётность»
+FIN.own = { code: '', busy: '', month: '', files: null };
+function finOwnHtml() {
+  const o = FIN.own, mine = o.code === FIN.cur, now = new Date(), y = now.getFullYear();
+  const ms = []; for (let i = 0; i < 12; i++) { const d = new Date(y, now.getMonth() - i, 1); if (d.getFullYear() === y || i < 2) ms.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+  const cur = mine && o.month || ms[1] || ms[0], nm = v => MONTHS[Number(v.slice(5)) - 1].toLowerCase() + ' ' + v.slice(0, 4);
+  const files = mine && o.files ? o.files.map((f, i) => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line);gap:8px"><span style="min-width:0"><b>${esc(f.name)}</b>${f.err ? `<div class="muted" style="font-size:12px">${esc(f.err)}</div>` : ''}</span><span class="chips" style="flex:none;margin:0">${f.url ? `<a class="chip on" href="${esc(f.url)}" target="_blank" rel="noopener">Открыть</a>` : ''}<button class="chip" onclick="finOwnDl(${i})">Скачать</button></span></div>`).join('') : '';
+  return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>👤 Для собственника</b>
+    <div class="muted" style="font-size:12px;margin-top:2px">Кладётся в папку клиента «2 Для собственника», её видит клиент. Лёгкий отчёт (PDF и Excel) сам собирается при «Отправить клиенту»; здесь можно собрать заново. «Полная финотчётность»: только по просьбе клиента и при расторжении, формулы заменены числами.</div>
+    <div class="chips" style="margin-top:6px"><select onchange="FIN.own.code=FIN.cur;FIN.own.month=this.value" style="width:auto">${ms.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>${nm(v)}</option>`).join('')}</select>
+    <button class="chip on" onclick="finOwnGo('ownerReport')" ${o.busy ? 'disabled' : ''}>${o.busy === 'ownerReport' && mine ? 'Собираю…' : 'Отчёт собственнику'}</button>
+    <button class="chip" onclick="finOwnGo('finrepFull')" ${o.busy ? 'disabled' : ''}>${o.busy === 'finrepFull' && mine ? 'Собираю…' : 'Полная финотчётность'}</button></div>${files}</div>`;
+}
+function finOwnGo(action) {
+  const code = FIN.cur, o = FIN.own, sel = document.querySelector('select[onchange^="FIN.own"]'), month = sel ? sel.value : o.month;
+  if (action === 'finrepFull' && !confirm('Полная финотчётность за ' + month + ' попадёт в папку клиента «2 Для собственника». Это делается по просьбе клиента или при расторжении. Собрать?')) return;
+  FIN.own = { code, busy: action, month, files: o.code === code ? o.files : null }; finDraw();
+  apiFor(code, action, { month }).then(r => { FIN.own = { code, busy: '', month, files: r.files || [r] }; finDraw(); toast('Готово'); })
+    .catch(e => { FIN.own.busy = ''; finDraw(); toast('Не получилось: ' + e.message); });
+}
+function finOwnDl(i) { const f = FIN.own.files && FIN.own.files[i]; if (!f) return; b64save({ name: f.name, data: f.data }, f.pdf || /\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
 function finWfMake() {
   const code = FIN.cur; FIN.wf = { code, busy: true, data: null }; finDraw();
   apiFor(code, 'workFiles', {}).then(r => { FIN.wf = { code, busy: false, data: r }; finDraw(); toast('Файлы собраны: ' + r.files.length); })
