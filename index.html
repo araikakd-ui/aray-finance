@@ -5927,6 +5927,9 @@ function finWfHtml() {
   return `<div class="card" style="margin-top:8px"><div class="row"><b>📁 Рабочие файлы (только для нас)</b><button class="chip on" onclick="finWfMake()" ${w.busy ? 'disabled' : ''}>${w.busy ? 'Собираю…' : d ? 'Собрать заново' : 'Собрать файлы'}</button></div>
     <div class="muted" style="font-size:13px;margin-top:4px">ОПиУ, ДДС, Учёт и работа, Личное (если включено) и «Финотчётность» за год по шаблону (формулы считаются при открытии в Excel; «Календарь платежей», «Настройки» и правки плана сохраняются при пересборке). Из тех же цифр, что отчёты. Пока месяц не закрыт, в файлах пометка «Предварительно». Клиенту эти файлы не отправляются. Правки статьи, «за какой месяц» и комментария во вкладке «Операции» файла «3 Учёт и работа» переносятся в приложение кнопкой ниже, остальные колонки только смотреть.</div>
     ${finOwnHtml()}
+    <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>💳 Личные карты</b>
+      <div class="muted" style="font-size:12px;margin-top:2px">Личные карты собственника не идут в «Операции»: там только счета бизнеса и бизнес-часть, которую отделяет агент.</div>
+      <button class="chip" style="margin-top:6px" onclick="finPers()">Отметить личные карты</button></div>
     ${d ? `<div class="muted" style="margin-top:6px">${esc(d.mark)}${d.finrepErr ? ' Финотчётность не собралась: ' + esc(d.finrepErr) : ''}${d.files.some(f => f.url) ? ' Файлы лежат в облаке, в папке клиента «3 Финотчётность».' : ''}</div>` + files : ''}${finXbHtml()}</div>`;
 }
 // v125 правки разноски из Excel («3 Учёт и работа» → «Операции»): просмотр, потом перенос; журнал правок
@@ -5988,6 +5991,21 @@ function finOwnGo(action) {
     .catch(e => { FIN.own.busy = ''; finDraw(); toast('Не получилось: ' + e.message); });
 }
 function finOwnDl(i) { const f = FIN.own.files && FIN.own.files[i]; if (!f) return; b64save({ name: f.name, data: f.data }, f.pdf || /\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
+// v147 отметить личные карты клиента и убрать их строки из «Операций» (на лист «Операции: личные карты», ничего не удаляется)
+async function finPers() {
+  const code = FIN.cur;
+  try {
+    const r = await apiFor(code, 'opsPersCards', {});
+    const list = r.accs.map((a, i) => (i + 1) + '. ' + a.acc + ' (' + a.n + ' строк)' + (a.pers ? ' · личная' : '')).join('\n');
+    const ans = prompt('Счета в «Операциях»:\n' + list + '\n\nНомера личных карт через запятую (пусто = личных нет):', r.accs.map((a, i) => a.pers ? i + 1 : 0).filter(Boolean).join(', '));
+    if (ans === null) return;
+    const pick = ans.split(/[,\s]+/).map(Number).filter(n => n >= 1 && n <= r.accs.length).map(n => r.accs[n - 1].acc);
+    const extra = r.pers.filter(p => !r.accs.some(a => a.acc === p));
+    const move = pick.length && confirm('Личные карты: ' + pick.join(', ') + '.\nПеренести их строки из «Операций» на лист «Операции: личные карты»? Ничего не удаляется.');
+    const x = await apiFor(code, 'opsPersCards', { accs: pick.concat(extra), move: !!move });
+    toast(x.moved ? 'Перенесено строк: ' + x.moved : 'Сохранено');
+  } catch (e) { toast('Не получилось: ' + e.message); }
+}
 function finWfMake() {
   const code = FIN.cur; FIN.wf = { code, busy: true, data: null }; finDraw();
   apiFor(code, 'workFiles', {}).then(r => { FIN.wf = { code, busy: false, data: r }; finDraw(); toast('Файлы собраны: ' + r.files.length); })
