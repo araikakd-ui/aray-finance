@@ -2941,6 +2941,8 @@ function cashHtml(c) {
     h += `<div class="kv"><span>− Расходы наличными</span><b>${tg0(S(c.expenses))}</b></div>`;
     h += c.expenses.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${tg0(x.sum)}</div>`).join('');
     h += `<div class="kv"><span>− Забрал собственник</span><b>${tg0(S(c.taken))}</b></div>`;
+    const P = c.putIn || [];   // v145 внесено в кассу
+    if (P.length) h += `<div class="kv"><span>+ Внесено в кассу</span><b>${tg0(S(P))}</b></div>` + P.map(x => `<div class="muted" style="padding-left:12px">${esc(x.note)} · ${tg0(x.sum)}</div>`).join('');
     const G = c.gave || [];   // v64 выдано из кассы: ЗП, бонусы, авансы
     h += `<div class="kv"><span>− Выдано (ЗП, бонусы, авансы)</span><b>${tg0(S(G))}</b></div>`;
     h += G.map(x => `<div class="muted" style="padding-left:12px">${esc(x.note)} · ${tg0(x.sum)}</div>`).join('');
@@ -3115,17 +3117,19 @@ function dlCols(r, x) {
   };
   x.docs.forEach(y => { cols[col(y.pay)].out += y.sum; });
   x.gave.concat(x.took).forEach(y => { cols[cashI].out += y.sum; });
+  (x.put || []).forEach(y => { if (cols[cashI].inc !== null) cols[cashI].inc += y.sum; });   // v145 внесено в кассу
   return { cols, cashI };
 }
 function dlDayHtml(r, x) {
   const T = DLOG.tx && DLOG.tx.date === x.d ? DLOG.tx : null, mode = DLOG.mode || 'sec';
   const row = (t, a, sub, k, sum, cls) => `<div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start">
     <span class="muted" style="font-size:13px">${t || ''}</span><span>${a}${sub ? `<div class="muted" style="font-size:12px">${sub}</div>` : ''}</span><span class="muted" style="font-size:12px">${k || ''}</span><b class="${cls || ''}" style="text-align:right">${sum}</b></div>`;
-  const inc = T && !T.err ? T.items.map(i => ({ t: i.t, a: i.who || 'Оплата', sub: [i.m, i.c].filter(Boolean).map(esc).join(' · '), k: i.k, sum: i.a, in: true })) : [];
+  const inc = (T && !T.err ? T.items.map(i => ({ t: i.t, a: i.who || 'Оплата', sub: [i.m, i.c].filter(Boolean).map(esc).join(' · '), k: i.k, sum: i.a, in: true })) : [])
+    .concat((x.put || []).map(y => ({ t: '', a: 'Внесено в кассу', sub: esc(y.note), k: 'Наличные', sum: y.sum, in: true })));   // v145
   const out = x.docs.map(y => ({ t: y.t, a: esc(y.what || y.id), sub: esc(y.cat && y.cat !== y.what ? y.cat : ''), k: y.pay, sum: y.sum, id: y.id }))
     .concat(x.gave.map(y => ({ t: y.t, a: esc(y.note), sub: 'выдано из кассы', k: 'Наличные', sum: y.sum })))
     .concat(x.took.map(y => ({ t: y.t, a: 'Забрал собственник', sub: 'из кассы', k: 'Наличные', sum: y.sum })));
-  const sIn = x.incT !== null && x.incT !== undefined ? x.incT : inc.reduce((a, y) => a + y.sum, 0), sOut = out.reduce((a, y) => a + y.sum, 0);
+  const sIn = x.incT !== null && x.incT !== undefined ? x.incT + (x.pt || 0) : inc.reduce((a, y) => a + y.sum, 0), sOut = out.reduce((a, y) => a + y.sum, 0);
   const line = y => row(esc(y.t), y.in ? esc(y.a) : y.a, y.sub, esc(y.k), (y.in ? '' : '−') + tg0(y.sum), y.in ? '' : 'over').replace('<div style="display:grid', y.id ? `<div onclick="openDoc('${esc(y.id)}')" style="cursor:pointer;display:grid` : '<div style="display:grid');
   let h = `<div style="margin-bottom:6px"><a href="#" onclick="DLOG.day='';dlDraw();return false">‹ Все дни</a></div><h1>${x.d.slice(8, 10)}.${x.d.slice(5, 7)}, ${dlWd(x.d)}</h1>
     <div class="muted" style="margin:-4px 0 8px">${dlState(x, r.today)}${x.chk ? ' · ✓ проверено: ' + esc(x.chk) : ''}</div>
