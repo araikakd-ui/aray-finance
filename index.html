@@ -639,6 +639,7 @@ function go(tab) {
   if (tab === 'upload') { renderUpload(); if (tg) tg.BackButton.show(); }
   if (tab === 'manual') { renderManual(); if (tg) tg.BackButton.show(); }
   if (tab === 'close') renderClose();
+  if (tab === 'daylog') renderDayLog();   // v141
   if (tab === 'docs') renderDocs();
   if (tab === 'reports') { REP = null; DAYDATA = null; renderReports(); }   // прошлые цифры сразу, свежие следом
   if (tab === 'buy') renderBuy();
@@ -2955,6 +2956,7 @@ function cashHtml(c) {
   h += A ? '<div class="muted" style="margin-top:6px">Расход с чеком удобнее внести фото через «+»: способ оплаты «Наличные».</div>'
     : `<div class="grid2" style="margin-top:10px"><button class="btn" data-up onclick="go('upload')" style="padding:14px 8px">📷 Загрузить чек</button><button class="btn sec" onclick="go('manual')" style="padding:14px 8px">✍️ Расход без чека</button></div>`;
   h += '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день (когда все расходы внесены)</button>';   // v76 одна кнопка, внизу кассы: закрывают после расходов
+  h += `<button class="btn sec" style="margin-top:8px" onclick="goFrom('daylog')">📒 Журнал дней</button>`;   // v141
   h += cashXlsBtns();
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
   return h;
@@ -3023,6 +3025,133 @@ async function cashXls(month) {
   try { b64save(await api('cashExport', { month }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
   catch (e) { toast('Не получилось: ' + e.message); }
 }
+// v141 «Журнал дней» (решение Арайлым 09.12.2026): закрытые дни видят собственник и финансист, администратор свои; день открывается целиком, без скачивания
+let DLOG = { month: '', data: null, day: '', table: false, tx: null, mode: 'sec' };
+function renderDayLog() {
+  if (!DLOG.month) { const t = new Date(); DLOG.month = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); }
+  DLOG.day = ''; DLOG.table = false;
+  const m = DLOG.month, k = ckey('dayLog', { month: m });
+  DLOG.data = cget(k); dlDraw();
+  api('dayLog', { month: m }).then(r => { cput(k, r); if (DLOG.month !== m) return; DLOG.data = r; dlDraw(); })
+    .catch(e => { if (TAB === 'daylog' && !DLOG.data && e.message !== 'no_access') $app.innerHTML = `<h1>Журнал дней</h1><div class="card muted">${esc(e.message)}</div>`; });
+}
+function dlDm(d) { return +d.slice(8, 10) + ' ' + MONTHS_GEN[+d.slice(5, 7) - 1]; }
+function dlWd(d) { return WDS_FULL[new Date(d + 'T12:00:00').getDay()]; }
+function dlDiff(x) {
+  if (x.diff === null || x.diff === undefined) return '';
+  return Math.abs(x.diff) < 1000 ? '<span class="under">сходится</span>' : x.diff < 0 ? `<span class="over">не хватает ${tg0(-x.diff)}</span>` : `<span class="over">лишние ${tg0(x.diff)}</span>`;
+}
+function dlState(x, today) {
+  if (x.closed) return `Закрыт: ${esc(x.by)}, ${esc(x.at)}`;
+  if (x.counted !== null) return `Касса посчитана: ${esc(x.by)}, ${esc(x.at)}`;
+  return x.d === today ? 'Ещё не закрыт' : '<span class="over">Не закрыт</span>';
+}
+function dlDraw() {
+  if (TAB !== 'daylog') return;
+  const r = DLOG.data, t = new Date(), p = new Date(t.getFullYear(), t.getMonth() - 1, 1), kk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const chips = [t, p].map(d => `<button class="chip ${kk(d) === DLOG.month ? 'on' : ''}" onclick="DLOG.month='${kk(d)}';renderDayLog()">${MONTHS[d.getMonth()]}</button>`).join('');
+  let h = `<h1>Журнал дней</h1><div class="chips" style="margin:0 0 8px">${chips}</div>`;
+  if (!r) { $app.innerHTML = h + '<div class="card muted">Собираю дни…</div>'; return; }
+  if (DLOG.day) { const x = r.days.find(y => y.d === DLOG.day); if (x) { $app.innerHTML = dlDayHtml(r, x); window.scrollTo(0, 0); return; } }
+  if (DLOG.table) { $app.innerHTML = h + dlTableHtml(r); return; }
+  const inc = r.altErr ? null : r.days.reduce((a, x) => a + (x.incT || 0), 0), open = r.days.filter(x => !x.closed && x.d < r.today).length;
+  h += `<div class="grid2" style="margin:0 0 10px"><div class="card" style="margin:0"><div class="muted">${r.altErr ? 'Закрыто дней' : 'Приход за месяц'}</div><b>${r.altErr ? r.days.filter(x => x.closed).length : tg0(inc)}</b></div>
+    <div class="card" style="margin:0"><div class="muted">Не закрыто дней</div><b class="${open ? 'over' : 'under'}">${open}</b></div></div>`;
+  if (!r.all) h += '<div class="muted" style="margin:-2px 0 8px;font-size:13px">Здесь ваши закрытые дни и дни, которые ещё никто не закрыл.</div>';
+  if (r.altErr && ALT()) h += `<div class="muted" style="margin:-2px 0 8px;font-size:13px">Altegio: ${esc(r.altErr)}</div>`;
+  h += '<div class="card" style="padding:4px 14px">' + (r.days.length ? r.days.map(x => {
+    const sum = x.incT !== null && x.incT !== undefined ? tg0(x.incT) : x.counted !== null ? tg0(x.counted) : '';
+    return `<div class="kv" style="align-items:center;padding:10px 0;cursor:pointer;border-bottom:1px solid var(--line)" onclick="dlOpen('${esc(x.d)}')">
+      <span><b>${dlDm(x.d)}</b>, ${dlWd(x.d)}<div class="muted" style="font-size:13px">${dlState(x, r.today)}${x.note ? ' · 💬' : ''}${x.chk ? ' · ✓ проверено' : ''}</div></span>
+      <span style="text-align:right">${sum ? `<b>${sum}</b>` : ''}<div style="font-size:13px">${dlDiff(x)}</div></span></div>`;
+  }).join('') : '<div class="muted" style="padding:10px 0">В этом месяце дней пока нет</div>') + '</div>';
+  h += `<button class="btn sec" style="margin-top:10px" onclick="DLOG.table=true;dlDraw()">Открыть как таблицу</button>`;
+  $app.innerHTML = h;
+}
+// v141 день «как в тетради» по предложению Арайлым (рабочий стол администратора и собственника, 122026): по разделам или по времени, итог по кассам
+function dlOpen(d) {
+  DLOG.day = d; DLOG.table = false; dlDraw();
+  if (DLOG.tx && DLOG.tx.date === d) return;
+  DLOG.tx = null; const k = ckey('dayLogDay', { date: d }), c = cget(k); if (c) { DLOG.tx = c; dlDraw(); }
+  api('dayLogDay', { date: d }).then(r => { cput(k, r); if (DLOG.day !== d) return; DLOG.tx = r; dlDraw(); })
+    .catch(e => { if (DLOG.day === d && !DLOG.tx) { DLOG.tx = { date: d, err: e.message, items: [] }; dlDraw(); } });
+}
+function dlCols(r, x) {
+  // столбцы итога: кассы Altegio (наличные, Kaspi, Народный); без Altegio: наличные и безнал
+  const cols = x.inc.length ? x.inc.map(i => ({ n: i.n, cash: i.cash, inc: String(i.f).trim() !== '' ? Number(i.f) || 0 : i.a, out: 0 })) : [{ n: 'Наличные', cash: true, inc: null, out: 0 }, { n: 'Kaspi и банк', cash: false, inc: null, out: 0 }];
+  const cashI = Math.max(0, cols.findIndex(c => c.cash)), low = s => String(s || '').toLowerCase();
+  const col = pay => {
+    if (pay === 'Наличные' || pay === 'из кассы') return cashI;
+    const i = cols.findIndex(c => !c.cash && (low(c.n).indexOf(low(pay)) >= 0 || low(pay).indexOf(low(c.n)) >= 0));
+    if (i >= 0) return i;
+    if (!x.inc.length) return 1;
+    let o = cols.findIndex(c => c.n === 'Другое'); if (o < 0) { cols.push({ n: 'Другое', cash: false, inc: 0, out: 0 }); o = cols.length - 1; } return o;
+  };
+  x.docs.forEach(y => { cols[col(y.pay)].out += y.sum; });
+  x.gave.concat(x.took).forEach(y => { cols[cashI].out += y.sum; });
+  return { cols, cashI };
+}
+function dlDayHtml(r, x) {
+  const T = DLOG.tx && DLOG.tx.date === x.d ? DLOG.tx : null, mode = DLOG.mode || 'sec';
+  const row = (t, a, sub, k, sum, cls) => `<div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start">
+    <span class="muted" style="font-size:13px">${t || ''}</span><span>${a}${sub ? `<div class="muted" style="font-size:12px">${sub}</div>` : ''}</span><span class="muted" style="font-size:12px">${k || ''}</span><b class="${cls || ''}" style="text-align:right">${sum}</b></div>`;
+  const inc = T && !T.err ? T.items.map(i => ({ t: i.t, a: i.who || 'Оплата', sub: [i.m, i.c].filter(Boolean).map(esc).join(' · '), k: i.k, sum: i.a, in: true })) : [];
+  const out = x.docs.map(y => ({ t: y.t, a: esc(y.what || y.id), sub: esc(y.cat && y.cat !== y.what ? y.cat : ''), k: y.pay, sum: y.sum, id: y.id }))
+    .concat(x.gave.map(y => ({ t: y.t, a: esc(y.note), sub: 'выдано из кассы', k: 'Наличные', sum: y.sum })))
+    .concat(x.took.map(y => ({ t: y.t, a: 'Забрал собственник', sub: 'из кассы', k: 'Наличные', sum: y.sum })));
+  const sIn = x.incT !== null && x.incT !== undefined ? x.incT : inc.reduce((a, y) => a + y.sum, 0), sOut = out.reduce((a, y) => a + y.sum, 0);
+  const line = y => row(esc(y.t), y.in ? esc(y.a) : y.a, y.sub, esc(y.k), (y.in ? '' : '−') + tg0(y.sum), y.in ? '' : 'over').replace('<div style="display:grid', y.id ? `<div onclick="openDoc('${esc(y.id)}')" style="cursor:pointer;display:grid` : '<div style="display:grid');
+  let h = `<div style="margin-bottom:6px"><a href="#" onclick="DLOG.day='';dlDraw();return false">‹ Все дни</a></div><h1>${x.d.slice(8, 10)}.${x.d.slice(5, 7)}, ${dlWd(x.d)}</h1>
+    <div class="muted" style="margin:-4px 0 8px">${dlState(x, r.today)}${x.chk ? ' · ✓ проверено: ' + esc(x.chk) : ''}</div>
+    <div class="chips" style="margin:0 0 8px"><button class="chip ${mode === 'sec' ? 'on' : ''}" onclick="DLOG.mode='sec';dlDraw()">По разделам</button><button class="chip ${mode === 'time' ? 'on' : ''}" onclick="DLOG.mode='time';dlDraw()">По времени</button></div><div class="card">`;
+  const incNote = !x.inc.length ? '<div class="muted" style="padding:6px 0;font-size:13px">Приходы видны, когда подключён Altegio</div>' : !T ? '<div class="muted" style="padding:6px 0">Загружаю оплаты из Altegio…</div>'
+    : T.err ? `<div class="muted" style="padding:6px 0;font-size:13px">Altegio: ${esc(T.err)}</div>` : !inc.length ? '<div class="muted" style="padding:6px 0">Оплат нет</div>' : '';
+  if (mode === 'time') {
+    const all = inc.concat(out).sort((a, b) => (a.t || '99') < (b.t || '99') ? -1 : (a.t || '99') > (b.t || '99') ? 1 : 0);
+    h += incNote + (all.length ? all.map(line).join('') : '<div class="muted">За день записей нет</div>');
+  } else {
+    h += `<div class="kv" style="border-bottom:2px solid var(--line)"><b class="under">Приходы</b><b class="under">${x.inc.length ? tg0(sIn) : ''}</b></div>` + incNote + inc.map(line).join('');
+    h += `<div class="kv" style="margin-top:10px;border-bottom:2px solid var(--line)"><b class="over">Расходы</b><b class="over">−${tg0(sOut)}</b></div>` + (out.length ? out.map(line).join('') : '<div class="muted" style="padding:6px 0">Нет</div>');
+  }
+  const { cols, cashI } = dlCols(r, x), num = v => v === null ? '' : tg0(v);
+  const th = s => `<th style="padding:5px 4px;text-align:right;font-weight:400;font-size:12px" class="muted">${esc(s)}</th>`, td = (s, cls) => `<td style="padding:5px 4px;text-align:right;white-space:nowrap" class="${cls || ''}">${s}</td>`;
+  const tr = (name, cells, b) => `<tr style="border-top:1px solid var(--line)"><td style="padding:5px 4px${b ? ';font-weight:700' : ''}">${name}</td>${cells}</tr>`;
+  const net = cols.map(c => c.inc === null ? null : c.inc - c.out);
+  h += `<div class="kv" style="margin-top:12px;border-bottom:2px solid var(--text)"><b>Итог дня</b><b>${x.inc.length ? (sIn - sOut >= 0 ? '+' : '−') + tg0(Math.abs(sIn - sOut)) : ''}</b></div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th></th>${cols.map(c => th(c.n)).join('')}</tr>
+    ${tr('Приход', cols.map(c => td(num(c.inc))).join(''))}${tr('Расход', cols.map(c => td(c.out ? '−' + tg0(c.out) : '0', c.out ? 'over' : '')).join(''))}
+    ${tr('Итог', net.map(v => td(v === null ? '' : (v >= 0 ? '+' : '−') + tg0(Math.abs(v)))).join(''), 1)}
+    ${tr('Нал. на начало', cols.map((c, i) => td(i === cashI && x.start !== null ? tg0(x.start) : '')).join(''))}
+    ${tr('Нал. на конец', cols.map((c, i) => td(i !== cashI ? (i === cashI + 1 && x.counted !== null ? dlDiff(x) || '' : '') : x.counted !== null ? '<b>' + tg0(x.counted) + '</b>' : x.should !== null ? tg0(x.should) : '')).join(''), 1)}
+    </table></div>`;
+  if (x.counted !== null && x.should !== null) h += `<div class="muted" style="font-size:12px;margin-top:4px">Должно было быть ${tg0(x.should)}, пересчитали ${tg0(x.counted)}.</div>`;
+  else if (x.counted === null) h += '<div class="muted" style="font-size:12px;margin-top:4px">Кассу в этот день не пересчитывали.</div>';
+  h += '</div>';
+  if (x.note) h += `<div class="card"><div class="muted">Комментарий</div><div style="white-space:pre-wrap">${esc(x.note)}</div></div>`;
+  const ask = `chatAbout('Закрытие дня ${esc(x.d.slice(8, 10) + '.' + x.d.slice(5, 7))}')`;
+  h += `<div class="grid2" style="margin-top:6px"><button class="btn sec" onclick="${ask}">💬 Спросить</button>`;
+  h += !r.canCheck || x.counted === null ? '<span></span>' : x.chk ? `<div class="under" style="align-self:center;text-align:center">✓ Проверено</div>`
+    : `<button class="btn" id="dlChk" onclick="dlCheck('${esc(x.d)}')">✓ Проверено</button>`;
+  h += `</div><div class="muted" style="font-size:12px;margin-top:8px">${r.all ? 'День видят администратор, собственник и финансист.' : 'Ваш день видят собственник и финансист.'}</div>`;
+  return h;
+}
+async function dlCheck(d) {
+  const b = document.getElementById('dlChk'); if (b) b.disabled = true;
+  try {
+    const r = await api('dayLogCheck', { date: d }), x = DLOG.data && DLOG.data.days.find(y => y.d === d);
+    if (x) x.chk = r.chk; cput(ckey('dayLog', { month: DLOG.month }), DLOG.data); haptic('success'); toast('Отмечено: проверено'); dlDraw();
+  } catch (e) { if (e.message !== 'no_access') toast(e.message); if (b) b.disabled = false; }
+}
+function dlTableHtml(r) {
+  const c = v => v === null || v === undefined || v === '' ? '' : tg0(v);
+  const th = s => `<th style="padding:6px 8px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)">${s}</th>`;
+  const td = (s, n) => `<td style="padding:6px 8px;white-space:nowrap;border-bottom:1px solid var(--line);${n ? 'text-align:right' : ''}">${s}</td>`;
+  const rows = r.days.slice().reverse().map(x => `<tr style="cursor:pointer" onclick="dlOpen('${esc(x.d)}')">${td(x.d.slice(8, 10) + '.' + x.d.slice(5, 7))}${td(c(x.start), 1)}${td(c(x.incT), 1)}${td(c(x.out), 1)}${td(x.incT === null || x.incT === undefined ? '' : tg0(x.incT - x.out), 1)}${td(c(x.tk), 1)}${td(c(x.should), 1)}${td(c(x.counted), 1)}${td(x.diff === null ? '' : tg0(x.diff), 1)}${td(esc(x.by))}${td(esc(x.note).slice(0, 60))}</tr>`).join('');
+  return `<div style="margin-bottom:8px"><a href="#" onclick="DLOG.table=false;dlDraw();return false">‹ Списком</a></div>
+    <div class="card" style="padding:0;overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;min-width:100%"><tr>${th('Дата')}${th('На начало')}${th('Приход')}${th('Расход')}${th('Итог дня')}${th('Забрал')}${th('Должно быть')}${th('По факту')}${th('Разница')}${th('Кто')}${th('Комментарий')}</tr>${rows}</table></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Нажмите на строку, чтобы открыть день. Файлом Excel:</div>
+    <div class="chips" style="margin:6px 0 0"><button class="chip" onclick="cashXls('${esc(r.ym)}')">📥 ДДС по дням, ${MONTHS[+r.ym.slice(5) - 1]}</button></div>`;
+}
 function renderClose() {
   const t = new Date(), dd = String(t.getDate()).padStart(2, '0') + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + t.getFullYear();
   $app.innerHTML = `<h1>Закрытие дня ${dd}</h1><div class="muted" style="margin:-4px 0 10px">Проверьте приходы, расходы и пересчитайте кассу. Итог одним сообщением уйдёт финансисту и собственнику.</div><div id="dcBox"><div class="card muted">Собираю день…</div></div>`;
@@ -3063,7 +3192,7 @@ function dcDraw(c, inc) {
     try {
       const r = await api('dayClose', { cash: v, facts, note: document.getElementById('dcNote').value.trim() });
       haptic('success'); cput(ckey('cash', {}), r); CASH = r;
-      box.innerHTML = `<div class="card"><b>День закрыт ✓</b><div class="muted" style="margin:4px 0 8px">Отправлено финансисту и собственнику:</div><div style="white-space:pre-wrap;font-size:14px">${esc(r.closed || '')}</div><button class="btn sec" style="margin-top:10px" onclick="go('home')">На Сводку</button></div>`;
+      box.innerHTML = `<div class="card"><b>День закрыт ✓</b><div class="muted" style="margin:4px 0 8px">Отправлено финансисту и собственнику:</div><div style="white-space:pre-wrap;font-size:14px">${esc(r.closed || '')}</div><div class="grid2" style="margin-top:10px"><button class="btn sec" onclick="go('home')">На Сводку</button><button class="btn sec" onclick="go('daylog')">📒 Журнал дней</button></div></div>`;
     } catch (e) { if (e.message !== 'no_access') { haptic('error'); toast(e.message); } b.disabled = false; b.textContent = '✅ Закрыть день и отправить'; }
   };
 }
@@ -3210,7 +3339,7 @@ function drawThumbs() {
   const t = document.getElementById('thumbs');
   t.innerHTML = PENDING_FILES.map((f, i) => f.mime === 'application/pdf'
     ? `<div class="pdf" data-i="${i}">PDF ✕</div>`
-    : `<img src="data:${f.mime};base64,${f.data}" data-i="${i}" alt="">`).join('');
+    : `<img src="data:${esc(f.mime)};base64,${esc(f.data)}" data-i="${i}" alt="">`).join('');
   t.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { PENDING_FILES.splice(Number(el.dataset.i), 1); drawThumbs(); });
   document.getElementById('send').disabled = PENDING_FILES.length === 0;
 }
@@ -3321,7 +3450,7 @@ async function openDoc(id) {
 }
 function photosHtml(ph) {
   if (!ph) return '<div class="muted wait">Фото загружается…</div>';
-  return ph.map(p => p.mime === 'application/pdf' ? '<div class="muted">PDF файл</div>' : `<img src="data:${p.mime};base64,${p.data}" alt="">`).join('');
+  return ph.map(p => p.mime === 'application/pdf' ? '<div class="muted">PDF файл</div>' : `<img src="data:${esc(p.mime)};base64,${esc(p.data)}" alt="">`).join('');   // v140 тип файла экранируем
 }
 // Утвердить или отклонить: сразу возвращаемся к списку, Google сохраняет в фоне; при ошибке документ откроется снова
 function decideBg(d, ok, send) {
@@ -4154,7 +4283,7 @@ function finDraw() {
     if (FIN.tab === 'pl') body = finPlHtml();
     if (FIN.tab === 'zp') body = finZpHtml();
     if (FIN.tab === 'os') body = finOsHtml();
-    if (FIN.tab === 'rep') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="finGo('reports')">ОПиУ и ДДС (отчёты клиента)</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="FIN.tab='piv';finDraw();finPivLoad()">ДДС по выпискам</button><button class="chip" onclick="FIN.view='close';finDraw();finCloseLoad()">Закрытие месяца</button><button class="chip" onclick="finMoney()">💰 Деньги и мастера</button></div>
+    if (FIN.tab === 'rep') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="finGo('reports')">ОПиУ и ДДС (отчёты клиента)</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="FIN.tab='piv';finDraw();finPivLoad()">ДДС по выпискам</button><button class="chip" onclick="FIN.view='close';finDraw();finCloseLoad()">Закрытие месяца</button><button class="chip" onclick="finMoney()">💰 Деньги и мастера</button><button class="chip" onclick="finGo('daylog')">📒 Журнал дней</button></div>
       <div class="chips" style="margin-top:4px"><button class="chip on" onclick="finTabGo('pl')">🔄 Обновить отчёт за месяц из журнала</button></div>
       <div class="chips"><button class="chip" onclick="finLeave();openSheets(FIN.cur)">📊 Таблицы клиента (Excel)</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
       ${finWfHtml()}
