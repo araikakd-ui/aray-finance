@@ -3790,9 +3790,15 @@ function usersDraw() {
     ((d.closed || []).length ? `<h1 style="margin-top:22px">Закрытые клиенты</h1><div class="muted" style="margin-bottom:8px">Данные хранятся 30 дней после закрытия: за это время скачайте их и отправьте клиенту. Потом удаление навсегда (делает Сервер по вашему «да»).</div>` +
       d.closed.map(c => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.name)}</b><span class="muted">закрыт ${esc(c.at)}</span></div>
         <div style="margin:6px 0;font-size:13px;${c.left <= 0 ? 'color:#c0392b;font-weight:600' : ''}" class="${c.left <= 0 ? '' : 'muted'}">${c.left > 0 ? 'Осталось ' + c.left + ' дн. до удаления' : '30 дней прошли: пора удалить навсегда (скажите Серверу)'}${c.workFolder ? ' · файлы клиента: папка Work / ' + esc(c.workFolder) : ''}</div>
-        ${c.share ? `<div style="margin:6px 0"><div class="muted" style="font-size:13px">Ссылка на документы и фото клиента (только скачивание${c.shareExp ? ', до ' + esc(c.shareExp.split('-').reverse().join('.')) : ''}): отправьте её клиенту вместе с Excel</div><div style="word-break:break-all;font-size:13px;margin-top:2px">${esc(c.share)}</div></div>` : c.shareErr ? `<div class="muted" style="font-size:13px;margin:6px 0">Ссылка на документы и фото не создалась: ${esc(c.shareErr)}</div>` : ''}
-        <div class="chips">${c.share ? `<button class="chip" onclick="navigator.clipboard.writeText('${esc(c.share)}').then(()=>toast('Ссылка скопирована'),()=>toast('Не скопировалось, выделите ссылку вручную'))">📋 Скопировать ссылку на файлы</button>` : ''}<button class="chip" onclick="clientExportDl('${esc(c.code)}')">📥 Скачать все данные (Excel)</button><button class="chip" onclick="clientReopen('${esc(c.code)}')">Вернуть клиента</button></div></div>`).join('') : '');
+        ${c.share || c.share1 ? `<div style="margin:6px 0"><div class="muted" style="font-size:13px">Ссылки для клиента (только скачивание${c.shareExp ? ', до ' + esc(c.shareExp.split('-').reverse().join('.')) : ''}): отправьте обе клиенту вместе с Excel</div>${c.share ? `<div style="font-size:13px;margin-top:4px"><b>Отчёты</b> (папка «2 Для собственника»)</div><div style="word-break:break-all;font-size:13px">${esc(c.share)}</div>` : ''}${c.share1 ? `<div style="font-size:13px;margin-top:4px"><b>Выписки и файлы клиента</b> (папка «1 От клиента»)</div><div style="word-break:break-all;font-size:13px">${esc(c.share1)}</div>` : ''}</div>` : c.shareErr ? `<div class="muted" style="font-size:13px;margin:6px 0">Ссылки на файлы не создались: ${esc(c.shareErr)}</div>` : ''}
+        <div class="chips">${c.share || c.share1 ? `<button class="chip" onclick="closedLinksCopy('${esc(c.code)}')">📋 Скопировать ссылки</button>` : ''}<button class="chip" onclick="clientExportDl('${esc(c.code)}')">📥 Скачать все данные (Excel)</button><button class="chip" onclick="clientReopen('${esc(c.code)}')">Вернуть клиента</button></div></div>`).join('') : '');
   window.scrollTo(0, 0);
+}
+// v143 при расторжении две ссылки: «2 Для собственника» (отчёты) и «1 От клиента» (выписки и файлы), копируются одним текстом
+function closedLinksCopy(code) {
+  const c = (USERS.closed || []).find(x => x.code === code); if (!c) return;
+  const t = [c.share ? 'Отчёты: ' + c.share : '', c.share1 ? 'Выписки и файлы: ' + c.share1 : ''].filter(Boolean).join('\n');
+  navigator.clipboard.writeText(t).then(() => toast('Ссылки скопированы'), () => toast('Не скопировалось, выделите ссылки вручную'));
 }
 function clientCloseForm(code) {
   const c = USERS.clients.find(x => x.code === code); if (!c) return;
@@ -5885,13 +5891,13 @@ function finWfHtml() {
   const files = d ? d.files.map((f, i) => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line);gap:8px"><span style="min-width:0"><b>${esc(f.name)}</b><div class="muted" style="font-size:12px">${esc(f.tabs.join(' · '))}</div></span><span class="chips" style="flex:none;margin:0">${f.url ? `<a class="chip on" href="${esc(f.url)}" target="_blank" rel="noopener">Открыть в облаке</a>` : ''}<button class="chip" onclick="finWfDl(${i})">📥 Скачать</button></span></div>`).join('') : '';
   return `<div class="card" style="margin-top:8px"><div class="row"><b>📁 Рабочие файлы (только для нас)</b><button class="chip on" onclick="finWfMake()" ${w.busy ? 'disabled' : ''}>${w.busy ? 'Собираю…' : d ? 'Собрать заново' : 'Собрать 4 файла'}</button></div>
     <div class="muted" style="font-size:13px;margin-top:4px">ОПиУ, ДДС, Учёт и работа, Личное (если включено). Из тех же цифр, что отчёты. Пока месяц не закрыт, в файлах пометка «Предварительно». Клиенту эти файлы не отправляются. Правки статьи, «за какой месяц» и комментария во вкладке «Операции» файла «3 Учёт и работа» переносятся в приложение кнопкой ниже, остальные колонки только смотреть.</div>
-    ${d ? `<div class="muted" style="margin-top:6px">${esc(d.mark)}${d.files.some(f => f.url) ? ' Файлы лежат в облаке клиента, папка «EsepDos листы».' : ''}</div>` + files : ''}${finXbHtml()}</div>`;
+    ${d ? `<div class="muted" style="margin-top:6px">${esc(d.mark)}${d.files.some(f => f.url) ? ' Файлы лежат в облаке, в папке клиента «3 Финотчётность».' : ''}</div>` + files : ''}${finXbHtml()}</div>`;
 }
 // v125 правки разноски из Excel («3 Учёт и работа» → «Операции»): просмотр, потом перенос; журнал правок
 FIN.xb = { code: '', busy: '', data: null, file: '', log: null };
 function finXbHtml() {
   const x = FIN.xb, mine = x.code === FIN.cur, d = mine ? x.data : null;
-  const line = c => `<div style="padding:5px 0;border-top:1px solid var(--line);font-size:13px"><b>${esc(c.col)}</b>: ${esc(c.was || 'пусто')} → <b>${esc(c.now || 'пусто')}</b><div class="muted" style="font-size:12px">${esc(c.op)}${c.why ? ' · не переносится: ' + esc(c.why) : ''}</div></div>`;
+  const line = c => `<div style="padding:5px 0;border-top:1px solid var(--line);font-size:13px"><b>${esc(c.col)}</b>: ${esc(c.was || 'пусто')} → <b>${esc(c.now || 'пусто')}</b><div class="muted" style="font-size:12px">${esc(c.op)}${c.why ? ' · не переносится: ' + esc(c.why) : ''}${c.two ? ' · было два изменения (в приложении и в Excel), берём Excel' : ''}</div></div>`;
   let body = '';
   if (d) body = (d.applied ? `<div class="notes" style="margin:6px 0">Перенесено правок: ${d.applied}. Записано в журнал.</div>` : '')
     + (d.changes.length && !d.applied ? `<div style="margin-top:6px"><b>Перенесём (${d.changes.length})</b>${d.changes.slice(0, 40).map(line).join('')}${d.changes.length > 40 ? `<div class="muted">и ещё ${d.changes.length - 40}</div>` : ''}</div>
@@ -5899,10 +5905,15 @@ function finXbHtml() {
     + (!d.changes.length && !d.applied ? '<div class="muted" style="margin-top:6px">Новых правок разноски в файле нет.</div>' : '')
     + (d.skippedCount ? `<div style="margin-top:6px"><b>Не переносится (${d.skippedCount})</b>${d.skipped.map(line).join('')}</div>` : '')
     + (d.otherRows ? `<div class="muted" style="margin-top:6px;font-size:12px">В ${d.otherRows} строк изменены дата, сумма, контрагент или счёт: эти колонки из Excel не переносятся.</div>` : '');
-  const log = mine && x.log ? `<div style="margin-top:6px"><b>Журнал правок из Excel</b>${x.log.length ? x.log.slice(0, 20).map(l => `<div style="padding:4px 0;border-top:1px solid var(--line);font-size:12px">${esc(l.at)} · ${esc(l.by)} · ${esc(l.col)}: ${esc(l.was || 'пусто')} → ${esc(l.now || 'пусто')}<div class="muted">${esc(l.op)}</div></div>`).join('') : '<div class="muted">Пока пусто.</div>'}</div>` : '';
+  const log = mine && x.log ? `<div style="margin-top:6px"><b>Журнал правок из Excel</b>${x.log.length ? x.log.slice(0, 20).map(l => `<div style="padding:4px 0;border-top:1px solid var(--line);font-size:12px">${esc(l.at)} · ${esc(l.by)} · ${esc(l.col)}: ${esc(l.was || 'пусто')} → ${esc(l.now || 'пусто')}<div class="muted">${esc(l.op)}${l.two ? ' · было два изменения, взято из Excel' : ''}</div></div>`).join('') : '<div class="muted">Пока пусто.</div>'}</div>` : '';
   return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>⇦ Правки из Excel в приложение</b>
-    <div class="muted" style="font-size:12px;margin-top:2px">Сначала покажу, что изменится. Если ту же операцию после сборки поправили в приложении, правка из Excel не переносится. Закрытые месяцы не меняются.</div>
+    <div class="muted" style="font-size:12px;margin-top:2px">Сохранили «3 Учёт и работа» в облаке: статья, месяц и комментарий сами переходят в приложение за 5-10 минут. Если ту же операцию поправили и в приложении, и в Excel, остаётся правка из Excel (она позже), в журнале пометка. Закрытые месяцы не меняются. Кнопками ниже можно проверить файл сразу или загрузить его с компьютера.</div>${finXbAuto()}
     <div class="chips" style="margin-top:6px"><button class="chip on" onclick="finXbGo(false)" ${x.busy ? 'disabled' : ''}>${x.busy && mine ? esc(x.busy) : 'Проверить файл в облаке'}</button><button class="chip" onclick="finXbPick()">Загрузить файл</button><button class="chip" onclick="finXbLog()">Журнал</button></div>${body}${log}</div>`;
+}
+// v143 последний автоперенос из облака (FIN_XLSAUTO): приходит вместе с журналом
+function finXbAuto() {
+  const x = FIN.xb, a = x.code === FIN.cur && x.auto; if (!a || !a.at) return '';
+  return `<div class="notes" style="margin:6px 0;font-size:12px">Последняя проверка файла из облака ${esc(a.at)}: ${a.err ? 'не перенесено: ' + esc(a.err) : 'перенесено правок ' + (a.applied || 0) + (a.two ? ', из них было два изменения: ' + a.two : '') + (a.skipped ? ', не перенесено: ' + a.skipped : '')}</div>`;
 }
 function finXbGo(apply) {
   const code = FIN.cur, x = FIN.xb; if (x.code !== code) { x.file = ''; x.log = null; }
@@ -5918,7 +5929,7 @@ function finXbPick() {
 }
 function finXbLog() {
   const code = FIN.cur, x = FIN.xb;
-  apiFor(code, 'opsXlsLog', {}).then(r => { if (x.code !== code) { x.code = code; x.data = null; x.file = ''; } x.log = r.list || []; finDraw(); }).catch(e => toast(e.message));
+  apiFor(code, 'opsXlsLog', {}).then(r => { if (x.code !== code) { x.code = code; x.data = null; x.file = ''; } x.log = r.list || []; x.auto = r.auto || null; finDraw(); }).catch(e => toast(e.message));
 }
 function finWfMake() {
   const code = FIN.cur; FIN.wf = { code, busy: true, data: null }; finDraw();
