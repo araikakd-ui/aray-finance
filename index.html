@@ -2724,6 +2724,7 @@ function qHtml(t) {
     const sel = QSEL[q.id] !== undefined ? QSEL[q.id] : q.answer;
     return `<div style="border-top:1px solid var(--line);padding:10px 0" data-q="${esc(q.id)}">${head(q)}
       ${q.hint ? `<div class="notes" style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:150px">Похоже на: <b>${esc(q.hint)}</b>. Верно?</span><button class="btn" data-qhint style="width:auto;padding:8px 14px">✓ Да, ${esc(q.hint)}</button></div><div class="muted" style="font-size:12px;margin-top:4px">Если нет, выберите ответ ниже.</div>` : ''}
+      ${q.cats && q.cats.length ? `<select data-qcat style="margin-top:8px;width:100%"><option value="">выберите статью</option>${q.cats.map(c => `<option ${sel === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
       ${q.opts.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${q.opts.map(o => `<button class="chip ${sel === o ? 'on' : ''}" data-qopt="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
       <input data-qcom maxlength="200" placeholder="${q.opts.length ? 'комментарий, если нужно' : 'ваш ответ'}" value="${esc(QCOM[q.id] !== undefined ? QCOM[q.id] : q.comment)}" style="margin-top:8px">
       <div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap">
@@ -2755,6 +2756,7 @@ function bindQ() {
     const q = TODAY.questions.find(x => x.id === id);
     QSEL[id] = (QSEL[id] !== undefined ? QSEL[id] : q.answer) === b.dataset.qopt ? '' : b.dataset.qopt; rd();
   });
+  box.querySelectorAll('[data-qcat]').forEach(s => s.onchange = () => { QSEL[s.closest('[data-q]').dataset.q] = s.value; });   // v148 статья из справочника
   box.querySelectorAll('[data-qph]').forEach(inp => inp.onchange = async () => {
     const id = inp.closest('[data-q]').dataset.q, f = inp.files && inp.files[0]; if (!f) return;
     const com = inp.closest('[data-q]').querySelector('[data-qcom]'); if (com) QCOM[id] = com.value;
@@ -2775,8 +2777,9 @@ function bindQ() {
   box.querySelectorAll('[data-qsend]').forEach(b => b.onclick = async () => {
     const el = b.closest('[data-q]'), id = el.dataset.q, q = TODAY.questions.find(x => x.id === id);
     const answer = QSEL[id] !== undefined ? QSEL[id] : q.answer, comment = el.querySelector('[data-qcom]').value.trim();
+    if (q.ops && !answer) return toast('Выберите статью');   // v148
     if (q.opts.length && !answer && !comment && !QPHOTO[id]) return toast('Нажмите ответ или напишите комментарий');
-    if (!q.opts.length && !comment && !QPHOTO[id]) return toast('Напишите ответ');
+    if (!q.opts.length && !q.ops && !comment && !QPHOTO[id]) return toast('Напишите ответ');
     b.disabled = true; b.textContent = 'Сохраняю…';
     const old = { answer: q.answer, comment: q.comment, by: q.by, at: q.at, photo: q.photo };
     try {
