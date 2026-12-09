@@ -552,6 +552,7 @@ async function api(action, data) {
   if (forClient && CLIENT !== forClient && action !== 'start') return new Promise(() => {});
   if (j.error === 'no_access') { showNoAccess(j); throw new Error('no_access'); }
   if (j.error === 'paused') { showPaused(); throw new Error('no_access'); }
+  if (j.error === 'blocked') { showBlocked(); throw new Error('no_access'); }   // v146
   if (j.error === 'inv_only') { showInvOnly(); throw new Error('no_access'); }
   if (j.error) throw new Error(j.error);
   return j;
@@ -605,6 +606,10 @@ function withOvr(docs, filter) {
     .filter(d => !filter || filter === 'Все' || d.status === filter);
 }
 
+function showBlocked() {
+  $nav.hidden = true;
+  $app.innerHTML = `<div class="card center"><div style="font-size:42px">🔒</div><h1>Доступ заблокирован</h1><p>Доступ к приложению закрыт.</p><p>По вопросам свяжитесь с EsepDos.</p></div>`;
+}
 function showPaused() {
   $nav.hidden = true;
   const wa = 'https://wa.me/77052747373?text=' + encodeURIComponent('Здравствуйте! Пишу по приложению.');
@@ -3812,7 +3817,7 @@ function usersDraw() {
     <div class="muted" style="margin-bottom:10px">Администратор видит всех клиентов. «Проверяет» утверждает документы и видит отчёты. «Загружает» только вносит документы.</div>` +
     d.users.map(u => `<div class="card" onclick="userForm(${u.row})" style="cursor:pointer">
       <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(u.name || u.id)}</b><span class="muted">${esc(u.role)}</span></div>
-      <div class="muted" style="font-size:13px;margin-top:4px">${u.role === 'Администратор' ? 'все клиенты' : esc(cname(u.client))}${d.paused.indexOf(u.client) >= 0 && u.role !== 'Администратор' ? ' · на паузе' : ''}${u.personal ? ' · видит «Личное»' : ''} · Telegram ID ${esc(u.id)}</div></div>`).join('') +
+      <div class="muted" style="font-size:13px;margin-top:4px">${u.role === 'Администратор' ? 'все клиенты' : esc(cname(u.client))}${u.role === 'Заблокирован' ? ' · 🔒 вход закрыт' : ''}${d.paused.indexOf(u.client) >= 0 && u.role !== 'Администратор' ? ' · на паузе' : ''}${u.personal ? ' · видит «Личное»' : ''} · Telegram ID ${esc(u.id)}</div></div>`).join('') +
     `<div class="btns"><button class="btn" onclick="userForm(0)">Добавить человека</button></div>
     <h1 style="margin-top:22px">Клиенты</h1>` +
     d.clients.map(c => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="flex:1">${esc(c.name)}</b><span class="muted">${esc(c.code)}${d.paused.indexOf(c.code) >= 0 ? ' · на паузе' : ''}</span>${c.code !== 'esepdos' ? `<button class="chip" onclick="clientCloseForm('${esc(c.code)}')">Закрыть</button>` : ''}</div>`).join('') +
