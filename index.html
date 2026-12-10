@@ -4763,7 +4763,7 @@ function finOpsHtml(d) {
   if (x.error) return up + `<div class="muted">${esc(x.error)}</div>`;
   if (o.rules) return up + finRulesHtml(x);
   const c = x.counts, f = [['open', 'Не разнесены', c.open], ['sugg', 'С подсказкой', c.sugg], ['done', 'Разнесены', c.done], ['all', 'Все', c.open + c.done]];
-  const flt = `<div class="chips" style="margin-bottom:6px">${f.map(([k, t, n]) => `<button class="chip ${o.status === k ? 'on' : ''}" onclick="FIN.ops.status='${k}';finOpsLoad()">${t} ${n}</button>`).join('')}<button class="chip ${o.status === 'pairs' ? 'on' : ''}" onclick="FIN.ops.status='pairs';FIN.ops.pairs=null;finDraw();finPairsLoad()">Туда и обратно${Array.isArray(o.pairs) ? ' ' + o.pairs.length : ''}</button>${c.sugg ? `<button class="chip" style="margin-left:auto" onclick="finOpsAccept()">Принять все подсказки (${c.sugg})</button>` : c.fresh ? `<button class="chip" style="margin-left:auto" onclick="finOpsReapply()">Подставить статьи по правилам</button>` : ''}</div>`;
+  const flt = `<div class="chips" style="margin-bottom:6px">${f.map(([k, t, n]) => `<button class="chip ${o.status === k ? 'on' : ''}" onclick="FIN.ops.status='${k}';finOpsLoad()">${t} ${n}</button>`).join('')}<button class="chip ${o.status === 'pairs' ? 'on' : ''}" onclick="FIN.ops.status='pairs';FIN.ops.pairs=null;finDraw();finPairsLoad()">Туда и обратно${Array.isArray(o.pairs) ? ' ' + o.pairs.length : ''}</button>${c.sugg ? `<button class="chip" style="margin-left:auto" onclick="finOpsAccept()">Подтвердить все подсказки (${c.sugg})</button>` : c.fresh ? `<button class="chip" style="margin-left:auto" onclick="finOpsReapply()">Подставить статьи по правилам</button>` : ''}</div>`;
   const mName = m => { const p = m.split('-'); return MONTHS[Number(p[1]) - 1] + ' ' + p[0]; };
   const mon = (x.months || []).length > 1 || o.month ? `<div class="chips" style="margin-bottom:6px"><button class="chip ${!o.month ? 'on' : ''}" onclick="FIN.ops.month='';finOpsLoad()">Все месяцы</button>${(x.months || []).map(m => `<button class="chip ${o.month === m ? 'on' : ''}" onclick="FIN.ops.month='${m}';finOpsLoad()">${esc(mName(m))}</button>`).join('')}</div>` : '';
   if (o.status === 'pairs') return up + flt + finPairsHtml(x);
@@ -6039,9 +6039,11 @@ function finOpsSave(id) {
     .catch(e => toast('Не сохранилось: ' + e.message));
 }
 function finOpsAccept() {
-  const x = FIN.ops.data, ids = x ? x.ops.filter(op => op.st === 'Предложена').map(op => op.id) : [];
-  if (!ids.length) { toast('В этом списке подсказок нет. Откройте «С подсказкой».'); return; }
-  apiFor(FIN.cur, 'opsSet', { ids, accept: true }).then(r => { toast('Принято: ' + r.changed); finOpsLoad(true); }).catch(e => toast(e.message));
+  // v155 все подсказки клиента сразу (сервер берёт all), ids из списка на экране для старого сервера
+  const x = FIN.ops.data, ids = x ? x.ops.filter(op => op.st === 'Предложена').map(op => op.id) : [], n = x && x.counts ? x.counts.sugg : ids.length;
+  if (!n) { toast('Подсказок нет'); return; }
+  if (!confirm(`Подтвердить все подсказки (${n})? Статьи станут разнесёнными, закрытые месяцы не меняются.`)) return;
+  apiFor(FIN.cur, 'opsSet', { ids, all: true, accept: true }).then(r => { toast('Подтверждено: ' + r.changed + (r.locked ? ', в закрытых месяцах пропущено: ' + r.locked : '')); finOpsLoad(true); }).catch(e => toast(e.message));
 }
 // ===== v40: «Деньги и мастера» (собственник) и «Что заканчивается» (администратор центра) =====
 function homeExtraEntry() {
