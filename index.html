@@ -3816,14 +3816,32 @@ function usersEntry() {
 }
 function usersDraw() {
   const d = USERS, cname = c => (d.clients.find(x => x.code === c) || {}).name || c;
+  // v163 (просьба Арайлым 10.12.2026): люди и клиенты отдельно по EsepDos Финансы и EsepDos Документы, люди по клиентам, заблокированные внизу
+  const modeOf = c => (d.clients.find(x => x.code === c) || {}).mode === 'invoices' ? 'docs' : 'fin';
+  const team = u => u.role === 'Администратор' || u.role === 'Финансист' || u.client === 'esepdos';
+  const card = u => `<div class="card" onclick="userForm(${u.row})" style="cursor:pointer${u.role === 'Заблокирован' ? ';opacity:.55' : ''}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(u.name || u.id)}</b><span class="muted">${esc(u.role)}</span></div>
+      <div class="muted" style="font-size:13px;margin-top:4px">${u.role === 'Администратор' ? 'все клиенты' : esc(cname(u.client))}${u.role === 'Заблокирован' ? ' · 🔒 вход закрыт' : ''}${d.paused.indexOf(u.client) >= 0 && u.role !== 'Администратор' ? ' · на паузе' : ''}${u.personal ? ' · видит «Личное»' : ''} · Telegram ID ${esc(u.id)}</div></div>`;
+  const blk = u => u.role === 'Заблокирован' ? 1 : 0;
+  const byClient = mode => {
+    const list = d.users.filter(u => !team(u) && modeOf(u.client) === mode);
+    const codes = d.clients.filter(c => c.code !== 'esepdos' && modeOf(c.code) === mode).map(c => c.code);
+    list.forEach(u => { if (codes.indexOf(u.client) < 0) codes.push(u.client); });
+    const out = codes.map(c => { const us = list.filter(u => u.client === c).sort((a, b) => blk(a) - blk(b));
+      return us.length ? `<div class="muted" style="margin:12px 4px 6px;font-weight:600">${esc(cname(c))}</div>` + us.map(card).join('') : ''; }).join('');
+    return out || '<div class="muted" style="margin:6px 4px">Пока никого</div>';
+  };
+  const H = (t, sub) => `<h2 style="margin:20px 4px 4px">${t}</h2>${sub ? `<div class="muted" style="margin:0 4px 6px;font-size:13px">${sub}</div>` : ''}`;
+  const cl = mode => { const cs = d.clients.filter(c => c.code !== 'esepdos' && modeOf(c.code) === mode);
+    return cs.length ? cs.map(c => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="flex:1">${esc(c.name)}</b><span class="muted">${esc(c.code)}${d.paused.indexOf(c.code) >= 0 ? ' · на паузе' : ''}</span><button class="chip" onclick="clientCloseForm('${esc(c.code)}')">Закрыть</button></div>`).join('') : '<div class="muted" style="margin:6px 4px">Пока нет</div>'; };
   $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><h1>Пользователи и доступы</h1>
     <div class="muted" style="margin-bottom:10px">Администратор видит всех клиентов. «Проверяет» утверждает документы и видит отчёты. «Загружает» только вносит документы.</div>` +
-    d.users.map(u => `<div class="card" onclick="userForm(${u.row})" style="cursor:pointer">
-      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(u.name || u.id)}</b><span class="muted">${esc(u.role)}</span></div>
-      <div class="muted" style="font-size:13px;margin-top:4px">${u.role === 'Администратор' ? 'все клиенты' : esc(cname(u.client))}${u.role === 'Заблокирован' ? ' · 🔒 вход закрыт' : ''}${d.paused.indexOf(u.client) >= 0 && u.role !== 'Администратор' ? ' · на паузе' : ''}${u.personal ? ' · видит «Личное»' : ''} · Telegram ID ${esc(u.id)}</div></div>`).join('') +
+    H('Команда EsepDos') + (d.users.filter(team).map(card).join('') || '<div class="muted" style="margin:6px 4px">Пока никого</div>') +
+    H('EsepDos Финансы', 'Люди клиентов с полным учётом') + byClient('fin') +
+    H('EsepDos Документы', 'Люди клиентов «Только счета»: бот документов') + byClient('docs') +
     `<div class="btns"><button class="btn" onclick="userForm(0)">Добавить человека</button></div>
-    <h1 style="margin-top:22px">Клиенты</h1>` +
-    d.clients.map(c => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="flex:1">${esc(c.name)}</b><span class="muted">${esc(c.code)}${d.paused.indexOf(c.code) >= 0 ? ' · на паузе' : ''}</span>${c.code !== 'esepdos' ? `<button class="chip" onclick="clientCloseForm('${esc(c.code)}')">Закрыть</button>` : ''}</div>`).join('') +
+    <h1 style="margin-top:22px">Клиенты</h1>` + H('EsepDos Финансы') + cl('fin') + H('EsepDos Документы') + cl('docs') +
+    (d.clients.some(c => c.code === 'esepdos') ? H('Служебный') + `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="flex:1">${esc(cname('esepdos'))}</b><span class="muted">esepdos</span></div>` : '') +
     `<div class="btns"><button class="btn sec" onclick="clientForm()">Новый клиент</button></div>` +
     ((d.closed || []).length ? `<h1 style="margin-top:22px">Закрытые клиенты</h1><div class="muted" style="margin-bottom:8px">Данные хранятся 30 дней после закрытия: за это время скачайте их и отправьте клиенту. Потом удаление навсегда (делает Сервер по вашему «да»).</div>` +
       d.closed.map(c => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.name)}</b><span class="muted">закрыт ${esc(c.at)}</span></div>
