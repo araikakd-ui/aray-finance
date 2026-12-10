@@ -682,11 +682,13 @@ function go(tab) {
   window.scrollTo(0, 0);
 }
 // «Провалиться» со «Сводки» в другой экран: вверху «‹ Назад» (и кнопка «Назад» Telegram) возвращают обратно
-let BACKTO = null, BACKCH = [];   // v170 BACKCH: цепочка (Работа → Документы → Без чека → Назад → Назад)
+let BACKTO = null, BACKCH = [], BACKY = 0, BACKDAY = '';   // v170 BACKCH: цепочка (Работа → Документы → Без чека → Назад → Назад)
 function goFrom(tab) { const b = TAB, ch = BACKTO ? BACKCH.concat([BACKTO]) : []; go(tab); BACKTO = b; BACKCH = ch; finBackBar(); if (tg) tg.BackButton.show();
   const hb = b === 'work' ? 'docs' : b;
   if (!$nav.querySelector('[data-tab="' + tab + '"]:not([hidden])')) [...$nav.children].forEach(x => x.classList.toggle('on', x.dataset.tab === hb)); }
-function goBack() { const b = BACKTO || 'home', ch = BACKCH.slice(); BACKTO = null; go(b);
+function goBack() { const b = BACKTO || 'home', ch = BACKCH.slice(), y = BACKY, dd = BACKDAY; BACKTO = null; BACKY = 0; BACKDAY = ''; go(b);
+  if (b === 'daylog' && dd) dlOpen(dd);
+  if (y) [60, 400, 1200, 2500].forEach(t => setTimeout(() => { if (TAB === b && !CUR && window.scrollY < y - 5) window.scrollTo(0, y); }, t));
   if (ch.length) { BACKTO = ch.pop(); BACKCH = ch; finBackBar(); if (tg) tg.BackButton.show(); } }
 function wkUser() { return !!(ME && ME.user && !ME.user.approver && !ME.user.admin && !(ME.client && ME.client.mode === 'invoices')); }
 // v170 (решение Арайлым 10.12.2026, вариант 1): у сотрудника «Работа» как раздел в 1С: группы, справа что ждёт
@@ -3679,7 +3681,9 @@ async function renderDocs() {
 // Если уже начали править поля, свежие данные их не затирают, подставляются только фото.
 let DIRTY = false;
 async function openDoc(id) {
-  CUR = id; DIRTY = false;
+  // v174 «‹ Назад» из документа: туда, откуда открыли (журнал операций, мои документы, итог дня), на то же место
+  if (!CUR && TAB && !FIN.on) { const ch = BACKTO ? BACKCH.concat([BACKTO]) : [], y = window.scrollY; BACKTO = TAB; BACKCH = ch; BACKY = y; BACKDAY = TAB === 'daylog' ? DLOG.day : ''; }
+  CUR = id; DIRTY = false; finBackBar();
   if (tg) { tg.BackButton.show(); }
   const k = ckey('get', { id }), old = cget(k);
   if (old) { renderDoc(Object.assign({}, old, { photos: null })); refreshing(true); }
