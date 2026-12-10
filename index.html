@@ -698,7 +698,7 @@ function renderWork() {
   const sec = (t, rows) => `<div class="wk-h">${t}</div><div class="card wk-g">${rows.filter(Boolean).join('')}</div>`;
   $app.innerHTML = `<h1>Работа</h1>`
     + sec('Деньги', [row('daylog', '📒', 't', 'Журнал операций', 'приходы и расходы по дням', bd()), alt ? row('visits', '🧾', 't', 'Клиенты за день', 'по мастерам, кто как оплатил', bd()) : '',
-        row('xls', '📊', 't', 'ДДС по дням', 'Excel за месяц', bd()) + `<div id="wkXls" hidden style="padding:0 14px 12px;margin-top:-6px">${cashXlsBtns()}</div>`])
+        row('xls', '📊', 't', 'ДДС (Excel)', 'по дням и по месяцам', bd()) + `<div id="wkXls" hidden style="padding:0 14px 12px;margin-top:-6px">${cashXlsBtns()}</div>`])
     + sec('Сотрудники', [row('pay', '🧮', 'a', 'Зарплата', 'начислить, выдать, аванс', `<span id="wkPay">${bd()}</span>`)])
     + (alt ? sec('Товары', [row('buy', '🚚', 'p', 'Закупка', 'остатки, заказ поставщику', bd(need ? need + ' купить' : '', 'r'))]) : '')
     + sec('Документы', [row('docs', '📄', 'c', 'Мои документы', 'чеки и накладные, расход без чека', bd(rej ? 'отклонено ' + rej : wait ? wait + ' на проверке' : '', rej ? 'r' : 'n'))]);
@@ -2500,7 +2500,7 @@ function renderMe() {
 }
 // v55 знакомство с приложением для нового человека (решение Арайлым 03.12.2026): один раз при первом входе, повтор из «Кабинета»
 let TOUR_T = null;
-function tourKey() { return 'esd_tour:' + UID + (ME && ME.user && !ME.user.approver ? ':2' : ''); }   // v68 у сотрудника новое знакомство (касса, расходы): покажется ещё раз
+function tourKey() { return 'esd_tour:' + UID + (ME && ME.user && !ME.user.approver ? ':3' : ''); }   // v171 новое знакомство сотрудника: «Работа», касса со списками, «+»   // v68 у сотрудника новое знакомство (касса, расходы): покажется ещё раз
 function tourAuto() {
   if (TOUR_T || window.DEMO || !ME || ME.user.admin) return;
   try { if (localStorage.getItem(tourKey())) return; } catch (e) { return; }
@@ -2510,11 +2510,11 @@ function tourAuto() {
 function helpList() {
   const A = ME.user.approver;
   return [['📊', 'Сводка', 'Главные цифры за месяц. Ниже «Требует внимания»: что ждёт вас. Нажмите на строку, и откроется нужное. Вернуться: «‹ Назад» сверху.'],
-    ['💵', 'Касса', A ? 'Сколько наличных должно быть в кассе и когда её пересчитывали. Подробно ниже на Сводке.' : (ALT() ? 'Оплаты клиентов приходят из Altegio сами. ' : '') + 'Вечером пересчитайте деньги и впишите сумму; зарплату, бонус или аванс наличными запишите в «Выдала».'],
-    ['➕', 'Плюс посередине', A ? 'Добавить чек, расход без чека или дать задачу сотруднику.' : 'Добавить чек или расход без чека.'],
-    ['💬', 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить». Здесь же можно написать финансисту.'],
-    A ? ['📈', 'Отчёты', 'Все отчёты, каждый отдельной страницей. Кнопка «Excel» скачивает его файлом.' + (ME.user.personal ? ' Здесь же личные финансы.' : '')] : ['📄', 'Документы', 'Ваши чеки и накладные: какие проверены, а какие нет.'],
-    A ? ['🏢', 'Компания', 'Счета, статьи, контрагенты, товары, основные средства, документы. Ниже ваш профиль.'] : ['👤', 'Кабинет', 'Написать финансисту' + (ME.user.personal ? ', личные финансы' : '') + ' и эта подсказка.'],
+    ['💵', 'Касса', A ? 'Сколько наличных должно быть в кассе и когда её пересчитывали. Подробно ниже на Сводке.' : (ALT() ? 'Оплаты клиентов приходят из Altegio сами. ' : '') + 'Нажмите на строку со значком ›, откроется список оплат. Расход или выдачу: «Записать расход или выдачу из кассы». Вечером «Закрыть день».'],
+    ['➕', 'Плюс посередине', A ? 'Добавить чек, расход без чека или дать задачу сотруднику.' : 'Чек, расход из кассы, зарплата, аванс, заказ поставщику.'],
+    ['💬', 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить». Здесь же переписка с финансистом.'],
+    A ? ['📈', 'Отчёты', 'Все отчёты, каждый отдельной страницей. Кнопка «Excel» скачивает его файлом.' + (ME.user.personal ? ' Здесь же личные финансы.' : '')] : ['🗂', 'Работа', 'Разделы: журнал операций, клиенты за день (и завтра), ДДС в Excel, зарплата, закупка, ваши документы. Справа видно, что ждёт.'],
+    A ? ['🏢', 'Компания', 'Счета, статьи, контрагенты, товары, основные средства, документы. Ниже ваш профиль.'] : ['👤', 'Кабинет', (ME.user.personal ? 'Личные финансы, ваш профиль' : 'Ваш профиль') + ' и эта подсказка.'],
     ['🌙', 'День и ночь', 'Луна сверху справа: светлая или тёмная тема.']];
 }
 // v58 первый вход: спросить, показать ли знакомство (решение Арайлым 03.12.2026)
@@ -2547,15 +2547,15 @@ function tourSteps() {
     [nav('reports'), 'Отчёты', 'Все отчёты, каждый можно скачать в Excel.' + (P ? ' Здесь же ваши личные финансы.' : '')],
     [nav('me'), 'Компания', 'Счета, статьи, товары, основные средства. Ниже ваш профиль и это знакомство ещё раз.']]
   : [
-    ['#tdCashTop', 'Касса', 'Сколько наличных должно быть в кассе. Оплаты клиентов приходят сюда сами из Altegio.'],
-    ['#tdInc', 'Приходы', 'Оплаты клиентов по каждой кассе Altegio: сегодня, вчера или за 7 дней. Если оплату провели не той кассой, здесь будет видно.'],
-    ['#tdAttn', 'Требует внимания', 'Что ждёт вас: вопросы, задачи, документы. Нажмите на строку, и откроется нужное.'],
-    ['#tdCash', 'Касса вечером', 'В конце дня, когда все расходы внесены, нажмите «Закрыть день»: пересчитайте деньги и отправьте итог. Выдали зарплату, бонус или аванс наличными: запишите в «Выдала». Если не сходится, финансист увидит сразу.'],
-    ['.grid2 [data-up]', 'Расходы', 'Купили что-то для работы: сфотографируйте чек. Мелкий расход наличными можно вписать прямо в кассе, строкой «Расход наличными». Чека нет: «Расход без чека», сумма, Kaspi или наличные и пару слов, на что. Записывать в блокнот больше не нужно.', '.grid2'],
+    ['#tdAttn', 'Требует внимания', 'Что ждёт вас: вопросы, задачи, зарплата к выдаче. Нажмите на строку, и откроется нужное.'],
+    ['#tdCash', 'Касса за сегодня', 'Оплаты клиентов приходят сами из Altegio. Нажмите на строку со значком ›, и откроется список: кто оплатил, у какого мастера, сколько. Нажмите ещё раз, и список свернётся.'],
+    ['#tdCash', 'Расход и выдача', 'Потратили наличные или выдали аванс, бонус: «Записать расход или выдачу из кассы» внутри кассы. Вечером, когда всё внесено, нажмите «Закрыть день».'],
+    ['#homeVisitsAt', 'Клиенты за день', 'Как тетрадь: по мастерам, кто пришёл и как оплатил. Кнопка «Завтра»: кто записан и кто ещё не подтвердил.'],
+    ['#mineHead', 'Мой заработок', 'Сколько вы заработали за месяц на сегодня. Нажмите, и откроется расчёт.'],
     ['#navFab', 'Плюс', 'Создать с любой страницы: чек, расход из кассы, зарплату, аванс, заказ поставщику.'],
+    [nav('docs'), 'Работа', 'Всё для работы по разделам: журнал операций, клиенты за день, ДДС в Excel, зарплата, закупка, ваши документы. Справа видно, что ждёт.'],
     [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить». Здесь же переписка с финансистом.'],
-    [nav('docs'), 'Работа', 'Документы, закупка, зарплата, журнал операций и клиенты за день.'],
-    [nav('me'), 'Кабинет', (P ? 'Личные финансы, ваш профиль' : 'Ваш профиль') + ' и это знакомство ещё раз.']])
+    [nav('me'), 'Кабинет', (P ? 'Личные финансы, ваш профиль' : 'Ваш профиль') + ' и это знакомство ещё раз: «Как пользоваться».']])
     .map(([q, t, d, box]) => [box ? (document.querySelector(q) || {}).closest && document.querySelector(q).closest(box) : document.querySelector(q), t, d, q.startsWith('#nav') || q === '#navFab' ? '' : 'home'])
     .filter(([el]) => el && !el.hidden && el.offsetHeight);
 }
@@ -3135,7 +3135,7 @@ function cashHtml(c) {
     h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><b onclick="goFrom('daylog')" style="cursor:pointer">📒 Итог дня ${dmT} <span class="muted" style="font-weight:400;font-size:13px">журнал операций ›</span></b></div>`;
     h += cashRow('all', 'Приход нал / безнал', `${v(iC)} / ${v(iB)}`);
     h += `<div class="kv"><span>Расход нал / безнал</span><b>${tg0(eC)} / ${tg0(eB)}</b></div>`;
-    h += `<div class="kv"><span><b>Приход минус расход</b></span><b class="gold">${T ? tg0(iC + iB - eC - eB) : '…'}</b></div>`;
+    h += `<div class="kv"><span><b>Итого за день (нал + безнал)</b><div class="muted" style="font-size:12px">приход минус расход, не остаток кассы</div></span><b class="gold">${T ? tg0(iC + iB - eC - eB) : '…'}</b></div>`;
     if (c.from !== c.today && !c.first) h += `<div class="muted" style="font-size:12px">Наличные считаются с последнего пересчёта (${dmT === c.from.slice(8, 10) + '.' + c.from.slice(5, 7) ? 'сегодня' : 'с ' + c.from.slice(8, 10) + '.' + c.from.slice(5, 7)}), итог дня только за сегодня.</div>`;
   }
   // v87 выровнять кассу: только финансист, на начало выбранного дня
@@ -3222,7 +3222,7 @@ function bindCash() {
 // v75 касса, приходы и расходы по дням в Excel: этот и прошлый месяц
 function cashXlsBtns() {
   const t = new Date(), p = new Date(t.getFullYear(), t.getMonth() - 1, 1), k = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-  return `<div class="muted" style="margin-top:10px;font-size:13px">ДДС по дням (Excel): приходы, расходы, касса</div><div class="chips" style="margin:6px 0 0">
+  return `<div class="muted" style="margin-top:10px;font-size:13px">ДДС (Excel): приходы, расходы, касса</div><div class="chips" style="margin:6px 0 0">
     <button class="chip" onclick="cashXls('${k(t)}')">📥 ${MONTHS[t.getMonth()]}</button><button class="chip" onclick="cashXls('${k(p)}')">📥 ${MONTHS[p.getMonth()]}</button></div>`;
 }
 async function cashXls(month) {
@@ -6351,6 +6351,7 @@ function drawPay() {
   if (TAB !== 'pay') return;
   const D = PAYV.data, dd = d => d.slice(8, 10) + '.' + d.slice(5, 7), A = ME.user.approver;
   let h = (A ? '' : docBuyChips('pay')) + `<h1>Начислить зарплату</h1>
+    <div style="margin:0 2px 6px"><b>За какой период</b><div class="muted" style="font-size:13px">Прошлая неделя (пн–вс) подставляется сама. Нужен другой период: выберите кнопку или даты, выручка из Altegio подтянется.</div></div>
     <div class="chips">${[['last', 'Прошлая неделя'], ['cur', 'Эта неделя'], ['pm', 'Прошлый месяц'], ['m', 'Этот месяц']].map(([k, t]) => `<button class="chip ${PAYV.per === k ? 'on' : ''}" data-pp="${k}">${t}</button>`).join('')}</div>
     <div style="display:flex;gap:6px;align-items:center;margin:0 2px 10px"><input type="date" id="payF" value="${PAYV.from}" style="flex:1"><span class="muted">по</span><input type="date" id="payT" value="${PAYV.to}" max="${ymd(new Date())}" style="flex:1"></div>`;
   if (!D) h += '<div class="center"><div class="spin"></div></div>';
@@ -6422,16 +6423,23 @@ function loadVisits(fresh) { const want = VIS.d; VIS.data = null; drawVisits();
 function drawVisits() {
   if (TAB !== 'visits') return;
   const x = VIS.data, t0 = ymd(new Date()), t1 = ymd(new Date(Date.now() - 864e5)), dm = d => d.slice(8) + '.' + d.slice(5, 7);
-  const head = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="BACKTO ? goBack() : go('home')">‹ Назад</button></div><h1>Клиенты за день</h1>
-    <div class="chips"><button class="chip ${VIS.d === t0 ? 'on' : ''}" onclick="VIS.d='${t0}';loadVisits()">Сегодня</button><button class="chip ${VIS.d === t1 ? 'on' : ''}" onclick="VIS.d='${t1}';loadVisits()">Вчера</button>
-    <input type="date" value="${VIS.d}" max="${t0}" onchange="if(this.value){VIS.d=this.value;loadVisits()}" style="padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit"></div>`;
+  const t2 = ymd(new Date(Date.now() + 864e5)), lim = ymd(new Date(Date.now() + 14 * 864e5)), fut = VIS.d > t0;   // v171 «Завтра»: кто записан
+  const head = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="BACKTO ? goBack() : go('home')">‹ Назад</button></div><h1>${fut ? 'Записи на ' + dm(VIS.d) : 'Клиенты за день'}</h1>
+    <div class="chips"><button class="chip ${VIS.d === t0 ? 'on' : ''}" onclick="VIS.d='${t0}';loadVisits()">Сегодня</button><button class="chip ${VIS.d === t1 ? 'on' : ''}" onclick="VIS.d='${t1}';loadVisits()">Вчера</button><button class="chip ${VIS.d === t2 ? 'on' : ''}" onclick="VIS.d='${t2}';loadVisits()">Завтра</button>
+    <input type="date" value="${VIS.d}" max="${lim}" onchange="if(this.value){VIS.d=this.value;loadVisits()}" style="padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit"></div>`;
   if (!x) { $app.innerHTML = head + '<div class="card"><div class="muted">Загружаю из Altegio…</div></div>'; return; }
   if (x.err) { $app.innerHTML = head + `<div class="card"><div class="muted">${esc(x.err)}</div></div>`; return; }
   const by = {}; x.visits.forEach(v => { (by[v.staff] = by[v.staff] || []).push(v); });
   const pay = v => v.paid.length ? v.paid.map(p => `<span style="white-space:nowrap"><b>${tg0(p.sum)}</b> <span class="chip on" style="padding:1px 7px;font-size:11px;margin:0">${p.kind === 'cash' ? 'Нал' : esc(p.kassa === 'Расчетный счет' ? 'Безнал' : p.kassa)}</span></span>`).join(' ')
-    : v.att === -1 ? '<span class="muted">не пришёл</span>' : v.att === 1 ? (v.price ? '<span class="check-bad">не оплачено</span>' : '<span class="muted">0</span>') : `<span class="muted">${tg0(v.price)} · ожидается</span>`;
+    : v.att === -1 ? '<span class="muted">не пришёл</span>' : v.att === 1 ? (v.price ? '<span class="check-bad">не оплачено</span>' : '<span class="muted">0</span>') : fut ? `<span class="muted">${tg0(v.price)}</span> ${v.conf ? '<span class="under" style="font-size:12px">подтвердил</span>' : '<span class="check-bad" style="font-size:12px">не подтвердил</span>'}` : `<span class="muted">${tg0(v.price)} · ожидается</span>`;
   const row = v => `<div class="lowitem" style="align-items:flex-start;${v.att === -1 ? 'opacity:.5' : ''}"><span style="text-align:left"><b style="color:var(--accent,#0f766e)">${esc(v.t)}</b> <b ${v.att === -1 ? 'style="text-decoration:line-through"' : ''}>${esc(v.client)}</b><br><span class="muted" style="font-size:12px">${esc(v.svc || 'без услуги')}${v.goods ? ' + товар' : ''}</span></span><span style="text-align:right">${pay(v)}</span></div>`;
   const T = x.tot, K = Object.entries(T.kassa || {});
+  if (x.future) { const L = x.visits.filter(v => v.att !== -1), nc = L.filter(v => !v.conf).length;
+    $app.innerHTML = head + `<div class="card"><div class="kv"><span>Записано</span><b>${L.length}</b></div><div class="kv"><span>По записям на сумму</span><b>${tg0(L.reduce((a, v) => a + v.price, 0))}</b></div>
+      ${nc ? `<div class="check-bad" style="font-size:13px;margin-top:4px">Не подтвердили: ${nc}. Позвоните или напишите им и отметьте в Altegio.</div>` : '<div class="under" style="font-size:13px;margin-top:4px">Все подтвердили ✓</div>'}</div>
+      ${Object.keys(by).map(st => `<div class="card" style="padding:6px 14px"><div class="kv" style="padding:6px 0 4px"><b>${esc(st)}</b><span class="muted" style="font-size:13px">${by[st].length} кл.</span></div>${by[st].map(row).join('')}</div>`).join('') || '<div class="card"><div class="muted">Записей нет</div></div>'}
+      <div class="muted" style="margin:8px 6px;font-size:12px">Из Altegio, обновлено в ${esc(x.at)}. Сумма по записи: сколько стоят услуги, оплаты будут в день визита.</div>
+      <div class="btns"><button class="btn sec" onclick="loadVisits(true)">Обновить</button></div>`; return; }
   $app.innerHTML = head + `
     <div class="card"><div class="kv"><span>Наличные</span><b>${tg0(T.cash)}</b></div><div class="kv"><span>Безнал${K.filter(([k]) => !/касс/i.test(k)).length > 1 ? '' : ' (Kaspi QR, Халык)'}</span><b>${tg0(T.bank)}</b></div>
       ${K.length > 2 ? K.map(([k, v]) => `<div class="kv muted" style="font-size:13px"><span>${esc(k)}</span><span>${tg0(v)}</span></div>`).join('') : ''}
