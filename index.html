@@ -3380,11 +3380,11 @@ function dlTableHtml(r) {
 let DCDAY = '';
 function dcIso(t) { return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
 function renderClose() {
-  const now = dcIso(new Date()), yst = dcIso(new Date(Date.now() - 864e5));
-  if (!DCDAY || DCDAY > now || (DCDAY < yst && !ME.user.admin)) DCDAY = now;
+  const now = dcIso(new Date()), yst = dcIso(new Date(Date.now() - 864e5)), ys2 = dcIso(new Date(Date.now() - 2 * 864e5));   // v177 и позавчера (после двух выходных)
+  if (!DCDAY || DCDAY > now || (DCDAY < ys2 && !ME.user.admin)) DCDAY = now;
   const D = DCDAY, dd = D.slice(8, 10) + '.' + D.slice(5, 7) + '.' + D.slice(0, 4), back = D !== now, q = back ? { date: D } : {};
   const chip = (d, t) => `<button class="chip ${D === d ? 'on' : ''}" onclick="DCDAY='${d}';renderClose()">${t}</button>`;
-  $app.innerHTML = `<h1>Закрытие смены ${dd}</h1><div class="chips" style="margin:-2px 0 8px;align-items:center">${chip(now, 'Сегодня')}${chip(yst, 'Вчера')}${ME.user.admin ? `<input type="date" max="${now}" value="${D}" onchange="if(this.value){DCDAY=this.value;renderClose()}" style="width:auto;padding:5px 8px;font-size:13px">` : ''}</div>
+  $app.innerHTML = `<h1>Закрытие смены ${dd}</h1><div class="chips" style="margin:-2px 0 8px;align-items:center">${chip(now, 'Сегодня')}${chip(yst, 'Вчера')}${chip(ys2, ys2.slice(8, 10) + '.' + ys2.slice(5, 7))}${ME.user.admin ? `<input type="date" max="${now}" value="${D}" onchange="if(this.value){DCDAY=this.value;renderClose()}" style="width:auto;padding:5px 8px;font-size:13px">` : ''}</div>
     <div class="muted" style="margin:0 0 10px">${back ? '<b>Прошлый день.</b> Всё, что внесёте здесь, запишется на ' + dd + '. ' : ''}<ol style="margin:4px 0 0;padding-left:20px"><li>Проверьте приходы: у безнала должно быть отмечено, куда пришли деньги.</li><li>Внесите расходы и выдачи, которые не успели днём.</li><li>Пересчитайте наличные и закройте смену.</li></ol></div><div id="dcBox"><div class="card muted">Собираю день…</div></div>`;
   const kc = ckey('cash', q), ki = ckey('income', Object.assign({ period: 'today' }, q));
   let c = cget(kc), inc = cget(ki), vis = null;
@@ -6435,7 +6435,7 @@ const BACC = ['Kaspi Pay', 'Kaspi Gold', 'Halyk'];
 function baccPays(x) { const L = []; (x.visits || []).forEach(v => (v.paid || []).forEach(p => { if (p.kind === 'bank' && p.tx) L.push(Object.assign(p, { _c: v.client })); })); (x.other || []).forEach(p => { if (p.kind === 'bank' && p.tx) L.push(Object.assign(p, { _c: p.client || p.what })); }); return L; }
 function baccTot(x) { const a = {}; let un = 0, uns = 0; baccPays(x).forEach(p => { if (p.acc) a[p.acc] = (a[p.acc] || 0) + p.sum; else { un++; uns += p.sum; } }); return { acc: a, un: un, unSum: uns }; }
 function baccLine(sp, big) { const L = BACC.filter(k => sp.acc[k]).map(k => `${k} <b>${tg0(sp.acc[k])}</b>`); if (sp.un) L.push(`<span class="check-bad">не отмечено ${sp.un} на ${tg0(sp.unSum)}</span>`); return L.length ? `<div class="muted" style="font-size:${big ? 13 : 12}px;margin:2px 0 4px">${L.join(' · ')}</div>` : ''; }
-function baccCan(d) { return !VIEW_AS && d <= ymd(new Date()) && (ME.user.admin || d >= ymd(new Date(Date.now() - 864e5))); }
+function baccCan(d) { return !VIEW_AS && d <= ymd(new Date()) && (ME.user.admin || d >= ymd(new Date(Date.now() - 2 * 864e5))); }   // v177 сотрудник: сегодня и два прошлых дня
 function baccChips(p, d, many) { if (p.kind !== 'bank' || !p.tx) return ''; const can = baccCan(d);
   if (!can) return p.acc ? `<div style="text-align:right;font-size:12px" class="muted">пришло: ${esc(p.acc)}</div>` : '';
   return `<div class="chips" style="justify-content:flex-end;margin:2px 0 4px;gap:4px">${many ? `<span class="muted" style="font-size:12px;align-self:center">${tg0(p.sum)}:</span>` : p.acc ? '' : '<span class="muted" style="font-size:12px;align-self:center">куда пришло?</span>'}${BACC.map(k => `<button class="chip ${p.acc === k ? 'on' : ''}" style="padding:2px 8px;font-size:12px;margin:0" data-bacc="${esc(k)}" data-tx="${esc(p.tx)}">${k}</button>`).join('')}</div>`; }
