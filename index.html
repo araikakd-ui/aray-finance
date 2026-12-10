@@ -3168,7 +3168,7 @@ function cashHtml(c) {
   h += '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть смену</button><div class="muted" style="font-size:12px;margin-top:4px;text-align:center">Откроется окно: там можно внести расходы и выдачи, которые не успели днём, и пересчитать кассу.</div>';   // v173 «Закрыть смену» (решение Арайлым 10.12.2026)   // v76 одна кнопка, внизу кассы: закрывают после расходов
   if (A) h += `<button class="btn sec" style="margin-top:8px" onclick="goFrom('daylog')">📒 Журнал операций</button>`;   // v141; v169 у сотрудника во вкладке «Работа»
   h += cashXlsBtns();   // v170 (просьба Арайлым 10.12.2026): ДДС по дням снова в кассе и у сотрудника
-  if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
+  if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map((x, i) => `<div class="kv" ${i > 2 ? 'data-hmore style="display:none"' : ''}><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}${c.history.length > 3 ? `<a href="#" style="font-size:13px" onclick="const o=this.parentNode.querySelectorAll('[data-hmore]'),h=o[0].style.display==='none';o.forEach(e=>e.style.display=h?'':'none');this.textContent=h?'Свернуть ‹':'Показать все (${c.history.length}) ›';return false">Показать все (${c.history.length}) ›</a>` : ''}</div>`;   // v176 свёрнуто до трёх (просьба Арайлым 10.12.2026)
   return h;
 }
 function bindCash() {
