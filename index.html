@@ -376,6 +376,16 @@
   .dk-btns .btn { width: auto; flex: 1 1 200px; margin: 0; }
   .dk-row button:disabled { opacity: .3; cursor: default; } .dk-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } @media (max-width: 820px) { .dk-cols { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 820px) { .fin-mg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* v170 «Работа» как раздел в 1С */
+.wk-h{font-size:12px;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin:16px 4px 6px}
+.wk-g{padding:0;overflow:hidden}
+.wk-r{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.wk-g .wk-r:first-child{border-top:0}
+.wk-r b{font-weight:600}.wk-r .muted{font-size:13px}
+.wk-ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.wk-ic.t{background:rgba(29,158,117,.15)}.wk-ic.a{background:rgba(239,159,39,.18)}.wk-ic.p{background:rgba(127,119,221,.18)}.wk-ic.c{background:rgba(55,138,221,.16)}
+.wk-bd{font-size:12px;padding:3px 9px;border-radius:10px;white-space:nowrap;flex:none}
+.wk-bd.g{background:rgba(29,158,117,.16);color:#0F6E56}.wk-bd.r{background:rgba(226,75,74,.15);color:#C03535}.wk-bd.n{background:var(--field);color:var(--hint)}
 </style>
 </head>
 <body>
@@ -634,9 +644,7 @@ function showNoAccess(j) {
 // «Документы / Закупка» одной кнопкой внизу (у кого есть «Аналитика»)
 function docBuyChips(on) {
   // v169 (просьба Арайлым 10.12.2026): у сотрудника вкладка «Работа»: документы, закупка, зарплата, журнал операций, клиенты за день
-  if (ME && ME.user && !ME.user.approver) { const T = [['docs', '📄', 'Документы'], ...(ALT() ? [['buy', '📦', 'Закупка']] : []), ['pay', '💰', 'Зарплата']];
-    return `<div style="display:grid;grid-template-columns:repeat(${T.length},1fr);gap:8px;margin:0 0 12px">${T.map(([k, i, t]) => `<button class="btn ${k === on ? '' : 'sec'}" data-dbuy="${k}" style="padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px"><span style="font-size:24px;line-height:1.1">${i}</span>${t}</button>`).join('')}</div>`
-    + (on === 'docs' ? `<div class="grid2" style="margin:0 0 10px"><button class="btn sec" onclick="goFrom('daylog')" style="padding:12px 8px">📒 Журнал операций</button>${ALT() ? `<button class="btn sec" onclick="openVisits()" style="padding:12px 8px">🧾 Клиенты за день</button>` : ''}</div>` + (typeof cashXlsBtns === 'function' ? `<div style="margin:-4px 0 10px">${cashXlsBtns()}</div>` : '') : ''); }
+  if (ME && ME.user && !ME.user.approver) return '';   // v170 у сотрудника «Работа» открывается меню разделов (renderWork)
   return ALT() ? `<div class="chips seg">${[['docs', 'Документы'], ['buy', 'Закупка']].map(([k, t]) => `<button class="chip ${k === on ? 'on' : ''}" data-dbuy="${k}">${t}</button>`).join('')}</div>` : '';
 }
 $app.addEventListener('click', e => {
@@ -645,12 +653,12 @@ $app.addEventListener('click', e => {
 });
 
 // ====== Навигация ======
-$nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id === 'navFab') { fabOpen(); return; } if (b && b.dataset.tab) go(b.dataset.tab); });
+$nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id === 'navFab') { fabOpen(); return; } if (b && b.dataset.tab) go(b.dataset.tab === 'docs' && wkUser() ? 'work' : b.dataset.tab); });
 function go(tab) {
-  TAB = tab; CUR = null; BACKTO = null; document.body.classList.remove('wide-home');
+  TAB = tab; CUR = null; BACKTO = null; BACKCH = []; document.body.classList.remove('wide-home');
   const docsOff = $nav.querySelector('[data-tab="docs"]').hidden;
   const navTab = (tab === 'upload' || tab === 'manual' || tab === 'buy' || tab === 'pay' || tab === 'docs') && docsOff ? (BACKTO || 'home')
-    : tab === 'upload' || tab === 'manual' || tab === 'pay' || (tab === 'buy' && $nav.querySelector('[data-tab="buy"]').hidden) ? 'docs'
+    : tab === 'upload' || tab === 'manual' || tab === 'pay' || tab === 'work' || (tab === 'buy' && $nav.querySelector('[data-tab="buy"]').hidden) ? 'docs'
     : tab === 'personal' && $nav.querySelector('[data-tab="personal"]').hidden ? (ME && ME.user.approver ? 'reports' : 'me')
     : tab === 'an' && $nav.querySelector('[data-tab="an"]').hidden ? 'reports' : tab;
   [...$nav.children].forEach(b => b.classList.toggle('on', b.dataset.tab === navTab));
@@ -661,6 +669,8 @@ function go(tab) {
   if (tab === 'close') renderClose();
   if (tab === 'daylog') renderDayLog();   // v141
   if (tab === 'docs') renderDocs();
+  if (tab === 'work') renderWork();   // v170
+  if (tab === 'visits') { openVisits(); return; }
   if (tab === 'reports') { REP = null; DAYDATA = null; renderReports(); }   // прошлые цифры сразу, свежие следом
   if (tab === 'buy') renderBuy();
   if (tab === 'personal') renderPersonal();
@@ -672,10 +682,35 @@ function go(tab) {
   window.scrollTo(0, 0);
 }
 // «Провалиться» со «Сводки» в другой экран: вверху «‹ Назад» (и кнопка «Назад» Telegram) возвращают обратно
-let BACKTO = null;
-function goFrom(tab) { const b = TAB; go(tab); BACKTO = b; finBackBar(); if (tg) tg.BackButton.show();
-  if (!$nav.querySelector('[data-tab="' + tab + '"]:not([hidden])')) [...$nav.children].forEach(x => x.classList.toggle('on', x.dataset.tab === b)); }
-function goBack() { const b = BACKTO || 'home'; BACKTO = null; go(b); }
+let BACKTO = null, BACKCH = [];   // v170 BACKCH: цепочка (Работа → Документы → Без чека → Назад → Назад)
+function goFrom(tab) { const b = TAB, ch = BACKTO ? BACKCH.concat([BACKTO]) : []; go(tab); BACKTO = b; BACKCH = ch; finBackBar(); if (tg) tg.BackButton.show();
+  const hb = b === 'work' ? 'docs' : b;
+  if (!$nav.querySelector('[data-tab="' + tab + '"]:not([hidden])')) [...$nav.children].forEach(x => x.classList.toggle('on', x.dataset.tab === hb)); }
+function goBack() { const b = BACKTO || 'home', ch = BACKCH.slice(); BACKTO = null; go(b);
+  if (ch.length) { BACKTO = ch.pop(); BACKCH = ch; finBackBar(); if (tg) tg.BackButton.show(); } }
+function wkUser() { return !!(ME && ME.user && !ME.user.approver && !ME.user.admin && !(ME.client && ME.client.mode === 'invoices')); }
+// v170 (решение Арайлым 10.12.2026, вариант 1): у сотрудника «Работа» как раздел в 1С: группы, справа что ждёт
+function renderWork() {
+  const alt = ALT(), c = (LASTSUM && LASTSUM.counts) || {}, wait = c['На проверке'] || 0, rej = c['Отклонён'] || 0;
+  let need = 0; try { const g = alt ? (BUYDATA || cget(ckey('goods', {}))) : null; if (g) need = buyView(g, 'all').filter(x => !x.idle && ['zero', 'low'].includes(buyGrp(x))).length; } catch (e) {}
+  const bd = (t, k) => t ? `<span class="wk-bd ${k}">${t}</span>` : '<span class="muted" style="font-size:20px">›</span>';
+  const row = (k, ic, cl, t, sub, b) => `<div class="wk-r" data-wk="${k}"><span class="wk-ic ${cl}">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="muted">${sub}</div></div>${b}</div>`;
+  const sec = (t, rows) => `<div class="wk-h">${t}</div><div class="card wk-g">${rows.filter(Boolean).join('')}</div>`;
+  $app.innerHTML = `<h1>Работа</h1>`
+    + sec('Деньги', [row('daylog', '📒', 't', 'Журнал операций', 'приходы и расходы по дням', bd()), alt ? row('visits', '🧾', 't', 'Клиенты за день', 'по мастерам, кто как оплатил', bd()) : '',
+        row('xls', '📊', 't', 'ДДС по дням', 'Excel за месяц', bd()) + `<div id="wkXls" hidden style="padding:0 14px 12px;margin-top:-6px">${cashXlsBtns()}</div>`])
+    + sec('Сотрудники', [row('pay', '🧮', 'a', 'Зарплата', 'начислить, выдать, аванс', `<span id="wkPay">${bd()}</span>`)])
+    + (alt ? sec('Товары', [row('buy', '🚚', 'p', 'Закупка', 'остатки, заказ поставщику', bd(need ? need + ' купить' : '', 'r'))]) : '')
+    + sec('Документы', [row('docs', '📄', 'c', 'Мои документы', 'чеки и накладные, расход без чека', bd(rej ? 'отклонено ' + rej : wait ? wait + ' на проверке' : '', rej ? 'r' : 'n'))]);
+  $app.querySelectorAll('[data-wk]').forEach(r => r.onclick = () => { const k = r.dataset.wk;
+    if (k === 'xls') { const x = document.getElementById('wkXls'); x.hidden = !x.hidden; return; }
+    if (k === 'visits') { wkVisits(); return; }
+    if (k === 'docs') DOCFILTER = rej ? 'Отклонён' : 'На проверке';
+    goFrom(k); });
+  api('pay', { lite: 1 }).then(r => { const el = document.getElementById('wkPay'); if (!el || TAB !== 'work') return; const L = r.list || [], n = st => L.filter(x => x.st === st).length;
+    el.innerHTML = n('Согласовано') ? bd(n('Согласовано') + ' выдать', 'g') : n('Возвращено') ? bd('поправить', 'r') : n('На согласовании') ? bd('на согласовании', 'n') : bd(); }).catch(() => {});
+}
+function wkVisits() { const b = TAB, ch = BACKTO ? BACKCH.concat([BACKTO]) : []; openVisits(); BACKTO = b; BACKCH = ch; finBackBar(); if (tg) tg.BackButton.show(); }
 
 // ====== Отчёты: ОПиУ, план-факт, ЗП собственницы, ДДС, рассрочки ======
 let REP = null, PFROM = '', PTO = '';
@@ -2669,7 +2704,7 @@ function fabOpen() {
     ['Сотрудники', [A ? ['s', '🧮', 'Зарплата на согласование', 'расчёт администратора и Altegio рядом', () => goFrom('pay')] : ['s', '🧮', 'Начислить зарплату', 'выручка × %, бонус, аванс', () => goFrom('pay')],
       U ? ['s', '👛', 'Выдать аванс', 'из кассы, без согласования', () => { goFrom('pay'); let n = 0; const t = setInterval(() => { const e = document.getElementById('advSum'); if (e || ++n > 30) { clearInterval(t); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 300); }] : null,
       A ? ['s', '✅', 'Задача сотруднику', 'увидит в «Сводке», придёт сообщение', () => fabGoTo('ask', 'tkText', 400)] : null]],
-    ['Товары', [alt ? ['t', '🚚', 'Заказ поставщику', 'что заканчивается, отправить в WhatsApp', () => go('buy')] : null, ['t', '📦', 'Приход товара', 'фото накладной от поставщика', up]]],
+    ['Товары', [alt ? ['t', '🚚', 'Заказ поставщику', 'что заканчивается, отправить в WhatsApp', () => goFrom('buy')] : null, ['t', '📦', 'Приход товара', 'фото накладной от поставщика', up]]],
   ].map(([h, L]) => [h, L.filter(Boolean)]).filter(([, L]) => L.length);
   const all = quick.concat(...S.map(x => x[1]));
   let k = 0; const it = x => `<button class="fab-it" data-i="${k++}"><span class="fab-ic ${x[0]}">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span><span class="chev">›</span></button>`;
@@ -2774,10 +2809,10 @@ function drawHome(s) {
   const sel = document.getElementById('client');
   if (sel) sel.onchange = () => switchClient(sel.value);
   $app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { MONTH = shiftMonth(MONTH, Number(b.dataset.m)); renderHome(); });
-  $app.querySelectorAll('[data-go="wait"]').forEach(c => c.onclick = () => { DOCFILTER = 'На проверке'; go('docs'); });
-  $app.querySelectorAll('[data-go="rej"]').forEach(c => c.onclick = () => { DOCFILTER = 'Отклонён'; go('docs'); });
-  $app.querySelectorAll('[data-up]').forEach(b => b.onclick = () => go('upload'));
-  $app.querySelectorAll('[data-man]').forEach(b => b.onclick = () => go('manual'));
+  $app.querySelectorAll('[data-go="wait"]').forEach(c => c.onclick = () => { DOCFILTER = 'На проверке'; goFrom('docs'); });
+  $app.querySelectorAll('[data-go="rej"]').forEach(c => c.onclick = () => { DOCFILTER = 'Отклонён'; goFrom('docs'); });
+  $app.querySelectorAll('[data-up]').forEach(b => b.onclick = () => goFrom('upload'));   // v170 с «‹ Назад»
+  $app.querySelectorAll('[data-man]').forEach(b => b.onclick = () => goFrom('manual'));
   bindDocCards();
   bindToggles(() => drawHome(s));
   bindAttn();
@@ -3058,8 +3093,12 @@ function cashList(c, k) {
     const pre = days.length > 1 ? d.slice(8, 10) + '.' + d.slice(5, 7) + ' ' : '';
     (x.visits || []).forEach(v => v.paid.forEach(p => { if (k === 'all' || p.kind === k) rows.push({ t: pre + v.t, who: v.client, st: v.staff, sum: p.sum, kind: p.kind }); }));
     (x.other || []).forEach(p => { if (k === 'all' || p.kind === k) rows.push({ t: pre + (p.t || ''), who: p.client || p.what || 'оплата', st: '', sum: p.sum, kind: p.kind }); }); }
-  rows.sort((a, b) => a.t.localeCompare(b.t));
-  return `<div style="padding:2px 0 6px 12px;font-size:13px">${rows.map(r => `<div class="kv" style="padding:2px 0"><span><b>${esc(r.t)}</b> ${esc(r.who)}${r.st ? ' <span class="muted">· ' + esc(r.st) + '</span>' : ''}</span><span style="white-space:nowrap">${tg0(r.sum)}${k === 'all' ? ' <span class="muted">' + (r.kind === 'cash' ? 'нал' : 'безнал') + '</span>' : ''}</span></div>`).join('') || '<span class="muted">Оплат нет</span>'}
+  // v170 (просьба Арайлым 10.12.2026): один клиент одной строкой (две услуги или две оплаты складываются); по услугам в «Все записи дня»
+  const G = {}, ord = []; rows.forEach(r => { const key = r.t + '|' + r.who + '|' + r.st; let g = G[key]; if (!g) { g = G[key] = { t: r.t, who: r.who, st: r.st, sum: 0, cash: 0, bank: 0 }; ord.push(g); }
+    g.sum += r.sum; if (r.kind === 'cash') g.cash += r.sum; else g.bank += r.sum; });
+  ord.sort((a, b) => a.t.localeCompare(b.t));
+  const kindTxt = r => r.cash && r.bank ? '' : ' <span class="muted">' + (r.cash ? 'нал' : 'безнал') + '</span>';
+  return `<div style="padding:2px 0 6px 12px;font-size:13px">${ord.map(r => `<div class="kv" style="padding:2px 0"><span><b>${esc(r.t)}</b> ${esc(r.who)}${r.st ? ' <span class="muted">· ' + esc(r.st) + '</span>' : ''}${k === 'all' && r.cash && r.bank ? `<div class="muted" style="font-size:12px">${tg0(r.cash)} нал + ${tg0(r.bank)} безнал</div>` : ''}</span><span style="white-space:nowrap">${tg0(r.sum)}${k === 'all' ? kindTxt(r) : ''}</span></div>`).join('') || '<span class="muted">Оплат нет</span>'}
     <div style="margin-top:4px"><a href="#" onclick="event.preventDefault();openVisits('${c.today}')">Все записи дня ›</a></div></div>`;
 }
 const cashSub = (k, label, val, list) => `<div class="kv" style="cursor:pointer" onclick="cashOpen('${k}')"><span>${label} <span class="muted">${CASHV.open[k] ? '▾' : '›'}</span></span><b>${val}</b></div>` + (CASHV.open[k] && k !== 'form' ? list || '<div class="muted" style="padding-left:12px;font-size:13px">Нет записей</div>' : '');
@@ -3094,8 +3133,8 @@ function cashHtml(c) {
     h += cashRow('bank', '+ Приход на расчётный счёт (Altegio)', v(iB));
     h += cashSub('bexp', '− Расходы Kaspi и банком', tg0(eB), bank.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${esc(x.payment || '')} · ${tg0(x.sum)}</div>`).join(''));
     h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><b onclick="goFrom('daylog')" style="cursor:pointer">📒 Итог дня ${dmT} <span class="muted" style="font-weight:400;font-size:13px">журнал операций ›</span></b></div>`;
-    h += cashRow('all', 'Приход: наличными / расчётными', `${v(iC)} / ${v(iB)}`);
-    h += `<div class="kv"><span>Расход: наличными / расчётными</span><b>${tg0(eC)} / ${tg0(eB)}</b></div>`;
+    h += cashRow('all', 'Приход нал / безнал', `${v(iC)} / ${v(iB)}`);
+    h += `<div class="kv"><span>Расход нал / безнал</span><b>${tg0(eC)} / ${tg0(eB)}</b></div>`;
     h += `<div class="kv"><span><b>Приход минус расход</b></span><b class="gold">${T ? tg0(iC + iB - eC - eB) : '…'}</b></div>`;
     if (c.from !== c.today && !c.first) h += `<div class="muted" style="font-size:12px">Наличные считаются с последнего пересчёта (${dmT === c.from.slice(8, 10) + '.' + c.from.slice(5, 7) ? 'сегодня' : 'с ' + c.from.slice(8, 10) + '.' + c.from.slice(5, 7)}), итог дня только за сегодня.</div>`;
   }
@@ -3119,11 +3158,11 @@ function cashHtml(c) {
     <div style="display:flex;gap:6px"><input id="giveWho" placeholder="кому" style="flex:1.4"><input id="giveSum" inputmode="numeric" placeholder="тг" style="flex:1"><button class="btn sec" id="giveSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
   // v79 у сотрудника чек и расход без чека внутри «Кассы», перед закрытием дня (решение Арайлым 03.12.2026)
   h += A ? '<div class="muted" style="margin-top:6px">Расход с чеком удобнее внести фото через «+»: способ оплаты «Наличные».</div>'
-    : `<div class="grid2" style="margin-top:10px"><button class="btn" data-up onclick="go('upload')" style="padding:14px 8px">📷 Загрузить чек</button><button class="btn sec" onclick="go('manual')" style="padding:14px 8px">✍️ Расход без чека</button></div>`;
+    : `<div class="grid2" style="margin-top:10px"><button class="btn" data-up onclick="goFrom('upload')" style="padding:14px 8px">📷 Загрузить чек</button><button class="btn sec" onclick="goFrom('manual')" style="padding:14px 8px">✍️ Расход без чека</button></div>`;
   }
   h += '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день (когда все расходы внесены)</button>';   // v76 одна кнопка, внизу кассы: закрывают после расходов
-  if (A) { h += `<button class="btn sec" style="margin-top:8px" onclick="goFrom('daylog')">📒 Журнал операций</button>`;   // v141; v169 у сотрудника во вкладке «Работа»
-    h += cashXlsBtns(); }
+  if (A) h += `<button class="btn sec" style="margin-top:8px" onclick="goFrom('daylog')">📒 Журнал операций</button>`;   // v141; v169 у сотрудника во вкладке «Работа»
+  h += cashXlsBtns();   // v170 (просьба Арайлым 10.12.2026): ДДС по дням снова в кассе и у сотрудника
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
   return h;
 }
@@ -3497,8 +3536,8 @@ function docRow(d) {
   return quick ? `<div class="docrow">${docCard(d)}<button class="qa" data-qa="${esc(d.id)}" title="Утвердить">✓</button></div>` : docCard(d);
 }
 function bindUpload() {
-  $app.querySelectorAll('[data-up]').forEach(b => b.onclick = () => go('upload'));
-  $app.querySelectorAll('[data-man]').forEach(b => b.onclick = () => go('manual'));
+  $app.querySelectorAll('[data-up]').forEach(b => b.onclick = () => goFrom('upload'));   // v170 с «‹ Назад»
+  $app.querySelectorAll('[data-man]').forEach(b => b.onclick = () => goFrom('manual'));
 }
 function bindDocCards() {
   bindUpload();
@@ -6300,10 +6339,10 @@ function renderPay() {
   api('pay', { from: PAYV.from, to: PAYV.to }).then(r => { if (TAB !== 'pay' || PAYV.from + PAYV.to !== want) return; PAYV.data = r; payPick(PAYV.who); drawPay(); })
     .catch(e => { if (TAB === 'pay') { PAYV.data = { err: e.message }; drawPay(); } });
 }
-function payPick(who) {
+function payPick(who) {   // v170 у администратора % от услуг центра вписывают сами
   const D = PAYV.data; if (!D || D.err) return;
   const st = D.staff.find(x => x.name === who) || null; PAYV.who = st ? st.name : '';
-  PAYV.f = st ? { rev: st.alt === null ? '' : st.alt, pct: st.pct || '', salary: '', bonus: '', bonusWhy: '', adv: (st.adv || []).reduce((a, x) => a + x.sum, 0) || '', cash: null, bank: '' } : {};
+  PAYV.f = st ? { rev: st.alt === null ? '' : st.alt, pct: st.center ? '' : st.pct || '', salary: '', bonus: '', bonusWhy: '', adv: (st.adv || []).reduce((a, x) => a + x.sum, 0) || '', cash: null, bank: '' } : {};
 }
 const payN = v => Math.round(Number(String(v === null || v === undefined ? '' : v).replace(/\s/g, '').replace(',', '.')) || 0);
 function payCalc() { const f = PAYV.f, byRev = Math.round(payN(f.rev) * (Number(String(f.pct || 0).replace(',', '.')) || 0) / 100), total = byRev + payN(f.salary) + payN(f.bonus) - payN(f.adv);
@@ -6322,11 +6361,12 @@ function drawPay() {
     if (st) {
       const f = PAYV.f, c = payCalc(), inp = (k, ph, w) => `<input id="pf_${k}" inputmode="${k === 'bonusWhy' ? 'text' : 'numeric'}" placeholder="${ph}" value="${esc(f[k] === null || f[k] === undefined ? '' : String(f[k]))}" style="${w || 'width:120px;text-align:right'}">`;
       const off = st.alt !== null && f.rev !== '' && payN(f.rev) !== st.alt;
+      const auto = !A && st.alt !== null && payN(f.pct) > 0 && payN(f.rev) === st.alt && Number(String(f.pct).replace(',', '.')) === st.pct && !payN(f.salary) && !payN(f.bonus);   // v170 всё сходится: согласовано само
       h += `<div class="card"><b>${esc(st.name)}</b> <span class="muted">${esc(st.role || '')} · ${dd(D.from)}${D.from === D.to ? '' : '-' + dd(D.to)}</span>
-        <div class="kv"><span>Выручка за период<div class="muted" style="font-size:12px">${D.revErr ? esc(D.revErr) : 'по Altegio ' + tg0(st.alt || 0) + ', можно поправить'}</div></span>${inp('rev', 'тг')}</div>
+        <div class="kv"><span>${st.center ? 'Услуги центра за период' : 'Выручка за период'}<div class="muted" style="font-size:12px">${D.revErr ? esc(D.revErr) : 'по Altegio ' + tg0(st.alt || 0) + (st.center ? ', все мастера, без товаров' : '') + ', можно поправить'}</div></span>${inp('rev', 'тг')}</div>
         ${off ? `<div class="over" style="font-size:13px">⚠ Отличается от Altegio на ${tg0(Math.abs(payN(f.rev) - st.alt))}: собственник это увидит</div>` : ''}
         <div class="kv"><span>Процент</span><span>${inp('pct', '%', 'width:70px;text-align:right')} %</span></div>
-        <div class="kv"><span>От выручки</span><b>${tg0(c.byRev)}</b></div>
+        <div class="kv"><span>${st.center ? 'От услуг центра' : 'От выручки'}</span><b>${tg0(c.byRev)}</b></div>
         <div class="kv"><span>Оклад${st.salary ? `<div class="muted" style="font-size:12px">в месяц ${tg0(st.salary)}</div>` : ''}</span>${inp('salary', 'тг')}</div>
         <div class="kv"><span>+ Бонус</span>${inp('bonus', 'тг')}</div>
         ${payN(f.bonus) ? `<div style="margin:2px 0 6px">${inp('bonusWhy', 'за что бонус, например: план недели', 'width:100%')}</div>` : ''}
@@ -6336,8 +6376,8 @@ function drawPay() {
         <div class="kv"><span>💵 Наличными из кассы</span><input id="pf_cash" inputmode="numeric" value="${c.cash}" style="width:120px;text-align:right"></div>
         <div class="kv"><span>💳 Переводом</span>${inp('bank', 'тг')}</div>
         ${c.cash + c.bank !== c.total && c.total > 0 ? `<div class="over" style="font-size:13px">Наличными и переводом вместе должно быть ${tg0(c.total)}</div>` : ''}
-        <button class="btn" id="paySave" style="margin-top:10px" ${c.total > 0 && c.cash + c.bank === c.total ? '' : 'disabled'}>${A ? 'Начислить' : 'Отправить на согласование'} ${tg0(c.total)}</button>
-        <div class="muted" style="font-size:12px;margin-top:6px">${A ? 'Ваше начисление согласовано сразу, выдать можно ниже.' : 'Собственник увидит расчёт рядом с Altegio и утвердит. После этого здесь появится кнопка «Выдать»: наличные запишутся в кассу, перевод расходом.'}</div></div>`;
+        <button class="btn" id="paySave" style="margin-top:10px" ${c.total > 0 && c.cash + c.bank === c.total ? '' : 'disabled'}>${A || auto ? 'Начислить' : 'Отправить на согласование'} ${tg0(c.total)}</button>
+        <div class="muted" style="font-size:12px;margin-top:6px">${A ? 'Ваше начисление согласовано сразу, выдать можно ниже.' : auto ? '✓ Всё сходится с Altegio: согласование не нужно, после «Начислить» ниже появится «Выдать». Собственник получит сообщение, когда выдадите.' : 'Есть отличие от Altegio, оклад или бонус: нужно согласование. Собственник увидит расчёт рядом с Altegio и утвердит. После этого здесь появится кнопка «Выдать»: наличные запишутся в кассу, перевод расходом.'}</div></div>`;
     }
     const W = D.list.filter(x => x.st === 'На согласовании');
     if (A && W.length) h += `<h2>Зарплата на согласование</h2>` + W.map(payCmpHtml).join('');
@@ -6371,7 +6411,7 @@ function drawPay() {
     try {
       let r = await api('payAdd', body);
       if (r.dup) { if (!confirm(`${PAYV.who} за этот период уже начислено ${dm(new Date(r.dup.date + 'T12:00:00'))}: ${tg0(r.dup.total)}. Начислить ещё раз?`)) { sv.disabled = false; return; } r = await api('payAdd', Object.assign(body, { again: 1 })); }
-      toast(r.saved.st === 'Согласовано' ? `Начислено ${r.saved.who}: ${tg0(r.saved.total)}` : `Отправлено собственнику на согласование: ${r.saved.who}, ${tg0(r.saved.total)}`); PAYV.data = r; PAYV.who = ''; PAYV.f = {}; drawPay(); window.scrollTo(0, document.body.scrollHeight);
+      toast(r.saved.auto ? `Начислено ${r.saved.who}: ${tg0(r.saved.total)}, всё сходится, можно выдавать` : r.saved.st === 'Согласовано' ? `Начислено ${r.saved.who}: ${tg0(r.saved.total)}` : `Отправлено собственнику на согласование: ${r.saved.who}, ${tg0(r.saved.total)}`); PAYV.data = r; PAYV.who = ''; PAYV.f = {}; drawPay(); window.scrollTo(0, document.body.scrollHeight);
     } catch (e) { toast(e.message); sv.disabled = false; }
   };
 }
@@ -6382,7 +6422,7 @@ function loadVisits(fresh) { const want = VIS.d; VIS.data = null; drawVisits();
 function drawVisits() {
   if (TAB !== 'visits') return;
   const x = VIS.data, t0 = ymd(new Date()), t1 = ymd(new Date(Date.now() - 864e5)), dm = d => d.slice(8) + '.' + d.slice(5, 7);
-  const head = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><h1>Клиенты за день</h1>
+  const head = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="BACKTO ? goBack() : go('home')">‹ Назад</button></div><h1>Клиенты за день</h1>
     <div class="chips"><button class="chip ${VIS.d === t0 ? 'on' : ''}" onclick="VIS.d='${t0}';loadVisits()">Сегодня</button><button class="chip ${VIS.d === t1 ? 'on' : ''}" onclick="VIS.d='${t1}';loadVisits()">Вчера</button>
     <input type="date" value="${VIS.d}" max="${t0}" onchange="if(this.value){VIS.d=this.value;loadVisits()}" style="padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit"></div>`;
   if (!x) { $app.innerHTML = head + '<div class="card"><div class="muted">Загружаю из Altegio…</div></div>'; return; }
