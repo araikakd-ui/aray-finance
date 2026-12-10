@@ -77,11 +77,22 @@
   nav.tour-up { z-index: 202; }
   nav button.tour-on { color: var(--accent); background: var(--field); border-radius: 14px; box-shadow: inset 0 0 0 3px var(--accent); }
   nav button.navfab.tour-on { background: none; box-shadow: none; } nav button.navfab.tour-on span { box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px var(--accent); }
-  .fab-ov { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 120; display: flex; align-items: flex-end; justify-content: center; }
-  .fab-sh { background: var(--bg); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px 14px calc(18px + env(safe-area-inset-bottom)); }
-  .fab-it { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--field); border: 0; border-radius: 14px; padding: 12px; margin-top: 8px; color: var(--text); font: inherit; cursor: pointer; }
-  .fab-it .ic { font-size: 22px; width: 36px; text-align: center; flex: none; }
-  .fab-it b { display: block; } .fab-it .muted { font-size: 13px; }
+  .fab-ov { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 120; display: flex; align-items: flex-end; justify-content: center; animation: fabFade .15s ease-out; }
+  .fab-sh { background: var(--bg2, var(--bg)); width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 8px 14px calc(18px + env(safe-area-inset-bottom)); animation: fabUp .22s ease-out; }
+  .fab-sh .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+  .fab-q { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+  .fab-qb { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 10px; color: var(--text); font: inherit; cursor: pointer; }
+  .fab-qb b { display: block; font-size: 15px; } .fab-qb small { color: var(--hint); font-size: 12px; }
+  .fab-h { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--hint); margin: 14px 4px 6px; }
+  .fab-g { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .fab-it { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 12px; color: var(--text); font: inherit; cursor: pointer; }
+  .fab-g .fab-it:first-child { border-top: 0; }
+  .fab-it b { display: block; font-size: 15px; font-weight: 600; } .fab-it small { color: var(--hint); font-size: 12px; }
+  .fab-it .chev { margin-left: auto; color: var(--hint); font-size: 20px; }
+  .fab-ic { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex: none; }
+  .fab-ic.m { background: #dff3ec; } .fab-ic.s { background: #fbeedb; } .fab-ic.t { background: #ecebfd; } .fab-ic.c { background: #e3effb; }
+  @keyframes fabUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  @keyframes fabFade { from { opacity: 0; } to { opacity: 1; } }
   @media (min-width: 1000px) {
     body.wide-home main, body.wide-home #finBack { max-width: 1180px; padding-left: 24px; padding-right: 24px; }
     .kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -622,6 +633,10 @@ function showNoAccess(j) {
 
 // «Документы / Закупка» одной кнопкой внизу (у кого есть «Аналитика»)
 function docBuyChips(on) {
+  // v169 (просьба Арайлым 10.12.2026): у сотрудника вкладка «Работа»: документы, закупка, зарплата, журнал операций, клиенты за день
+  if (ME && ME.user && !ME.user.approver) { const T = [['docs', '📄', 'Документы'], ...(ALT() ? [['buy', '📦', 'Закупка']] : []), ['pay', '💰', 'Зарплата']];
+    return `<div style="display:grid;grid-template-columns:repeat(${T.length},1fr);gap:8px;margin:0 0 12px">${T.map(([k, i, t]) => `<button class="btn ${k === on ? '' : 'sec'}" data-dbuy="${k}" style="padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px"><span style="font-size:24px;line-height:1.1">${i}</span>${t}</button>`).join('')}</div>`
+    + (on === 'docs' ? `<div class="grid2" style="margin:0 0 10px"><button class="btn sec" onclick="goFrom('daylog')" style="padding:12px 8px">📒 Журнал операций</button>${ALT() ? `<button class="btn sec" onclick="openVisits()" style="padding:12px 8px">🧾 Клиенты за день</button>` : ''}</div>` + (typeof cashXlsBtns === 'function' ? `<div style="margin:-4px 0 10px">${cashXlsBtns()}</div>` : '') : ''); }
   return ALT() ? `<div class="chips seg">${[['docs', 'Документы'], ['buy', 'Закупка']].map(([k, t]) => `<button class="chip ${k === on ? 'on' : ''}" data-dbuy="${k}">${t}</button>`).join('')}</div>` : '';
 }
 $app.addEventListener('click', e => {
@@ -634,8 +649,8 @@ $nav.addEventListener('click', e => { const b = e.target.closest('button'); if (
 function go(tab) {
   TAB = tab; CUR = null; BACKTO = null; document.body.classList.remove('wide-home');
   const docsOff = $nav.querySelector('[data-tab="docs"]').hidden;
-  const navTab = (tab === 'upload' || tab === 'manual' || tab === 'buy' || tab === 'docs') && docsOff ? (BACKTO || 'home')
-    : tab === 'upload' || tab === 'manual' || (tab === 'buy' && $nav.querySelector('[data-tab="buy"]').hidden) ? 'docs'
+  const navTab = (tab === 'upload' || tab === 'manual' || tab === 'buy' || tab === 'pay' || tab === 'docs') && docsOff ? (BACKTO || 'home')
+    : tab === 'upload' || tab === 'manual' || tab === 'pay' || (tab === 'buy' && $nav.querySelector('[data-tab="buy"]').hidden) ? 'docs'
     : tab === 'personal' && $nav.querySelector('[data-tab="personal"]').hidden ? (ME && ME.user.approver ? 'reports' : 'me')
     : tab === 'an' && $nav.querySelector('[data-tab="an"]').hidden ? 'reports' : tab;
   [...$nav.children].forEach(b => b.classList.toggle('on', b.dataset.tab === navTab));
@@ -650,6 +665,7 @@ function go(tab) {
   if (tab === 'buy') renderBuy();
   if (tab === 'personal') renderPersonal();
   if (tab === 'an') renderAn();
+  if (tab === 'pay') renderPay();   // v169
   if (tab === 'ask') renderAsk();
   if (tab === 'me') renderMe();
   finBackBar();
@@ -2203,22 +2219,19 @@ function drawBuyOrder() {
   const O = buyOrderText();
   $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" id="boBack">‹ Назад к остаткам</button></div>
     <h1>Заказ поставщику</h1>
-    <div class="card"><div class="kv" style="align-items:center"><span>WhatsApp для заказов${WA['*'] ? ': <b>+' + esc(WA['*']) + '</b>' : ''}</span>${ME.user.approver ? `<button class="chip" data-bph="*">${WA['*'] ? '✎' : '+ номер'}</button>` : ''}</div>
-      <div class="muted" style="font-size:12px;margin-top:4px">${WA['*'] ? 'Кнопка «WhatsApp» у каждого поставщика открывает этот чат с готовым текстом. Если у поставщика вписан свой номер, откроется его чат.' : 'Впишите номер, и у каждого поставщика появится кнопка «WhatsApp» с готовым текстом.'}</div></div>
     <div class="muted" style="margin:0 6px 8px">${BUYS === 'srv' ? 'Расходники' : BUYS === 'sale' ? 'Товары на продажу' : 'Все склады'}. Отмечено то, что закончилось и заканчивается. Количество впишите сами${g.some(x => x.want > 0) ? ' (где в Altegio задан желаемый остаток, оно уже посчитано)' : ''}.</div>
     <div class="chips"><button class="chip ${!BUYO.all ? 'on' : ''}" data-ba="0">Что купить</button><button class="chip ${BUYO.all ? 'on' : ''}" data-ba="1">Добавить из всех (${g.length})</button></div>
     ${buyCats(show).map(([c, L]) => { const n = L.filter(x => BUYO.sel[x.id]).length; return `<div class="card" style="padding:6px 14px"><div class="kv" style="padding:6px 0 4px;align-items:center"><b>${esc(c)}</b>
-        <span style="white-space:nowrap">${n ? `<button class="chip" data-bcp="${esc(c)}">📋 Скопировать</button>${WAof(c) ? `<button class="chip on" data-bwa="${esc(c)}">WhatsApp</button>` : ''}` : ''}${ME.user.approver ? `<button class="chip" data-bph="${esc(c)}" title="номер WhatsApp поставщика">${WA[c] ? '✎' : '+ номер'}</button>` : ''}</span></div>
+        <span style="white-space:nowrap">${n && WA[c] && WA[c] !== WA['*'] ? `<button class="chip on" data-bwa="${esc(c)}">WhatsApp</button>` : ''}${ME.user.approver ? `<button class="chip" data-bph="${esc(c)}" title="номер WhatsApp поставщика">${WA[c] ? '✎' : '+ номер'}</button>` : ''}</span></div>
       ${L.map(x => `<label class="fin-chk" style="cursor:pointer;align-items:center"><input type="checkbox" data-bsel="${esc(x.id)}" style="width:20px;height:20px;flex:none;margin:0" ${BUYO.sel[x.id] ? 'checked' : ''}>
         <span style="flex:1;text-align:left">${esc(x.title)}<br><span class="${['neg', 'zero'].includes(grp(x)) ? 'check-bad' : 'muted'}" style="font-size:12px">осталось ${x.stock === null ? '?' : esc(x.stock)} ${esc(unitRu(x.unit))}${x.min ? ' · мин. ' + esc(x.min) : ''}${ME.user.approver && x.buy ? ' · ' + money(x.buy) : ''}</span></span>
         <input type="number" inputmode="decimal" min="0" data-bq="${esc(x.id)}" value="${esc(BUYO.qty[x.id] ?? '')}" placeholder="кол-во" style="width:74px;flex:none;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit"></label>`).join('')}${WA[c] ? `<div class="muted" style="font-size:12px;padding:4px 0">WhatsApp поставщика: +${esc(WA[c])}</div>` : ''}</div>`; }).join('') || '<div class="card"><div class="muted">Нечего заказывать</div></div>'}
     <div class="card">
       ${ME.user.approver && sum ? `<div class="kv"><span>Сумма заказа по себестоимости</span><b>${money(Math.round(sum))}</b></div>` : ''}
       <textarea id="boNote" rows="2" placeholder="комментарий: поставщик, срок, доставка" style="width:100%;box-sizing:border-box;margin-top:8px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:inherit">${esc(BUYO.note)}</textarea>
-      <div class="muted" style="font-size:13px;margin-top:8px">Текст заказа:</div>
-      <pre style="white-space:pre-wrap;font:inherit;font-size:13px;background:var(--field);padding:8px;border-radius:10px;margin:4px 0 0">${esc(O.text)}</pre>
-      <div class="btns"><button class="btn" id="boCopy" ${O.n ? '' : 'disabled'}>📋 Скопировать (для WhatsApp поставщику)</button>
-      <button class="btn sec" id="boSend" ${O.n ? '' : 'disabled'}>Отправить финансисту и собственнику (${O.n})</button></div></div>`;
+      <button class="btn" id="boWa" ${O.n ? '' : 'disabled'} style="margin-top:10px;background:#25D366;border-color:#25D366;color:#fff;font-size:17px;padding:14px">📲 Отправить заказ в WhatsApp${O.n ? ' (' + O.n + ')' : ''}</button>
+      <button class="btn sec" id="boCopy" ${O.n ? '' : 'disabled'} style="margin-top:8px">📋 Скопировать текст заказа</button>
+      <div class="muted" style="font-size:12px;margin-top:6px">${WA['*'] ? 'Откроется WhatsApp на номере +' + esc(WA['*']) + ' с готовым текстом: остаётся нажать «Отправить».' : 'Откроется WhatsApp с готовым текстом: выберите, кому отправить.'}${ME.user.approver ? ` <a href="#" data-bph="*">${WA['*'] ? 'Сменить номер' : 'Указать номер'}</a>` : ''}</div></div>`;
   document.getElementById('boBack').onclick = () => { BUYO.on = false; drawBuy(); };
   $app.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { BUYO.all = b.dataset.ba === '1'; drawBuy(); });
   $app.querySelectorAll('[data-bsel]').forEach(b => b.onchange = () => { BUYO.sel[b.dataset.bsel] = b.checked; drawBuy(); });
@@ -2229,12 +2242,13 @@ function drawBuyOrder() {
   $app.querySelectorAll('[data-bwa]').forEach(b => b.onclick = () => { BUYO.note = nt.value; const c = b.dataset.bwa, t = buyOrderText(c).text;
     const u = 'https://wa.me/' + WAof(c) + '?text=' + encodeURIComponent(t);
     if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) Telegram.WebApp.openLink(u); else window.open(u, '_blank'); });
-  $app.querySelectorAll('[data-bph]').forEach(b => b.onclick = () => { const c = b.dataset.bph, v = prompt(c === '*' ? 'WhatsApp для всех заказов (пусто: убрать номер)' : 'Свой WhatsApp поставщика «' + c + '» (пусто: убрать, будет общий номер)', WA[c] ? '+' + WA[c] : '+7 ');
+  $app.querySelectorAll('[data-bph]').forEach(b => b.onclick = e => { e.preventDefault(); const c = b.dataset.bph, v = prompt(c === '*' ? 'WhatsApp для всех заказов (пусто: убрать номер)' : 'Свой WhatsApp поставщика «' + c + '» (пусто: убрать, будет общий номер)', WA[c] ? '+' + WA[c] : '+7 ');
     if (v === null) return; api('buyWa', { cat: c, phone: v }).then(x => { BUYDATA.wa = x.wa; toast(x.wa[c] ? 'Номер сохранён' : 'Номер убран'); drawBuy(); }).catch(e => toast(e.message)); });
   document.getElementById('boCopy').onclick = async () => { BUYO.note = nt.value; const t = buyOrderText().text;
     try { await navigator.clipboard.writeText(t); toast('Скопировано: вставьте в WhatsApp поставщику'); } catch (e) { toast('Не скопировалось: выделите текст выше и скопируйте'); } };
-  document.getElementById('boSend').onclick = () => { BUYO.note = nt.value; const T = buyOrderText();
-    api('stockOrder', { items: T.items, note: BUYO.note, supplier: 1 }).then(x => toast('Отправлено: ' + T.n + ' поз.')).catch(e => toast('Не отправилось: ' + e.message)); };
+  // v169 (просьба Арайлым 10.12.2026): вместо «Отправить финансисту и собственнику» большая кнопка WhatsApp с номером для заказов
+  document.getElementById('boWa').onclick = () => { BUYO.note = nt.value; const u = 'https://wa.me/' + (WA['*'] || '') + '?text=' + encodeURIComponent(buyOrderText().text);
+    if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) Telegram.WebApp.openLink(u); else window.open(u, '_blank'); };
 }
 
 // ====== Расход без чека (форма) ======
@@ -2317,6 +2331,7 @@ let TODAY = null, MAINAT = 0;
 // «Зарплата во вторник»: мастерам платят каждый вторник за прошлую неделю пн-вс, процент от своих услуг (лист «Сотрудники»)
 const WAGE_DAY = 2;   // вторник
 function wageCard() {
+  try { payWaitCard(); } catch (e) {}   // v169
   const el = () => document.getElementById('tdWage');
   if (!el() || !ME.user.approver || !ALT()) return;   // v139: без Altegio выручки мастеров нет, на сервер не ходим
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -2343,6 +2358,7 @@ function wageCard() {
       ${cMon <= today ? `<div class="kv"><span class="muted">Эта неделя с ${dm(cMon)} (выплата ${dm(nextT)}): накоплено</span><span>${tg0(cur)}</span></div>` : ''}
       ${adm.map(r => `<div class="kv"><span class="muted">${esc(r.name)}: оклад ${tg0(r.salary)}${r.target ? ' + таргет ' + tg0(r.target) : ''}${r.centerPct ? ' + ' + r.centerPct + '% от услуг центра' : ''}</span><span class="muted">раз в месяц</span></div>`).join('')}
       <div class="muted" style="margin-top:6px;font-size:12px">По записям Altegio «клиент пришёл». Процент считается от всех услуг мастера, включая предоплату.</div>
+      <button class="btn sec" style="margin-top:8px" onclick="goFrom('pay')">💰 Начисления ЗП (что начислила администратор)</button>
     </div>`;
   };
   put(cget(key));
@@ -2432,7 +2448,6 @@ function renderMe() {
     ${COMP ? `<div class="ctiles" id="cTiles">${compTiles(COMPDATA)}</div><h2>Мой профиль</h2>` : ''}
     ${ME.clients.length > 1 ? `<h2>Фирма</h2><select id="meClient" style="font-weight:600">${ME.clients.map(c => `<option value="${esc(c.code)}" ${c.code === ME.client.code ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}
     ${ME.user.personal && !ME.user.approver ? row('mePers', '👛', 'Личные финансы', 'Ваши траты, лимиты, вопросы и платежи') : ''}
-    ${ME.user.admin ? '' : row('meChat', '💬', 'Написать финансисту', 'Спросить, отправить файл или фото')}
     ${row('meHelp', '📖', 'Как пользоваться', 'Где что находится, коротко')}
     <div class="card" id="meHelpT" hidden>${helpList().map(([ic, a, b]) => `<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span style="font-size:20px">${ic}</span><div><b>${a}</b><div style="font-size:14px">${b}</div></div></div>`).join('')}
       <button class="btn" id="meTour" style="margin-top:10px">▶ Показать на примере</button></div>
@@ -2495,17 +2510,17 @@ function tourSteps() {
     ['#navFab', 'Плюс', 'Добавить чек, расход без чека или дать задачу сотруднику.'],
     [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить».'],
     [nav('reports'), 'Отчёты', 'Все отчёты, каждый можно скачать в Excel.' + (P ? ' Здесь же ваши личные финансы.' : '')],
-    [nav('me'), 'Компания', 'Счета, статьи, товары, основные средства. Ниже ваш профиль: написать финансисту и это знакомство ещё раз.']]
+    [nav('me'), 'Компания', 'Счета, статьи, товары, основные средства. Ниже ваш профиль и это знакомство ещё раз.']]
   : [
     ['#tdCashTop', 'Касса', 'Сколько наличных должно быть в кассе. Оплаты клиентов приходят сюда сами из Altegio.'],
     ['#tdInc', 'Приходы', 'Оплаты клиентов по каждой кассе Altegio: сегодня, вчера или за 7 дней. Если оплату провели не той кассой, здесь будет видно.'],
     ['#tdAttn', 'Требует внимания', 'Что ждёт вас: вопросы, задачи, документы. Нажмите на строку, и откроется нужное.'],
     ['#tdCash', 'Касса вечером', 'В конце дня, когда все расходы внесены, нажмите «Закрыть день»: пересчитайте деньги и отправьте итог. Выдали зарплату, бонус или аванс наличными: запишите в «Выдала». Если не сходится, финансист увидит сразу.'],
     ['.grid2 [data-up]', 'Расходы', 'Купили что-то для работы: сфотографируйте чек. Мелкий расход наличными можно вписать прямо в кассе, строкой «Расход наличными». Чека нет: «Расход без чека», сумма, Kaspi или наличные и пару слов, на что. Записывать в блокнот больше не нужно.', '.grid2'],
-    ['#navFab', 'Плюс', 'Тоже добавить чек или расход, с любой страницы. Можно одной строкой, как боту: «вода 1 800 нал».'],
-    [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить».'],
-    [nav('docs'), 'Документы', 'Ваши чеки и накладные: какие проверены, а какие нет.'],
-    [nav('me'), 'Кабинет', 'Написать финансисту' + (P ? ', личные финансы' : '') + ' и это знакомство ещё раз.']])
+    ['#navFab', 'Плюс', 'Создать с любой страницы: чек, расход из кассы, зарплату, аванс, заказ поставщику.'],
+    [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить». Здесь же переписка с финансистом.'],
+    [nav('docs'), 'Работа', 'Документы, закупка, зарплата, журнал операций и клиенты за день.'],
+    [nav('me'), 'Кабинет', (P ? 'Личные финансы, ваш профиль' : 'Ваш профиль') + ' и это знакомство ещё раз.']])
     .map(([q, t, d, box]) => [box ? (document.querySelector(q) || {}).closest && document.querySelector(q).closest(box) : document.querySelector(q), t, d, q.startsWith('#nav') || q === '#navFab' ? '' : 'home'])
     .filter(([el]) => el && !el.hidden && el.offsetHeight);
 }
@@ -2641,17 +2656,30 @@ function navFab() {
   const vis = [...$nav.children].filter(x => x !== b && !x.hidden);
   if (vis.length) vis[Math.ceil(vis.length / 2)] ? vis[Math.ceil(vis.length / 2)].before(b) : $nav.appendChild(b);
 }
+// v169 (просьба Арайлым 10.12.2026): «+» как в настоящей программе: окно снизу, частые действия крупно сверху, остальное по разделам
+function fabGoTo(tab, id, wait) { goFrom(tab); setTimeout(() => { const e = document.getElementById(id); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.focus(); } }, wait || 450); }
 function fabOpen() {
-  const A = ME.user.approver, it = [
-    ['📷', 'Чек или накладная', 'Сфотографируйте, бот сам распознает сумму и статью', () => goFrom('upload')],
-    ['✍️', 'Расход без чека', 'Сумма, счёт, статья или одной строкой', () => goFrom('manual')]];
-  if (A) it.push(['✅', 'Задача сотруднику', 'Получатель увидит её в «Сводке», бот пришлёт сообщение', () => { goFrom('ask'); setTimeout(() => { const e = document.getElementById('tkText'); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.focus(); } }, 400); }]);
-  if (!ME.user.admin) it.push(['💬', 'Вопрос финансисту', 'Переписка с вашим финансистом', () => openChatOwner()]);
+  const A = ME.user.approver, U = !A && !ME.user.admin, alt = ALT();
+  const up = () => goFrom('upload'), man = () => goFrom('manual');
+  const cashOut = () => { CASHV.open.form = true; go('home'); let n = 0; const t = setInterval(() => { const e = document.getElementById('cxWhat'); if (e || ++n > 20) { clearInterval(t); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.focus(); } } }, 250); };
+  const quick = A ? [['m', '📷', 'Чек', 'фото чека', up], ['m', '✍️', 'Расход', 'без чека', man]]
+    : [['m', '📷', 'Чек', 'фото чека', up], ['m', '💵', 'Расход из кассы', 'наличные', cashOut]];
+  const S = [
+    ['Деньги', [A ? null : ['m', '✍️', 'Расход без чека', 'Kaspi, Halyk, наличные', man], U ? ['m', '✅', 'Закрыть день', 'когда все расходы внесены', () => goFrom('close')] : null]],
+    ['Сотрудники', [A ? ['s', '🧮', 'Зарплата на согласование', 'расчёт администратора и Altegio рядом', () => goFrom('pay')] : ['s', '🧮', 'Начислить зарплату', 'выручка × %, бонус, аванс', () => goFrom('pay')],
+      U ? ['s', '👛', 'Выдать аванс', 'из кассы, без согласования', () => { goFrom('pay'); let n = 0; const t = setInterval(() => { const e = document.getElementById('advSum'); if (e || ++n > 30) { clearInterval(t); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 300); }] : null,
+      A ? ['s', '✅', 'Задача сотруднику', 'увидит в «Сводке», придёт сообщение', () => fabGoTo('ask', 'tkText', 400)] : null]],
+    ['Товары', [alt ? ['t', '🚚', 'Заказ поставщику', 'что заканчивается, отправить в WhatsApp', () => go('buy')] : null, ['t', '📦', 'Приход товара', 'фото накладной от поставщика', up]]],
+  ].map(([h, L]) => [h, L.filter(Boolean)]).filter(([, L]) => L.length);
+  const all = quick.concat(...S.map(x => x[1]));
+  let k = 0; const it = x => `<button class="fab-it" data-i="${k++}"><span class="fab-ic ${x[0]}">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span><span class="chev">›</span></button>`;
   const ov = document.createElement('div'); ov.className = 'fab-ov';
-  ov.innerHTML = `<div class="fab-sh"><div class="row"><b style="font-size:17px">Добавить</b><button class="chip" data-x>Закрыть</button></div>${it.map((x, k) => `<button class="fab-it" data-i="${k}"><span class="ic">${x[0]}</span><span><b>${x[1]}</b><span class="muted">${x[2]}</span></span></button>`).join('')}</div>`;
+  ov.innerHTML = `<div class="fab-sh"><div class="grab"></div><div class="row"><b style="font-size:20px">Создать</b><button class="chip" data-x>Закрыть</button></div>
+    <div class="fab-q">${quick.map(x => `<button class="fab-qb" data-i="${k++}"><span class="fab-ic ${x[0]}">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}</div>
+    ${S.map(([h, L]) => `<div class="fab-h">${h}</div><div class="fab-g">${L.map(it).join('')}</div>`).join('')}</div>`;
   document.body.appendChild(ov);
   ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); };
-  ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ov.remove(); it[Number(b.dataset.i)][3](); });
+  ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ov.remove(); all[Number(b.dataset.i)][4](); });
 }
 // «Главное за месяц» на «Что сегодня»: сначала то, что запомнено, свежие отчёты следом
 function mainCard() {
@@ -2728,21 +2756,16 @@ function drawHome(s) {
     wageCard();
   } else {
     $app.innerHTML = head + `<div id="deskAt"></div>
-      <div class="dblk" data-b="top"><div class="card rep-it" id="tdCashTop" hidden style="margin-top:12px"></div>
-      <div class="card" id="tdInc" hidden></div></div>
-      <div class="dblk" data-b="attn"><div class="card" id="tdAttn" style="margin-top:12px">${attnEHtml(TODAY)}</div></div>
+      <div class="dblk" data-b="top"><div class="card rep-it" id="tdCashTop" hidden style="margin-top:12px"></div></div>
+      <div class="dblk" data-b="attn"><div class="card" id="tdAttn" style="margin-top:12px">${attnEHtml(TODAY)}</div><div id="tdPayDo"></div></div>
       <div class="dblk" data-b="cash"><h2>Касса за сегодня</h2>
-      <div class="card" id="tdCash"><div class="muted">Считаю…</div></div></div>
-      ${ALT() ? `<div class="dblk" data-b="unc"><h2>Записи на завтра: подтвердить</h2>
+      <div class="card" id="tdCash"><div class="muted">Считаю…</div></div><div id="homeVisitsAt"></div></div>
+      ${ALT() ? `<div class="dblk" data-b="unc" id="blkUnc" hidden><h2>Записи на завтра: подтвердить</h2>
       <div class="card" id="tdUnc"><div class="muted">Загружаю из Altegio…</div></div></div>` : ''}
-      <div class="dblk" data-b="mine"><h2>Мой заработок за ${MONTHS[now.getMonth()].toLowerCase()}</h2>
-      <div class="card" id="tdMine"><div class="muted">Считаю…</div></div></div>
-      <div class="dblk" data-b="mydocs"><h2>Мои документы</h2>
-      <div class="grid2">
-        <div class="card doc" data-go="wait"><div class="muted">На проверке</div><div class="big" style="font-size:22px">${waitCount}</div></div>
-        <div class="card doc" data-go="rej"><div class="muted">Отклонены</div><div class="big ${rejCount ? 'over' : ''}" style="font-size:22px">${rejCount}</div>${rejCount ? '<div class="muted">откройте, причина в документе</div>' : ''}</div>
-      </div>
-      ${withOvr(s.recent).map(docRow).join('') || '<div class="card muted">Документов пока нет</div>'}</div>`;
+      <div class="dblk" data-b="mine"><div class="card" style="margin-top:12px"><div id="mineHead" style="cursor:pointer;display:flex;align-items:center;gap:10px" onclick="MINEOPEN = !MINEOPEN; const d = document.getElementById('tdMine'); d.hidden = !MINEOPEN; this.querySelector('.ar').textContent = MINEOPEN ? '▾' : '›'"><span style="font-size:22px">💼</span><div style="flex:1"><b>Мой заработок за ${MONTHS[now.getMonth()].toLowerCase()}</b><div class="muted" style="font-size:13px">на сегодня <b class="gold" id="mineTot"></b></div></div><span class="muted ar" style="font-size:20px">${MINEOPEN ? '▾' : '›'}</span></div>
+      <div id="tdMine" ${MINEOPEN ? '' : 'hidden'} style="margin-top:6px"><div class="muted">Считаю…</div></div></div></div>
+      <div class="dblk" data-b="mydocs"><div class="card doc" data-go="${rejCount ? 'rej' : 'wait'}" style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-top:12px"><span style="font-size:22px">📄</span>
+        <div style="flex:1"><b>Мои документы</b><div class="muted" style="font-size:13px">на проверке ${waitCount}${rejCount ? ` · <span class="over">отклонено ${rejCount}: откройте, причина в документе</span>` : ''}</div></div><span class="muted" style="font-size:20px">›</span></div></div>`;   // v169 весь список во вкладке «Работа»
   }
   deskApplyHome();
   if (ME.user.admin) $app.insertAdjacentHTML('beforeend', themeChips()); navFab(); askBadge();   // v52 тема у клиента в «Кабинете»
@@ -2761,6 +2784,7 @@ function drawHome(s) {
   bindTasks();
   bindQ();
   fillCash();
+  try { payDoCard(); } catch (e) {}   // v169
   const sheet = document.getElementById('sheet');
   if (sheet) sheet.onclick = () => tg ? tg.openLink(ME.sheetUrl) : window.open(ME.sheetUrl);
   fillToday(s);
@@ -3013,6 +3037,33 @@ function cashTop(c) {
   el.hidden = false;
   el.onclick = () => { const t = document.getElementById('tdCash'); if (t) window.scrollBy({ top: t.getBoundingClientRect().top - 120, behavior: 'smooth' }); };
 }
+// v169 (просьба Арайлым 10.12.2026) строки прихода в «Кассе» раскрываются: кто оплатил, у какого мастера, сколько (из «Клиентов за день»)
+const CASHV = { open: {}, data: {}, busy: false };
+function cashRedraw() { const el = document.getElementById('tdCash'); if (el && CASH) { el.innerHTML = cashHtml(CASH); bindCash(); } }
+function cashDays(c, k) { const out = [], t = new Date((k === 'cash' ? c.from : c.today) + 'T12:00:00'), e = new Date(c.today + 'T12:00:00');
+  for (let d = t; d <= e && out.length < 7; d = new Date(d.getTime() + 864e5)) out.push(ymd(d)); return out; }
+function cashOpen(k) {
+  CASHV.open[k] = !CASHV.open[k]; cashRedraw();
+  if (['cash', 'bank', 'all'].indexOf(k) < 0) { if (k === 'form' && CASHV.open.form) setTimeout(() => { const e = document.getElementById('cxWhat'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100); return; }
+  const need = CASH ? cashDays(CASH, k).filter(d => !CASHV.data[d]) : [];
+  if (!CASHV.open[k] || !need.length || CASHV.busy) return;
+  CASHV.busy = true;
+  Promise.all(need.map(d => api('dayVisits', { date: d }).then(r => { CASHV.data[d] = r; }).catch(e => { CASHV.data[d] = { err: e.message }; })))
+    .then(() => { CASHV.busy = false; cashRedraw(); setTimeout(() => { CASHV.data = Object.fromEntries(Object.entries(CASHV.data).filter(([d]) => d !== ymd(new Date()))); }, 110000); });
+}
+function cashList(c, k) {
+  const days = cashDays(c, k), rows = [];
+  for (const d of days) { const x = CASHV.data[d]; if (!x) return '<div class="muted" style="padding-left:12px;font-size:13px">Загружаю из Altegio…</div>';
+    if (x.err) return `<div class="muted" style="padding-left:12px;font-size:13px">${esc(x.err)}</div>`;
+    const pre = days.length > 1 ? d.slice(8, 10) + '.' + d.slice(5, 7) + ' ' : '';
+    (x.visits || []).forEach(v => v.paid.forEach(p => { if (k === 'all' || p.kind === k) rows.push({ t: pre + v.t, who: v.client, st: v.staff, sum: p.sum, kind: p.kind }); }));
+    (x.other || []).forEach(p => { if (k === 'all' || p.kind === k) rows.push({ t: pre + (p.t || ''), who: p.client || p.what || 'оплата', st: '', sum: p.sum, kind: p.kind }); }); }
+  rows.sort((a, b) => a.t.localeCompare(b.t));
+  return `<div style="padding:2px 0 6px 12px;font-size:13px">${rows.map(r => `<div class="kv" style="padding:2px 0"><span><b>${esc(r.t)}</b> ${esc(r.who)}${r.st ? ' <span class="muted">· ' + esc(r.st) + '</span>' : ''}</span><span style="white-space:nowrap">${tg0(r.sum)}${k === 'all' ? ' <span class="muted">' + (r.kind === 'cash' ? 'нал' : 'безнал') + '</span>' : ''}</span></div>`).join('') || '<span class="muted">Оплат нет</span>'}
+    <div style="margin-top:4px"><a href="#" onclick="event.preventDefault();openVisits('${c.today}')">Все записи дня ›</a></div></div>`;
+}
+const cashSub = (k, label, val, list) => `<div class="kv" style="cursor:pointer" onclick="cashOpen('${k}')"><span>${label} <span class="muted">${CASHV.open[k] ? '▾' : '›'}</span></span><b>${val}</b></div>` + (CASHV.open[k] && k !== 'form' ? list || '<div class="muted" style="padding-left:12px;font-size:13px">Нет записей</div>' : '');
+const cashRow = (k, label, val) => `<div class="kv" style="cursor:pointer" onclick="cashOpen('${k}')"><span>${label} <span class="muted">${CASHV.open[k] ? '▾' : '›'}</span></span><b>${val}</b></div>` + (CASHV.open[k] && CASH ? cashList(CASH, k) : '');
 function cashHtml(c) {
   if (!c) return '<div class="muted">Считаю…</div>';
   const A = ME.user.approver, S = a => a.reduce((x, y) => x + y.sum, 0);
@@ -3023,15 +3074,13 @@ function cashHtml(c) {
   else {
     h += '<div style="margin-bottom:2px"><b>💵 Наличные</b></div>';
     h += `<div class="kv"><span>Было в кассе (${esc(c.last.date.slice(8, 10))}.${esc(c.last.date.slice(5, 7))})</span><b>${tg0(c.last.sum)}</b></div>`;
-    h += c.revenue === null ? `<div class="muted">Наличная выручка из Altegio не пришла${c.revErr ? ': ' + esc(c.revErr) : ''}</div>` : `<div class="kv"><span>+ Наличными по Altegio ${per}</span><b>${tg0(c.revenue)}</b></div>`;
-    h += `<div class="kv"><span>− Расходы наличными</span><b>${tg0(S(c.expenses))}</b></div>`;
-    h += c.expenses.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)}${x.note ? ': ' + esc(x.note) : ''} · ${tg0(x.sum)}</div>`).join('');   // v160
+    h += c.revenue === null ? `<div class="muted">Наличная выручка из Altegio не пришла${c.revErr ? ': ' + esc(c.revErr) : ''}</div>` : cashRow('cash', `+ Наличными по Altegio ${per}`, tg0(c.revenue));
+    h += cashSub('exp', '− Расходы наличными', tg0(S(c.expenses)), c.expenses.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)}${x.note ? ': ' + esc(x.note) : ''} · ${tg0(x.sum)}</div>`).join(''));   // v160
     h += `<div class="kv"><span>− Забрал собственник</span><b>${tg0(S(c.taken))}</b></div>`;
     const P = c.putIn || [];   // v145 внесено в кассу
     if (P.length) h += `<div class="kv"><span>+ Внесено в кассу</span><b>${tg0(S(P))}</b></div>` + P.map(x => `<div class="muted" style="padding-left:12px">${esc(x.note)} · ${tg0(x.sum)}</div>`).join('');
     const G = c.gave || [];   // v64 выдано из кассы: ЗП, бонусы, авансы
-    h += `<div class="kv"><span>− Выдано (ЗП, бонусы, авансы)</span><b>${tg0(S(G))}</b></div>`;
-    h += G.map(x => `<div class="muted" style="padding-left:12px">${esc(x.note)} · ${tg0(x.sum)}</div>`).join('');
+    h += cashSub('gave', '− Выдано (ЗП, бонусы, авансы)', tg0(S(G)), G.map(x => `<div class="muted" style="padding-left:12px">${esc(x.note)} · ${tg0(x.sum)}</div>`).join(''));
     if (c.expected !== null) h += `<div class="kv"><span><b>Должно быть в кассе</b></span><b class="gold">${tg0(c.expected)}</b></div>`;
   }
   // v84 как тетрадь Дианы (решение Арайлым 03.12.2026): приход берём из Altegio сами, вписывают только расходы
@@ -3042,11 +3091,10 @@ function cashHtml(c) {
     const eC = S(td.filter(x => x.payment === 'Наличные')) + S((c.gave || []).filter(x => String(x.at || '').startsWith(dmT))), eB = S(bank);
     const v = n => n === null ? '…' : tg0(n);
     h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><b>💳 Расчётный счёт сегодня</b></div>`;
-    h += `<div class="kv"><span>+ Приход на расчётный счёт (Altegio)</span><b>${v(iB)}</b></div>`;
-    h += `<div class="kv"><span>− Расходы Kaspi и банком</span><b>${tg0(eB)}</b></div>`;
-    h += bank.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${esc(x.payment || '')} · ${tg0(x.sum)}</div>`).join('');
-    h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><b>📒 Итог дня ${dmT}</b></div>`;
-    h += `<div class="kv"><span>Приход: наличными / расчётными</span><b>${v(iC)} / ${v(iB)}</b></div>`;
+    h += cashRow('bank', '+ Приход на расчётный счёт (Altegio)', v(iB));
+    h += cashSub('bexp', '− Расходы Kaspi и банком', tg0(eB), bank.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${esc(x.payment || '')} · ${tg0(x.sum)}</div>`).join(''));
+    h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><b onclick="goFrom('daylog')" style="cursor:pointer">📒 Итог дня ${dmT} <span class="muted" style="font-weight:400;font-size:13px">журнал операций ›</span></b></div>`;
+    h += cashRow('all', 'Приход: наличными / расчётными', `${v(iC)} / ${v(iB)}`);
     h += `<div class="kv"><span>Расход: наличными / расчётными</span><b>${tg0(eC)} / ${tg0(eB)}</b></div>`;
     h += `<div class="kv"><span><b>Приход минус расход</b></span><b class="gold">${T ? tg0(iC + iB - eC - eB) : '…'}</b></div>`;
     if (c.from !== c.today && !c.first) h += `<div class="muted" style="font-size:12px">Наличные считаются с последнего пересчёта (${dmT === c.from.slice(8, 10) + '.' + c.from.slice(5, 7) ? 'сегодня' : 'с ' + c.from.slice(8, 10) + '.' + c.from.slice(5, 7)}), итог дня только за сегодня.</div>`;
@@ -3059,6 +3107,9 @@ function cashHtml(c) {
   if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
   h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, тг"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
   if (A || FINV) h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Собственник забрал, тг"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
+  // v169 (просьба Арайлым 10.12.2026): на главной только цифры, формы открываются по нажатию (и из «+»)
+  h += `<div style="margin-top:10px;padding-top:4px;border-top:1px solid var(--line)">` + cashSub('form', '✍️ Записать расход или выдачу из кассы', '', '') + '</div>';
+  if (CASHV.open.form) {
   // v77 расход наличными прямо в «Кассе» (просьба Арайлым 03.12.2026): на что, сумма, сегодня или вчера
   h += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)"><div class="muted" style="margin-bottom:6px">Расход наличными из кассы</div>
     <div class="chips" id="cxDay" style="margin:0 0 6px"><button class="chip on" data-cd="0">Сегодня</button><button class="chip" data-cd="1">Вчера</button></div>
@@ -3069,9 +3120,10 @@ function cashHtml(c) {
   // v79 у сотрудника чек и расход без чека внутри «Кассы», перед закрытием дня (решение Арайлым 03.12.2026)
   h += A ? '<div class="muted" style="margin-top:6px">Расход с чеком удобнее внести фото через «+»: способ оплаты «Наличные».</div>'
     : `<div class="grid2" style="margin-top:10px"><button class="btn" data-up onclick="go('upload')" style="padding:14px 8px">📷 Загрузить чек</button><button class="btn sec" onclick="go('manual')" style="padding:14px 8px">✍️ Расход без чека</button></div>`;
+  }
   h += '<button class="btn" style="margin-top:10px" onclick="goFrom(\'close\')">✅ Закрыть день (когда все расходы внесены)</button>';   // v76 одна кнопка, внизу кассы: закрывают после расходов
-  h += `<button class="btn sec" style="margin-top:8px" onclick="goFrom('daylog')">📒 Журнал дней</button>`;   // v141
-  h += cashXlsBtns();
+  if (A) { h += `<button class="btn sec" style="margin-top:8px" onclick="goFrom('daylog')">📒 Журнал операций</button>`;   // v141; v169 у сотрудника во вкладке «Работа»
+    h += cashXlsBtns(); }
   if (A && c.history && c.history.length) h += `<div style="margin-top:8px"><div class="muted">Последние подсчёты</div>${c.history.map(x => `<div class="kv"><span>${esc(x.date.slice(8, 10))}.${esc(x.date.slice(5, 7))} · ${esc(x.by)}</span><b>${tg0(x.sum)}</b></div>`).join('')}</div>`;
   return h;
 }
@@ -3147,7 +3199,7 @@ function renderDayLog() {
   const m = DLOG.month, k = ckey('dayLog', { month: m });
   DLOG.data = cget(k); dlDraw();
   api('dayLog', { month: m }).then(r => { cput(k, r); if (DLOG.month !== m) return; DLOG.data = r; dlDraw(); })
-    .catch(e => { if (TAB === 'daylog' && !DLOG.data && e.message !== 'no_access') $app.innerHTML = `<h1>Журнал дней</h1><div class="card muted">${esc(e.message)}</div>`; });
+    .catch(e => { if (TAB === 'daylog' && !DLOG.data && e.message !== 'no_access') $app.innerHTML = `<h1>Журнал операций</h1><div class="card muted">${esc(e.message)}</div>`; });
 }
 function dlDm(d) { return +d.slice(8, 10) + ' ' + MONTHS_GEN[+d.slice(5, 7) - 1]; }
 function dlWd(d) { return WDS_FULL[new Date(d + 'T12:00:00').getDay()]; }
@@ -3164,7 +3216,7 @@ function dlDraw() {
   if (TAB !== 'daylog') return;
   const r = DLOG.data, t = new Date(), p = new Date(t.getFullYear(), t.getMonth() - 1, 1), kk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   const chips = [t, p].map(d => `<button class="chip ${kk(d) === DLOG.month ? 'on' : ''}" onclick="DLOG.month='${kk(d)}';renderDayLog()">${MONTHS[d.getMonth()]}</button>`).join('');
-  let h = `<h1>Журнал дней</h1><div class="chips" style="margin:0 0 8px">${chips}</div>`;
+  let h = `<h1>Журнал операций</h1><div class="chips" style="margin:0 0 8px">${chips}</div>`;
   if (!r) { $app.innerHTML = h + '<div class="card muted">Собираю дни…</div>'; return; }
   if (DLOG.day) { const x = r.days.find(y => y.d === DLOG.day); if (x) { $app.innerHTML = dlDayHtml(r, x); window.scrollTo(0, 0); return; } }
   if (DLOG.table) { $app.innerHTML = h + dlTableHtml(r); return; }
@@ -3345,12 +3397,12 @@ function dcDraw(c, inc) {
     try {
       const r = await api('dayClose', Object.assign({ cash: v, facts, note: document.getElementById('dcNote').value.trim() }, back ? { date: c.today } : {}));
       haptic('success'); if (back) cput(ckey('cash', { date: c.today }), r); else { cput(ckey('cash', {}), r); CASH = r; }
-      box.innerHTML = `<div class="card"><b>День закрыт ✓</b><div class="muted" style="margin:4px 0 8px">Отправлено финансисту и собственнику:</div><div style="white-space:pre-wrap;font-size:14px">${esc(r.closed || '')}</div><div class="grid2" style="margin-top:10px"><button class="btn sec" onclick="go('home')">На Сводку</button><button class="btn sec" onclick="go('daylog')">📒 Журнал дней</button></div></div>`;
+      box.innerHTML = `<div class="card"><b>День закрыт ✓</b><div class="muted" style="margin:4px 0 8px">Отправлено финансисту и собственнику:</div><div style="white-space:pre-wrap;font-size:14px">${esc(r.closed || '')}</div><div class="grid2" style="margin-top:10px"><button class="btn sec" onclick="go('home')">На Сводку</button><button class="btn sec" onclick="go('daylog')">📒 Журнал операций</button></div></div>`;
     } catch (e) { if (e.message !== 'no_access') { haptic('error'); toast(e.message); } b.disabled = false; b.textContent = '✅ Закрыть день и отправить'; }
   };
 }
 async function fillCash() {
-  if (ALT() && document.getElementById('tdInc')) incLoad();   // v73
+  if (ALT() && (document.getElementById('tdInc') || document.getElementById('tdCash'))) incLoad();   // v73; v169 приходы нужны кассе и без блока «Приходы»
   const key = ckey('cash', {});
   const put = c => { if (!c || TAB !== 'home' || CUR) return; CASH = c; const el = document.getElementById('tdCash'); if (el && !el.contains(document.activeElement)) { el.innerHTML = cashHtml(c); bindCash(); cashTop(c); } };
   put(cget(key));
@@ -3359,7 +3411,7 @@ async function fillCash() {
 }
 
 // Altegio и записи на завтра: подгружаются после экрана (прошлые цифры из памяти телефона сразу)
-let LASTSUM = null;
+let LASTSUM = null, MINEOPEN = false;   // v169 «Мой заработок» раскрывается по нажатию
 async function fillToday(s) {
   LASTSUM = s;
   const key = ckey('today', {});
@@ -3395,7 +3447,8 @@ async function fillToday(s) {
       const tk = document.getElementById('tdTasks');
       if (tk) { tk.innerHTML = tasksHtml(t, false); bindTasks(); }
       const ae = document.getElementById('tdAttn'); if (ae && TAB === 'home') { ae.innerHTML = attnEHtml(t); bindAttn(); }
-      const u = document.getElementById('tdUnc');
+      const u = document.getElementById('tdUnc'), ub = document.getElementById('blkUnc');
+      if (ub) ub.hidden = !(t.errUnconfirmed || (t.unconfirmed && t.unconfirmed.length));   // v169 пустой блок не показываем
       if (u) u.innerHTML = t.errUnconfirmed ? `<div class="muted">Altegio: ${esc(t.errUnconfirmed)}</div>`
         : t.unconfirmed.length ? `<div class="muted" style="margin-bottom:4px">${t.unconfirmed.length} ${plural(t.unconfirmed.length, 'запись', 'записи', 'записей')} без подтверждения. Позвоните или напишите клиенту.</div>${uncHtml(t.unconfirmed)}`
           : t.tomorrowTotal === 0 ? '<div class="muted">На завтра записей в Altegio нет</div>'
@@ -3413,7 +3466,7 @@ async function fillToday(s) {
             ${x.salary ? `<div class="kv"><span>Оклад за ${wPast} ${plural(wPast, 'рабочий день', 'рабочих дня', 'рабочих дней')} из ${wAll}</span><b>${tg0(sal)}</b></div>` : ''}
             ${x.target ? `<div class="kv"><span>Таргет</span><b>${tg0(tgt)}</b></div>` : ''}
             ${x.centerPct ? `<div class="kv"><span>Бонус ${x.centerPct}% от услуг центра</span><b>${tg0(x.bonus)}</b></div>` : ''}
-            <div class="kv"><span><b>Всего на сегодня</b></span><b class="gold">${tg0(tot)}</b></div>
+            <div class="kv"><span><b>Всего на сегодня</b></span><b class="gold">${tg0(tot)}</b></div>${(() => { const h = document.getElementById('mineTot'); if (h) h.textContent = tg0(tot); return ''; })()}
             <div class="muted" style="margin-top:4px">Бонус растёт вместе с услугами центра. Точная сумма за месяц после закрытия месяца.</div>`;
         }
       }
@@ -4460,7 +4513,7 @@ function finDraw() {
     if (FIN.tab === 'pl') body = finPlHtml();
     if (FIN.tab === 'zp') body = finZpHtml();
     if (FIN.tab === 'os') body = finOsHtml();
-    if (FIN.tab === 'rep') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="finGo('reports')">ОПиУ и ДДС (отчёты клиента)</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="FIN.tab='piv';finDraw();finPivLoad()">ДДС по выпискам</button><button class="chip" onclick="FIN.view='close';finDraw();finCloseLoad()">Закрытие месяца</button><button class="chip" onclick="finMoney()">💰 Деньги и мастера</button><button class="chip" onclick="finGo('daylog')">📒 Журнал дней</button></div>
+    if (FIN.tab === 'rep') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="finGo('reports')">ОПиУ и ДДС (отчёты клиента)</button><button class="chip" onclick="finGo('an')">Аналитика</button><button class="chip" onclick="FIN.tab='piv';finDraw();finPivLoad()">ДДС по выпискам</button><button class="chip" onclick="FIN.view='close';finDraw();finCloseLoad()">Закрытие месяца</button><button class="chip" onclick="finMoney()">💰 Деньги и мастера</button><button class="chip" onclick="finGo('daylog')">📒 Журнал операций</button></div>
       <div class="chips" style="margin-top:4px"><button class="chip on" onclick="finTabGo('pl')">🔄 Обновить отчёт за месяц из журнала</button></div>
       <div class="chips"><button class="chip" onclick="finLeave();openSheets(FIN.cur)">📊 Таблицы клиента (Excel)</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
       ${finWfHtml()}
@@ -5447,7 +5500,7 @@ const DESK_DEF = {
     blocks: [['t_ops', 'Плитка «Разнести операции»'], ['t_chk', 'Плитка «Проверить чеки»'], ['t_ans', 'Плитка «Ответить клиентам»'], ['t_rep', 'Плитка «Отчёты за месяц»'], ['todo', 'Что сделать сегодня'], ['tax', 'Налоговые сроки']] },
   approver: { nav: [['home', 'Сводка'], ['reports', 'Отчёты'], ['ask', 'Вопросы'], ['me', 'Компания'], ['docs', 'Документы', 0], ['an', 'Аналитика', 0], ['buy', 'Закупка', 0]],
     blocks: [['attn', 'Требует внимания'], ['cash', 'Касса'], ['alt', 'Сегодня и неделя (если подключён Altegio)'], ['wage', 'Зарплата сотрудникам'], ['kpi', 'Главные цифры месяца'], ['main', 'Главное за месяц'], ['flow', 'Деньги за месяц'], ['pay', 'Платежи на месяц вперёд'], ['docs', 'Документы за месяц']] },
-  uploader: { nav: [['home', 'Сводка'], ['docs', 'Документы'], ['ask', 'Вопросы'], ['me', 'Кабинет'], ['buy', 'Закупка', 0]],
+  uploader: { nav: [['home', 'Сводка'], ['docs', 'Работа'], ['ask', 'Вопросы'], ['me', 'Кабинет'], ['buy', 'Закупка', 0]],
     blocks: [['top', 'Остаток и выручка сверху'], ['attn', 'Задачи и что требует внимания'], ['cash', 'Касса за сегодня'], ['unc', 'Записи на завтра (если подключён Altegio)'], ['mine', 'Мой заработок'], ['mydocs', 'Мои документы']] } };
 function deskCfg(role) {
   const D = DESK_DEF[role], S = (ME && ME.desk && ME.desk[role]) || null;
@@ -6187,11 +6240,141 @@ function homeExtraEntry() {
   if (!ALT()) return;   // v112 без Altegio нет ни «Денег и мастеров», ни «Что заканчивается»
   const anchor = document.getElementById('botTip') || document.getElementById('chatEntry');
   const vis = card('visitsEntry', '🧾', 'Клиенты за день', 'Как тетрадь: по мастерам, кто сколько и как оплатил (из Altegio)', 'openVisits()');   // v168
-  const html = vis + (ME.user.approver ? card('moneyEntry', '💰', 'Деньги и мастера', 'Хватит ли денег до конца месяца, выручка каждого мастера', 'openMoney()')
-    : card('stockEntry', '📦', 'Что заканчивается', 'Отметьте, что нужно заказать', 'openStock()'));
+  const at = !ME.user.approver && document.getElementById('homeVisitsAt');   // v169 у сотрудника сразу под кассой
+  if (at) { at.innerHTML = vis; return; }
+  const html = vis + (ME.user.approver ? card('moneyEntry', '💰', 'Деньги и мастера', 'Хватит ли денег до конца месяца, выручка каждого мастера', 'openMoney()') : '');
   if (anchor) anchor.insertAdjacentHTML('afterend', html); else $app.insertAdjacentHTML('afterbegin', html);
 }
 // v168 «Клиенты за день»: записи Altegio по мастерам, сумма и касса оплаты у каждой записи (только чтение)
+// ====== v169 Начислить ЗП (макет «Рабочий стол администратора», 122026): кому, период, выручка из Altegio × %, оклад, бонус с пояснением, аванс → «К выдаче»; как выдать ======
+const PAYV = { from: '', to: '', per: 'last', who: '', data: null, f: {}, advWho: '' };
+// v169 сверка зарплаты для собственника (макет «Рабочий стол собственника», слайд 3): как посчитала администратор и как по Altegio
+function payCmpHtml(x) {
+  const dd = d => d.slice(8, 10) + '.' + d.slice(5, 7), ok = (a, b) => a === null || a === undefined ? '<span class="muted">нет данных</span>' : Math.abs(a - b) < 1 ? `${tg0(a)} <span class="under">✓</span>` : `${tg0(a)} <span class="over">≠ ${tg0(Math.abs(a - b))}</span>`;
+  const rp = x.rulePct === null || x.rulePct === undefined ? x.pct : x.rulePct, altBy = x.alt === null ? null : Math.round(x.alt * rp / 100);
+  const row = (l, a, b) => `<tr><td style="padding:4px 0">${l}</td><td style="text-align:right;padding:4px 6px">${a}</td><td style="text-align:right;padding:4px 0">${b}</td></tr>`;
+  return `<div class="card"><div class="kv" style="padding:0 0 6px"><span><b>${esc(x.who)}</b> <span class="muted">за ${dd(x.from)}${x.from === x.to ? '' : '-' + dd(x.to)} · ${esc(x.by.split(/\s+/)[0])}</span></span><b class="gold">${tg0(x.total)}</b></div>
+    <table style="width:100%;font-size:14px;border-collapse:collapse"><tr class="muted" style="font-size:12px"><td></td><td style="text-align:right;padding:0 6px">Администратор</td><td style="text-align:right">Altegio</td></tr>
+    ${x.pct ? row('Выручка', tg0(x.rev), ok(x.alt, x.rev)) + row('Процент', x.pct + '%', rp === x.pct ? rp + '% <span class="under">✓</span>' : `<span class="over">${rp}%</span>`) + row('От выручки', tg0(x.byRev), ok(altBy, x.byRev)) : ''}
+    ${x.salary ? row('Оклад', tg0(x.salary), '') : ''}${x.bonus ? row('+ Бонус', tg0(x.bonus), '') : ''}${x.adv ? row('− Аванс', tg0(x.adv), '') : ''}
+    <tr style="border-top:1px solid var(--line)"><td style="padding:6px 0"><b>К выдаче</b></td><td style="text-align:right;padding:6px"><b>${tg0(x.total)}</b></td><td></td></tr></table>
+    ${x.bonus ? `<div class="muted" style="font-size:13px">Бонус за: ${esc(x.bonusWhy)}</div>` : ''}
+    <div class="muted" style="font-size:13px">Выдать: ${[x.cash ? 'наличными ' + tg0(x.cash) : '', x.bank ? 'переводом ' + tg0(x.bank) : ''].filter(Boolean).join(', ')}</div>
+    <div class="grid2" style="margin-top:8px"><button class="btn" data-pok="${x.row}">✓ Утвердить</button><button class="btn sec" data-pback="${x.row}">Вернуть</button></div></div>`;
+}
+function payBindOk(after) {
+  $app.querySelectorAll('[data-pok],[data-pback]').forEach(b => b.onclick = async () => {
+    const ok = !!b.dataset.pok, row = +(b.dataset.pok || b.dataset.pback); let note = '';
+    if (!ok) { note = prompt('Что поправить? Администратор получит это сообщение'); if (!note) return; }
+    b.disabled = true;
+    try { await api('payOk', { row, ok: ok ? 1 : 0, note }); toast(ok ? 'Утверждено: администратор может выдавать' : 'Вернули администратору'); after(); } catch (e) { toast(e.message); b.disabled = false; }
+  });
+}
+// на «Сводке» собственника над блоком зарплаты
+function payWaitCard() {
+  const w = document.getElementById('tdWage'); if (!w || !ME.user.approver || VIEW_AS && !ME.user.approver) return;
+  let el = document.getElementById('tdPayWait'); if (!el) { el = document.createElement('div'); el.id = 'tdPayWait'; w.before(el); }
+  api('pay', { lite: 1 }).then(r => { if (TAB !== 'home') return; const W = (r.list || []).filter(x => x.st === 'На согласовании');
+    el.innerHTML = W.length ? `<h2>Зарплата на согласование (${W.length})</h2>` + W.map(payCmpHtml).join('') : ''; payBindOk(() => payWaitCard()); }).catch(() => {});
+}
+function payDoCard() {
+  const el = document.getElementById('tdPayDo'); if (!el || ME.user.approver || ME.user.admin) return;
+  api('pay', { lite: 1 }).then(r => { if (TAB !== 'home') return; const L = r.list || [], ok = L.filter(x => x.st === 'Согласовано'), bk = L.filter(x => x.st === 'Возвращено'), wt = L.filter(x => x.st === 'На согласовании');
+    const tue = new Date().getDay() === WAGE_DAY, row = (ic, t, sub, cls) => `<div class="card" onclick="goFrom('pay')" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">${ic}</span><div style="flex:1"><b class="${cls || ''}">${t}</b><div class="muted" style="font-size:13px">${sub}</div></div><span class="muted" style="font-size:20px">›</span></div>`;
+    el.innerHTML = ok.map(x => row('💵', `Выдать зарплату ${esc(x.who)}: ${tg0(x.total)}`, 'собственник согласовал')).join('')
+      + bk.map(x => row('↩️', `Поправить зарплату ${esc(x.who)}`, 'вернули: ' + esc(x.note), 'over')).join('')
+      + (wt.length ? row('⏳', `На согласовании: ${wt.map(x => esc(x.who)).join(', ')}`, 'ждём собственника') : '')
+      + (tue && !L.length ? row('🧮', 'Сегодня день зарплаты', 'начислить мастерам за прошлую неделю') : ''); }).catch(() => {});
+}
+function payDates(k) {
+  const t = new Date(), d0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()), mon = new Date(d0); mon.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+  if (k === 'cur') return [ymd(mon), ymd(d0)];
+  if (k === 'last') { const a = new Date(mon); a.setDate(mon.getDate() - 7); const b = new Date(mon); b.setDate(mon.getDate() - 1); return [ymd(a), ymd(b)]; }
+  if (k === 'pm') return [ymd(new Date(t.getFullYear(), t.getMonth() - 1, 1)), ymd(new Date(t.getFullYear(), t.getMonth(), 0))];
+  return [ymd(new Date(t.getFullYear(), t.getMonth(), 1)), ymd(d0)];
+}
+function renderPay() {
+  if (!PAYV.from) [PAYV.from, PAYV.to] = payDates(PAYV.per);
+  PAYV.data = null; drawPay(); window.scrollTo(0, 0);
+  const want = PAYV.from + PAYV.to;
+  api('pay', { from: PAYV.from, to: PAYV.to }).then(r => { if (TAB !== 'pay' || PAYV.from + PAYV.to !== want) return; PAYV.data = r; payPick(PAYV.who); drawPay(); })
+    .catch(e => { if (TAB === 'pay') { PAYV.data = { err: e.message }; drawPay(); } });
+}
+function payPick(who) {
+  const D = PAYV.data; if (!D || D.err) return;
+  const st = D.staff.find(x => x.name === who) || null; PAYV.who = st ? st.name : '';
+  PAYV.f = st ? { rev: st.alt === null ? '' : st.alt, pct: st.pct || '', salary: '', bonus: '', bonusWhy: '', adv: (st.adv || []).reduce((a, x) => a + x.sum, 0) || '', cash: null, bank: '' } : {};
+}
+const payN = v => Math.round(Number(String(v === null || v === undefined ? '' : v).replace(/\s/g, '').replace(',', '.')) || 0);
+function payCalc() { const f = PAYV.f, byRev = Math.round(payN(f.rev) * (Number(String(f.pct || 0).replace(',', '.')) || 0) / 100), total = byRev + payN(f.salary) + payN(f.bonus) - payN(f.adv);
+  const cash = f.cash === null ? Math.max(0, total - payN(f.bank)) : payN(f.cash); return { byRev, total, cash, bank: payN(f.bank) }; }
+function drawPay() {
+  if (TAB !== 'pay') return;
+  const D = PAYV.data, dd = d => d.slice(8, 10) + '.' + d.slice(5, 7), A = ME.user.approver;
+  let h = (A ? '' : docBuyChips('pay')) + `<h1>Начислить зарплату</h1>
+    <div class="chips">${[['last', 'Прошлая неделя'], ['cur', 'Эта неделя'], ['pm', 'Прошлый месяц'], ['m', 'Этот месяц']].map(([k, t]) => `<button class="chip ${PAYV.per === k ? 'on' : ''}" data-pp="${k}">${t}</button>`).join('')}</div>
+    <div style="display:flex;gap:6px;align-items:center;margin:0 2px 10px"><input type="date" id="payF" value="${PAYV.from}" style="flex:1"><span class="muted">по</span><input type="date" id="payT" value="${PAYV.to}" max="${ymd(new Date())}" style="flex:1"></div>`;
+  if (!D) h += '<div class="center"><div class="spin"></div></div>';
+  else if (D.err) h += `<div class="card">${esc(D.err)}</div>`;
+  else {
+    h += `<div class="card"><div class="muted" style="margin-bottom:6px">Кому</div>${D.staff.length ? `<div class="chips" style="margin:0">${D.staff.map(x => `<button class="chip ${x.name === PAYV.who ? 'on' : ''}" data-pw="${esc(x.name)}">${esc(x.name)}${x.alt ? ' · ' + tg0(x.alt) : ''}</button>`).join('')}</div>` : '<div class="muted">В листе «Сотрудники» нет мастеров с процентом или окладом. Напишите финансисту.</div>'}</div>`;
+    const st = D.staff.find(x => x.name === PAYV.who);
+    if (st) {
+      const f = PAYV.f, c = payCalc(), inp = (k, ph, w) => `<input id="pf_${k}" inputmode="${k === 'bonusWhy' ? 'text' : 'numeric'}" placeholder="${ph}" value="${esc(f[k] === null || f[k] === undefined ? '' : String(f[k]))}" style="${w || 'width:120px;text-align:right'}">`;
+      const off = st.alt !== null && f.rev !== '' && payN(f.rev) !== st.alt;
+      h += `<div class="card"><b>${esc(st.name)}</b> <span class="muted">${esc(st.role || '')} · ${dd(D.from)}${D.from === D.to ? '' : '-' + dd(D.to)}</span>
+        <div class="kv"><span>Выручка за период<div class="muted" style="font-size:12px">${D.revErr ? esc(D.revErr) : 'по Altegio ' + tg0(st.alt || 0) + ', можно поправить'}</div></span>${inp('rev', 'тг')}</div>
+        ${off ? `<div class="over" style="font-size:13px">⚠ Отличается от Altegio на ${tg0(Math.abs(payN(f.rev) - st.alt))}: собственник это увидит</div>` : ''}
+        <div class="kv"><span>Процент</span><span>${inp('pct', '%', 'width:70px;text-align:right')} %</span></div>
+        <div class="kv"><span>От выручки</span><b>${tg0(c.byRev)}</b></div>
+        <div class="kv"><span>Оклад${st.salary ? `<div class="muted" style="font-size:12px">в месяц ${tg0(st.salary)}</div>` : ''}</span>${inp('salary', 'тг')}</div>
+        <div class="kv"><span>+ Бонус</span>${inp('bonus', 'тг')}</div>
+        ${payN(f.bonus) ? `<div style="margin:2px 0 6px">${inp('bonusWhy', 'за что бонус, например: план недели', 'width:100%')}</div>` : ''}
+        <div class="kv"><span>− Аванс${(st.adv || []).length ? `<div class="muted" style="font-size:12px">из кассы: ${st.adv.map(x => dd(x.date) + ' ' + tg0(x.sum)).join(', ')}</div>` : ''}</span>${inp('adv', 'тг')}</div>
+        <div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span><b>К выдаче</b></span><b class="gold" style="font-size:20px">${tg0(c.total)}</b></div>
+        <div class="muted" style="margin:10px 0 4px">Как выдать</div>
+        <div class="kv"><span>💵 Наличными из кассы</span><input id="pf_cash" inputmode="numeric" value="${c.cash}" style="width:120px;text-align:right"></div>
+        <div class="kv"><span>💳 Переводом</span>${inp('bank', 'тг')}</div>
+        ${c.cash + c.bank !== c.total && c.total > 0 ? `<div class="over" style="font-size:13px">Наличными и переводом вместе должно быть ${tg0(c.total)}</div>` : ''}
+        <button class="btn" id="paySave" style="margin-top:10px" ${c.total > 0 && c.cash + c.bank === c.total ? '' : 'disabled'}>${A ? 'Начислить' : 'Отправить на согласование'} ${tg0(c.total)}</button>
+        <div class="muted" style="font-size:12px;margin-top:6px">${A ? 'Ваше начисление согласовано сразу, выдать можно ниже.' : 'Собственник увидит расчёт рядом с Altegio и утвердит. После этого здесь появится кнопка «Выдать»: наличные запишутся в кассу, перевод расходом.'}</div></div>`;
+    }
+    const W = D.list.filter(x => x.st === 'На согласовании');
+    if (A && W.length) h += `<h2>Зарплата на согласование</h2>` + W.map(payCmpHtml).join('');
+    if (!A && D.staff.length) h += `<h2>Аванс</h2><div class="card"><div class="muted" style="font-size:13px;margin-bottom:6px">Без согласования: выдаётся из кассы сразу, собственник получит сообщение.</div>
+      <div class="chips" style="margin:0 0 6px">${D.staff.map(x => `<button class="chip ${x.name === PAYV.advWho ? 'on' : ''}" data-paw="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px"><input id="advSum" inputmode="numeric" placeholder="сумма, тг" style="flex:1"><button class="btn sec" id="advSave" style="width:auto;padding:8px 12px">Выдать аванс</button></div></div>`;
+    const stB = x => x.st === 'Выдано' ? '<span class="under">✓ выдано</span>' : x.st === 'Согласовано' ? '<span class="under">согласовано</span>' : x.st === 'Возвращено' ? '<span class="over">возвращено</span>' : '<span class="muted">на согласовании</span>';
+    h += `<h2>Начислено</h2><div class="card">${D.list.length ? D.list.map(x => { const ok = x.alt === null ? '' : Math.abs(x.alt - x.rev) < 1 ? ' <span class="under">✓ Altegio</span>' : ` <span class="over">⚠ Altegio ${tg0(x.alt)}</span>`;
+      return `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="kv" style="padding:0;border:0"><span><b>${esc(x.who)}</b> <span class="muted">за ${dd(x.from)}${x.from === x.to ? '' : '-' + dd(x.to)}</span></span><b>${tg0(x.total)}</b></div>
+        <div class="muted" style="font-size:12px">${dd(x.date)} · ${esc(x.by.split(/\s+/)[0])} · ${x.pct ? tg0(x.rev) + ' × ' + x.pct + '%' : ''}${x.salary ? ' + оклад ' + tg0(x.salary) : ''}${x.bonus ? ' + бонус ' + tg0(x.bonus) + ' (' + esc(x.bonusWhy) + ')' : ''}${x.adv ? ' − аванс ' + tg0(x.adv) : ''} · ${[x.cash ? 'нал ' + tg0(x.cash) : '', x.bank ? 'перевод ' + tg0(x.bank) : ''].filter(Boolean).join(', ')}${ok}</div>
+        <div style="font-size:13px;margin-top:2px">${stB(x)}${x.note ? ' · ' + esc(x.note) : ''}</div>
+        ${x.st === 'Согласовано' ? `<button class="btn" data-pgive="${x.row}" style="margin-top:6px">Выдать ${tg0(x.total)}${x.cash && x.bank ? ' (нал ' + tg0(x.cash) + ', перевод ' + tg0(x.bank) + ')' : x.bank ? ' переводом' : ' из кассы'}</button>` : ''}</div>`; }).join('') : '<div class="muted">Пока ничего не начисляли.</div>'}</div>`;
+  }
+  $app.innerHTML = h;
+  $app.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => { PAYV.per = b.dataset.pp; [PAYV.from, PAYV.to] = payDates(PAYV.per); renderPay(); });
+  const fT = () => { const a = document.getElementById('payF').value, b = document.getElementById('payT').value; if (a && b) { PAYV.from = a; PAYV.to = b; PAYV.per = ''; renderPay(); } };
+  document.getElementById('payF').onchange = fT; document.getElementById('payT').onchange = fT;
+  $app.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { payPick(b.dataset.pw); drawPay(); });
+  $app.querySelectorAll('[id^="pf_"]').forEach(i => i.onchange = () => { const k = i.id.slice(3); PAYV.f[k] = i.value; if (k !== 'cash' && k !== 'bank' && k !== 'bonusWhy') PAYV.f.cash = null; drawPay(); });
+  payBindOk(() => renderPay());
+  $app.querySelectorAll('[data-paw]').forEach(b => b.onclick = () => { PAYV.advWho = b.dataset.paw; drawPay(); });
+  const as = document.getElementById('advSave');
+  if (as) as.onclick = async () => { const v = payN(document.getElementById('advSum').value); if (!PAYV.advWho) return toast('Выберите, кому аванс'); if (!v) return toast('Укажите сумму');
+    as.disabled = true; try { await api('cashSave', { kind: 'give', sum: v, note: 'Аванс ' + PAYV.advWho }); toast(`Аванс ${PAYV.advWho}: ${tg0(v)}, записан в кассу`); PAYV.advWho = ''; renderPay(); } catch (e) { toast(e.message); as.disabled = false; } };
+  $app.querySelectorAll('[data-pgive]').forEach(b => b.onclick = async () => { if (!confirm(b.textContent.trim() + '?')) return; b.disabled = true;
+    try { const r = await api('payGive', { row: +b.dataset.pgive, from: PAYV.from, to: PAYV.to }); toast(`Выдано ${r.saved.who}: ${tg0(r.saved.total)}`); PAYV.data = r; drawPay(); } catch (e) { toast(e.message); b.disabled = false; } });
+  const sv = document.getElementById('paySave');
+  if (sv) sv.onclick = async () => {
+    const c = payCalc(), f = PAYV.f; sv.disabled = true;
+    const body = { from: PAYV.data.from, to: PAYV.data.to, who: PAYV.who, rev: f.rev, pct: f.pct, salary: f.salary, bonus: f.bonus, bonusWhy: f.bonusWhy, adv: f.adv, cash: c.cash, bank: c.bank };
+    try {
+      let r = await api('payAdd', body);
+      if (r.dup) { if (!confirm(`${PAYV.who} за этот период уже начислено ${dm(new Date(r.dup.date + 'T12:00:00'))}: ${tg0(r.dup.total)}. Начислить ещё раз?`)) { sv.disabled = false; return; } r = await api('payAdd', Object.assign(body, { again: 1 })); }
+      toast(r.saved.st === 'Согласовано' ? `Начислено ${r.saved.who}: ${tg0(r.saved.total)}` : `Отправлено собственнику на согласование: ${r.saved.who}, ${tg0(r.saved.total)}`); PAYV.data = r; PAYV.who = ''; PAYV.f = {}; drawPay(); window.scrollTo(0, document.body.scrollHeight);
+    } catch (e) { toast(e.message); sv.disabled = false; }
+  };
+}
 const VIS = { d: '', data: null };
 function openVisits(d) { TAB = 'visits'; VIS.d = d || VIS.d || ymd(new Date()); VIS.data = null; drawVisits(); window.scrollTo(0, 0); loadVisits(false); }
 function loadVisits(fresh) { const want = VIS.d; VIS.data = null; drawVisits();
