@@ -567,7 +567,7 @@ async function apiPost(action, body) {
 }
 async function api(action, data) {
   const forClient = CLIENT;   // для какого клиента запрос: ответ для прежнего клиента после переключения не применяем
-  const j = await apiPost(action, JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: CLIENT, viewAs: VIEW_AS ? VIEW_AS.id : '' }, data || {})));
+  const j = await apiPost(action, JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: CLIENT, viewAs: VIEW_AS ? VIEW_AS.id : '', names: 1 }, data || {})));   // v180 names: имена вместо меток только на экране
   if (!IN_TG && j.error === 'Войдите заново') { webLogout(); throw new Error(j.error); }
   // Пока шёл запрос, выбрали другого клиента: ответ не записываем и не показываем (иначе цифры одного клиента попадут к другому)
   if (forClient && CLIENT !== forClient && action !== 'start') return new Promise(() => {});
@@ -4395,7 +4395,7 @@ const FIN = { on: false, cur: null, tab: 'over', data: {} };
 const FIN_W = [['vyp', 'Выписки за неделю загружены'], ['sv', 'Сверка: Altegio, банк и касса'], ['chk', 'Чеки и документы проверены'], ['st', 'Операции разнесены по статьям'], ['q', 'Вопросы клиенту заданы']];
 const FIN_M = [['all', 'Все выписки за месяц загружены'], ['rec', 'Сверка сошлась: остатки выписок, журнал, Altegio'], ['cat', 'Нет чеков на проверке и операций без статьи'], ['zp', 'Зарплата посчитана'], ['viv', 'ОПиУ и ДДС проверены, выводы написаны'], ['send', 'Отчёт отправлен клиенту']];
 async function apiFor(code, action, data) {
-  const j = await apiPost(action, JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: code, viewAs: VIEW_AS ? VIEW_AS.id : '' }, data || {})));
+  const j = await apiPost(action, JSON.stringify(Object.assign({ action, initData: IN_TG ? tg.initData : '', webAuth: IN_TG ? '' : WEB_AUTH, client: code, viewAs: VIEW_AS ? VIEW_AS.id : '', names: 1 }, data || {})));
   if (j.error) throw new Error(j.error === 'inv_only' ? 'только счета' : j.error);
   return j;
 }
