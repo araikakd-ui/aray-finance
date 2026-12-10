@@ -2120,43 +2120,121 @@ function renderAn() {
     <div class="muted" style="padding:0 6px">Бизнес и личное считаются раздельно: складываются только долги и то, что перешло из бизнеса в личное.</div>`;
 }
 
-// ====== Закупка (пока список остатков; заказ поставщику после инвентаризации) ======
-let BUYF = 'need', BUYDATA = null;
+// ====== Закупка: остатки по складам Altegio («Расходники» / «Товары»), по категориям, заказ поставщику (v167) ======
+let BUYF = 'need', BUYDATA = null, BUYS = 'srv';
+const BUYO = { on: false, sel: {}, qty: {}, all: false, note: '' };
 function renderBuy() {
+  BUYO.on = false;
   return load('goods', {}, { wait: () => loading('Загружаю товары…'), alive: () => TAB === 'buy', fail: failCard, draw: r => { BUYDATA = r; drawBuy(); } });
 }
+// товар на складе вида k: есть остаток (или минус) на этом складе; если везде 0, по категории Altegio («Расходники…» = для услуг)
+function buyView(r, k) {
+  const SD = r.storages || [], ids = kk => SD.filter(s => kk === 'sale' ? s.sale : !s.sale).map(s => s.id);
+  const def = x => /расходн/i.test(x.cat || '') ? 'srv' : 'sale';
+  const inK = (x, kk) => {
+    if (kk === 'all') return true;
+    if (!x.st || !SD.length) return def(x) === kk;
+    if (ids(kk).some(id => (x.st[id] || 0) !== 0)) return true;
+    return Object.values(x.st).every(v => !v) && def(x) === kk;
+  };
+  const stockOf = (x, kk) => kk === 'all' || !x.st || !SD.length ? x.stock : ids(kk).reduce((a, id) => a + (x.st[id] || 0), 0);
+  return (r.goods || []).filter(x => inK(x, k)).map(x => Object.assign({}, x, { stock: x.stock === null ? null : stockOf(x, k) }));
+}
+const buyGrp = x => x.stock === null ? 'none' : x.stock < 0 ? 'neg' : x.stock === 0 ? 'zero' : (x.min > 0 && x.stock <= x.min) ? 'low' : 'ok';
+const buyCats = list => { const m = {}; list.forEach(x => { const c = x.cat || 'Без категории'; (m[c] = m[c] || []).push(x); });
+  return Object.keys(m).sort((a, b) => (a === 'Без категории') - (b === 'Без категории') || a.localeCompare(b, 'ru')).map(c => [c, m[c]]); };
+const buyVal = list => list.filter(x => x.stock > 0).reduce((s, x) => s + x.stock * (x.buy || 0), 0);
 function drawBuy() {
-  const r = BUYDATA;
-  const g = r.goods || [];
-  const grp = x => x.stock === null ? 'none' : x.stock < 0 ? 'neg' : x.stock === 0 ? 'zero' : (x.min > 0 && x.stock <= x.min) ? 'low' : 'ok';
-  const groups = [['need', 'Купить'], ['neg', 'В минусе'], ['zero', 'Закончилось'], ['low', 'Заканчивается'], ['ok', 'Есть'], ['all', 'Все']];
-  const cnt = k => k === 'all' ? g.length : k === 'need' ? g.filter(x => ['zero', 'low'].includes(grp(x))).length : g.filter(x => grp(x) === k).length;
-  const list = g.filter(x => BUYF === 'all' || (BUYF === 'need' ? ['zero', 'low'].includes(grp(x)) : grp(x) === BUYF))
-    .sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0));
-  const value = g.filter(x => x.stock > 0).reduce((s, x) => s + x.stock * (x.buy || 0), 0);
+  if (BUYO.on) return drawBuyOrder();
+  const r = BUYDATA, gA = buyView(r, BUYS), g = gA.filter(x => !x.idle), idle = gA.filter(x => x.idle), grp = buyGrp;
+  if (BUYF === 'idle' && !idle.length) BUYF = 'need';
+  const kinds = [['srv', 'Расходники'], ['sale', 'Товары на продажу'], ['all', 'Все']];
+  const groups = [['need', 'Купить'], ['neg', 'В минусе'], ['zero', 'Закончилось'], ['low', 'Заканчивается'], ['ok', 'Есть'], ['all', 'Все']].concat(idle.length ? [['idle', 'Не используются']] : []);
+  const cnt = k => k === 'idle' ? idle.length : k === 'all' ? g.length : k === 'need' ? g.filter(x => ['zero', 'low'].includes(grp(x))).length : g.filter(x => grp(x) === k).length;
+  const list = BUYF === 'idle' ? idle : g.filter(x => BUYF === 'all' || (BUYF === 'need' ? ['zero', 'low'].includes(grp(x)) : grp(x) === BUYF)).sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0));
+  const vS = buyVal(buyView(r, 'srv')), vT = buyVal(buyView(r, 'sale')), value = BUYS === 'srv' ? vS : BUYS === 'sale' ? vT : buyVal(g);
   const cls = { neg: 'check-bad', zero: 'check-bad', low: 'gold', ok: 'muted', none: 'muted' };
+  const item = x => `<div class="lowitem"><span>${esc(x.title)}</span>
+        <span class="${cls[grp(x)]}" style="white-space:nowrap">${x.stock === null ? 'нет данных' : esc(x.stock) + ' ' + esc(unitRu(x.unit))}${x.min ? ` <span class="muted">(мин. ${esc(x.min)})</span>` : ''}</span></div>`;
+  const cats = buyCats(list);
   $app.innerHTML = docBuyChips('buy') + `
     <h1>Закупка</h1>
+    <div class="chips seg">${kinds.map(([k, t]) => `<button class="chip ${k === BUYS ? 'on' : ''}" data-bs="${k}">${t} ${buyView(r, k).filter(x => !x.idle).length}</button>`).join('')}</div>
     <div class="grid2">
       <div class="card"><div class="muted">Купить</div><div class="big gold" style="font-size:24px">${cnt('need')}</div><div class="muted">закончилось и заканчивается</div></div>
       <div class="card"><div class="muted">В минусе</div><div class="big ${cnt('neg') ? 'check-bad' : ''}" style="font-size:24px">${cnt('neg')}</div><div class="muted">приход не внесён в Altegio</div></div>
     </div>
-    ${ME.user.approver && value ? `<div class="card"><div class="kv"><span>Товар на складе по себестоимости</span><b>${money(Math.round(value))}</b></div></div>` : ''}
+    ${ME.user.approver && value ? `<div class="card"><div class="kv"><span>${BUYS === 'srv' ? 'Расходники' : BUYS === 'sale' ? 'Товар на продажу' : 'Товар на складе'} по себестоимости</span><b>${money(Math.round(value))}</b></div>${BUYS === 'all' ? `<div class="muted" style="font-size:13px;margin-top:4px">расходники ${money(Math.round(vS))} · товар на продажу ${money(Math.round(vT))}</div>` : ''}</div>` : ''}
     <div class="chips">${groups.map(([k, t]) => `<button class="chip ${k === BUYF ? 'on' : ''}" data-bf="${k}">${t} ${cnt(k)}</button>`).join('')}</div>
-    <div class="card" style="padding:6px 14px">${list.length ? list.map(x => `
-      <div class="lowitem"><span>${esc(x.title)}</span>
-        <span class="${cls[grp(x)]}" style="white-space:nowrap">${x.stock === null ? 'нет данных' : esc(x.stock) + ' ' + esc(unitRu(x.unit))}${x.min ? ` <span class="muted">(мин. ${esc(x.min)})</span>` : ''}</span></div>`).join('')
-      : '<div class="muted" style="padding:8px 0">Пусто</div>'}</div>
-    <div class="notes">После инвентаризации здесь будет заказ поставщику: что и сколько купить. Пока остатки в Altegio неточные.</div>
+    ${BUYF === 'idle' ? '<div class="notes">Нет в наличии и за 6 месяцев ни одного движения в Altegio (ни продажи, ни расхода на процедуры, ни прихода). В «Купить» и в заказ не попадают. Появится приход или продажа: позиция вернётся в общий список сама.</div>' : ''}
+    ${cats.length ? cats.map(([c, L]) => `<div class="card" style="padding:6px 14px">
+      <div class="kv" style="padding:6px 0 4px"><b>${esc(c)}</b><span class="muted" style="font-size:13px">${L.length} поз.${ME.user.approver && buyVal(L) ? ' · ' + money(Math.round(buyVal(L))) : ''}</span></div>
+      ${L.map(item).join('')}</div>`).join('') : '<div class="card"><div class="muted">Пусто</div></div>'}
+    <div class="btns"><button class="btn" id="buyOrd">🧾 Сформировать заказ поставщику${cnt('need') ? ' (' + cnt('need') + ')' : ''}</button></div>
     <div class="muted" style="margin:8px 6px">Обновлено из Altegio: ${esc(r.synced || 'ещё не загружали')}</div>
     ${ME.user.approver ? '<div class="btns"><button class="btn sec" id="sync">Обновить из Altegio</button></div>' : ''}`;
   $app.querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { BUYF = b.dataset.bf; drawBuy(); });
+  $app.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => { BUYS = b.dataset.bs; drawBuy(); });
+  document.getElementById('buyOrd').onclick = () => {
+    BUYO.on = true; BUYO.all = false; BUYO.sel = {}; BUYO.qty = {};
+    g.filter(x => ['zero', 'low', 'neg'].includes(grp(x))).forEach(x => { BUYO.sel[x.id] = ['zero', 'low'].includes(grp(x)); const need = x.want > 0 ? x.want - Math.max(x.stock || 0, 0) : 0; BUYO.qty[x.id] = need > 0 ? need : ''; });
+    drawBuy(); window.scrollTo(0, 0);
+  };
   const sync = document.getElementById('sync');
   if (sync) sync.onclick = async () => {
     sync.disabled = true; sync.textContent = 'Загружаю товары и справочники…';
     try { const x = await api('syncAltegio'); toast(`Загружено товаров: ${x.goods}`); renderBuy(); }
     catch (e) { toast(e.message); sync.disabled = false; sync.textContent = 'Обновить из Altegio'; }
   };
+}
+// заказ поставщику: отмечены «Купить» выбранного склада, количество из «желаемого остатка» Altegio (если задан), по категориям
+function buyOrderText(only) {
+  const g = buyView(BUYDATA, BUYS).filter(x => !x.idle), by = {}; g.forEach(x => { by[x.id] = x; });
+  const pick = Object.keys(BUYO.sel).filter(id => BUYO.sel[id] && by[id] && (!only || (by[id].cat || 'Без категории') === only)).map(id => by[id]);
+  const head = 'Заказ ' + ((ME.client && ME.client.name) || '') + (BUYS === 'srv' ? ' (расходники)' : BUYS === 'sale' ? ' (товар на продажу)' : '') + ', ' + new Date().toLocaleDateString('ru-RU');
+  const lines = [], items = [];
+  buyCats(pick).forEach(([c, L]) => { if (!only) lines.push('', c + ':'); else lines.push(''); items.push('─ ' + c); L.forEach(x => { const q = String(BUYO.qty[x.id] || '').trim(), t = x.title + (q ? ': ' + q + ' ' + unitRu(x.unit) : ''); lines.push('• ' + t); items.push(t); }); });
+  return { text: head + '\n' + lines.join('\n') + (BUYO.note ? '\n\n' + BUYO.note : ''), items, n: pick.length };
+}
+function drawBuyOrder() {
+  const r = BUYDATA, g = buyView(r, BUYS).filter(x => !x.idle), grp = buyGrp, WA = r.wa || {}, WAof = c => WA[c] || WA['*'] || '';
+  const show = g.filter(x => BUYO.all || BUYO.sel[x.id] !== undefined).sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0));
+  const sum = show.filter(x => BUYO.sel[x.id]).reduce((s, x) => s + (Number(BUYO.qty[x.id]) || 0) * (x.buy || 0), 0);
+  const O = buyOrderText();
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" id="boBack">‹ Назад к остаткам</button></div>
+    <h1>Заказ поставщику</h1>
+    <div class="card"><div class="kv" style="align-items:center"><span>WhatsApp для заказов${WA['*'] ? ': <b>+' + esc(WA['*']) + '</b>' : ''}</span>${ME.user.approver ? `<button class="chip" data-bph="*">${WA['*'] ? '✎' : '+ номер'}</button>` : ''}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px">${WA['*'] ? 'Кнопка «WhatsApp» у каждого поставщика открывает этот чат с готовым текстом. Если у поставщика вписан свой номер, откроется его чат.' : 'Впишите номер, и у каждого поставщика появится кнопка «WhatsApp» с готовым текстом.'}</div></div>
+    <div class="muted" style="margin:0 6px 8px">${BUYS === 'srv' ? 'Расходники' : BUYS === 'sale' ? 'Товары на продажу' : 'Все склады'}. Отмечено то, что закончилось и заканчивается. Количество впишите сами${g.some(x => x.want > 0) ? ' (где в Altegio задан желаемый остаток, оно уже посчитано)' : ''}.</div>
+    <div class="chips"><button class="chip ${!BUYO.all ? 'on' : ''}" data-ba="0">Что купить</button><button class="chip ${BUYO.all ? 'on' : ''}" data-ba="1">Добавить из всех (${g.length})</button></div>
+    ${buyCats(show).map(([c, L]) => { const n = L.filter(x => BUYO.sel[x.id]).length; return `<div class="card" style="padding:6px 14px"><div class="kv" style="padding:6px 0 4px;align-items:center"><b>${esc(c)}</b>
+        <span style="white-space:nowrap">${n ? `<button class="chip" data-bcp="${esc(c)}">📋 Скопировать</button>${WAof(c) ? `<button class="chip on" data-bwa="${esc(c)}">WhatsApp</button>` : ''}` : ''}${ME.user.approver ? `<button class="chip" data-bph="${esc(c)}" title="номер WhatsApp поставщика">${WA[c] ? '✎' : '+ номер'}</button>` : ''}</span></div>
+      ${L.map(x => `<label class="fin-chk" style="cursor:pointer;align-items:center"><input type="checkbox" data-bsel="${esc(x.id)}" style="width:20px;height:20px;flex:none;margin:0" ${BUYO.sel[x.id] ? 'checked' : ''}>
+        <span style="flex:1;text-align:left">${esc(x.title)}<br><span class="${['neg', 'zero'].includes(grp(x)) ? 'check-bad' : 'muted'}" style="font-size:12px">осталось ${x.stock === null ? '?' : esc(x.stock)} ${esc(unitRu(x.unit))}${x.min ? ' · мин. ' + esc(x.min) : ''}${ME.user.approver && x.buy ? ' · ' + money(x.buy) : ''}</span></span>
+        <input type="number" inputmode="decimal" min="0" data-bq="${esc(x.id)}" value="${esc(BUYO.qty[x.id] ?? '')}" placeholder="кол-во" style="width:74px;flex:none;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit"></label>`).join('')}${WA[c] ? `<div class="muted" style="font-size:12px;padding:4px 0">WhatsApp поставщика: +${esc(WA[c])}</div>` : ''}</div>`; }).join('') || '<div class="card"><div class="muted">Нечего заказывать</div></div>'}
+    <div class="card">
+      ${ME.user.approver && sum ? `<div class="kv"><span>Сумма заказа по себестоимости</span><b>${money(Math.round(sum))}</b></div>` : ''}
+      <textarea id="boNote" rows="2" placeholder="комментарий: поставщик, срок, доставка" style="width:100%;box-sizing:border-box;margin-top:8px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:inherit">${esc(BUYO.note)}</textarea>
+      <div class="muted" style="font-size:13px;margin-top:8px">Текст заказа:</div>
+      <pre style="white-space:pre-wrap;font:inherit;font-size:13px;background:var(--field);padding:8px;border-radius:10px;margin:4px 0 0">${esc(O.text)}</pre>
+      <div class="btns"><button class="btn" id="boCopy" ${O.n ? '' : 'disabled'}>📋 Скопировать (для WhatsApp поставщику)</button>
+      <button class="btn sec" id="boSend" ${O.n ? '' : 'disabled'}>Отправить финансисту и собственнику (${O.n})</button></div></div>`;
+  document.getElementById('boBack').onclick = () => { BUYO.on = false; drawBuy(); };
+  $app.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { BUYO.all = b.dataset.ba === '1'; drawBuy(); });
+  $app.querySelectorAll('[data-bsel]').forEach(b => b.onchange = () => { BUYO.sel[b.dataset.bsel] = b.checked; drawBuy(); });
+  $app.querySelectorAll('[data-bq]').forEach(b => b.onchange = () => { BUYO.qty[b.dataset.bq] = b.value; if (b.value && !BUYO.sel[b.dataset.bq]) BUYO.sel[b.dataset.bq] = true; drawBuy(); });
+  const nt = document.getElementById('boNote'); nt.onchange = () => { BUYO.note = nt.value; drawBuy(); };
+  $app.querySelectorAll('[data-bcp]').forEach(b => b.onclick = async () => { BUYO.note = nt.value; const t = buyOrderText(b.dataset.bcp).text;
+    try { await navigator.clipboard.writeText(t); toast('Скопировано: ' + b.dataset.bcp); } catch (e) { toast('Не скопировалось'); } });
+  $app.querySelectorAll('[data-bwa]').forEach(b => b.onclick = () => { BUYO.note = nt.value; const c = b.dataset.bwa, t = buyOrderText(c).text;
+    const u = 'https://wa.me/' + WAof(c) + '?text=' + encodeURIComponent(t);
+    if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) Telegram.WebApp.openLink(u); else window.open(u, '_blank'); });
+  $app.querySelectorAll('[data-bph]').forEach(b => b.onclick = () => { const c = b.dataset.bph, v = prompt(c === '*' ? 'WhatsApp для всех заказов (пусто: убрать номер)' : 'Свой WhatsApp поставщика «' + c + '» (пусто: убрать, будет общий номер)', WA[c] ? '+' + WA[c] : '+7 ');
+    if (v === null) return; api('buyWa', { cat: c, phone: v }).then(x => { BUYDATA.wa = x.wa; toast(x.wa[c] ? 'Номер сохранён' : 'Номер убран'); drawBuy(); }).catch(e => toast(e.message)); });
+  document.getElementById('boCopy').onclick = async () => { BUYO.note = nt.value; const t = buyOrderText().text;
+    try { await navigator.clipboard.writeText(t); toast('Скопировано: вставьте в WhatsApp поставщику'); } catch (e) { toast('Не скопировалось: выделите текст выше и скопируйте'); } };
+  document.getElementById('boSend').onclick = () => { BUYO.note = nt.value; const T = buyOrderText();
+    api('stockOrder', { items: T.items, note: BUYO.note, supplier: 1 }).then(x => toast('Отправлено: ' + T.n + ' поз.')).catch(e => toast('Не отправилось: ' + e.message)); };
 }
 
 // ====== Расход без чека (форма) ======
@@ -6102,15 +6180,45 @@ function finOpsAccept() {
 }
 // ===== v40: «Деньги и мастера» (собственник) и «Что заканчивается» (администратор центра) =====
 function homeExtraEntry() {
-  ['moneyEntry', 'stockEntry'].forEach(i => { const o = document.getElementById(i); if (o) o.remove(); });
+  ['moneyEntry', 'stockEntry', 'visitsEntry'].forEach(i => { const o = document.getElementById(i); if (o) o.remove(); });
   if (!ME || !ME.user || ME.user.admin || TAB !== 'home' || CUR) return;
   if (ME.client && ME.client.mode === 'invoices') return;
   const card = (id, ico, t, sub, fn) => `<div class="card" id="${id}" onclick="${fn}" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">${ico}</span><div style="flex:1"><b>${t}</b><div class="muted" style="font-size:13px">${sub}</div></div><span class="muted">›</span></div>`;
   if (!ALT()) return;   // v112 без Altegio нет ни «Денег и мастеров», ни «Что заканчивается»
   const anchor = document.getElementById('botTip') || document.getElementById('chatEntry');
-  const html = ME.user.approver ? card('moneyEntry', '💰', 'Деньги и мастера', 'Хватит ли денег до конца месяца, выручка каждого мастера', 'openMoney()')
-    : card('stockEntry', '📦', 'Что заканчивается', 'Отметьте, что нужно заказать', 'openStock()');
+  const vis = card('visitsEntry', '🧾', 'Клиенты за день', 'Как тетрадь: по мастерам, кто сколько и как оплатил (из Altegio)', 'openVisits()');   // v168
+  const html = vis + (ME.user.approver ? card('moneyEntry', '💰', 'Деньги и мастера', 'Хватит ли денег до конца месяца, выручка каждого мастера', 'openMoney()')
+    : card('stockEntry', '📦', 'Что заканчивается', 'Отметьте, что нужно заказать', 'openStock()'));
   if (anchor) anchor.insertAdjacentHTML('afterend', html); else $app.insertAdjacentHTML('afterbegin', html);
+}
+// v168 «Клиенты за день»: записи Altegio по мастерам, сумма и касса оплаты у каждой записи (только чтение)
+const VIS = { d: '', data: null };
+function openVisits(d) { TAB = 'visits'; VIS.d = d || VIS.d || ymd(new Date()); VIS.data = null; drawVisits(); window.scrollTo(0, 0); loadVisits(false); }
+function loadVisits(fresh) { const want = VIS.d; VIS.data = null; drawVisits();
+  api('dayVisits', { date: VIS.d, fresh: fresh ? 1 : 0 }).then(r => { if (VIS.d !== want) return; VIS.data = r; drawVisits(); }).catch(e => { VIS.data = { err: e.message }; drawVisits(); }); }
+function drawVisits() {
+  if (TAB !== 'visits') return;
+  const x = VIS.data, t0 = ymd(new Date()), t1 = ymd(new Date(Date.now() - 864e5)), dm = d => d.slice(8) + '.' + d.slice(5, 7);
+  const head = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div><h1>Клиенты за день</h1>
+    <div class="chips"><button class="chip ${VIS.d === t0 ? 'on' : ''}" onclick="VIS.d='${t0}';loadVisits()">Сегодня</button><button class="chip ${VIS.d === t1 ? 'on' : ''}" onclick="VIS.d='${t1}';loadVisits()">Вчера</button>
+    <input type="date" value="${VIS.d}" max="${t0}" onchange="if(this.value){VIS.d=this.value;loadVisits()}" style="padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit"></div>`;
+  if (!x) { $app.innerHTML = head + '<div class="card"><div class="muted">Загружаю из Altegio…</div></div>'; return; }
+  if (x.err) { $app.innerHTML = head + `<div class="card"><div class="muted">${esc(x.err)}</div></div>`; return; }
+  const by = {}; x.visits.forEach(v => { (by[v.staff] = by[v.staff] || []).push(v); });
+  const pay = v => v.paid.length ? v.paid.map(p => `<span style="white-space:nowrap"><b>${tg0(p.sum)}</b> <span class="chip on" style="padding:1px 7px;font-size:11px;margin:0">${p.kind === 'cash' ? 'Нал' : esc(p.kassa === 'Расчетный счет' ? 'Безнал' : p.kassa)}</span></span>`).join(' ')
+    : v.att === -1 ? '<span class="muted">не пришёл</span>' : v.att === 1 ? (v.price ? '<span class="check-bad">не оплачено</span>' : '<span class="muted">0</span>') : `<span class="muted">${tg0(v.price)} · ожидается</span>`;
+  const row = v => `<div class="lowitem" style="align-items:flex-start;${v.att === -1 ? 'opacity:.5' : ''}"><span style="text-align:left"><b style="color:var(--accent,#0f766e)">${esc(v.t)}</b> <b ${v.att === -1 ? 'style="text-decoration:line-through"' : ''}>${esc(v.client)}</b><br><span class="muted" style="font-size:12px">${esc(v.svc || 'без услуги')}${v.goods ? ' + товар' : ''}</span></span><span style="text-align:right">${pay(v)}</span></div>`;
+  const T = x.tot, K = Object.entries(T.kassa || {});
+  $app.innerHTML = head + `
+    <div class="card"><div class="kv"><span>Наличные</span><b>${tg0(T.cash)}</b></div><div class="kv"><span>Безнал${K.filter(([k]) => !/касс/i.test(k)).length > 1 ? '' : ' (Kaspi QR, Халык)'}</span><b>${tg0(T.bank)}</b></div>
+      ${K.length > 2 ? K.map(([k, v]) => `<div class="kv muted" style="font-size:13px"><span>${esc(k)}</span><span>${tg0(v)}</span></div>`).join('') : ''}
+      <div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><b>Всего за ${dm(x.date)}</b><b>${tg0(T.cash + T.bank)}</b></div>
+      <div class="muted" style="font-size:13px;margin-top:4px">Пришли ${x.came}${x.noShow ? ' · не пришли ' + x.noShow : ''}${x.unpaid ? ` · <span class="check-bad">без оплаты ${x.unpaid}</span>` : ''}</div></div>
+    ${Object.keys(by).map(st => { const L = by[st], sum = L.reduce((a, v) => a + v.paid.reduce((b, p) => b + p.sum, 0), 0);
+      return `<div class="card" style="padding:6px 14px"><div class="kv" style="padding:6px 0 4px"><b>${esc(st)}</b><span class="muted" style="font-size:13px">${L.filter(v => v.att === 1).length} кл. · ${tg0(sum)}</span></div>${L.map(row).join('')}</div>`; }).join('') || '<div class="card"><div class="muted">Записей нет</div></div>'}
+    ${x.other.length ? `<div class="card" style="padding:6px 14px"><div style="padding:6px 0 4px"><b>Оплаты без записи этого дня</b></div>${x.other.map(p => `<div class="lowitem"><span>${esc(p.client || p.what || 'оплата')}${p.client && p.what ? ' <span class="muted" style="font-size:12px">' + esc(p.what) + '</span>' : ''}</span><span><b>${tg0(p.sum)}</b> ${p.kind === 'cash' ? 'Нал' : 'Безнал'}</span></div>`).join('')}</div>` : ''}
+    <div class="muted" style="margin:8px 6px;font-size:12px">Из Altegio, обновлено в ${esc(x.at)}. Если сумма или касса не та, исправьте оплату в Altegio и нажмите «Обновить».</div>
+    <div class="btns"><button class="btn sec" onclick="loadVisits(true)">Обновить</button></div>`;
 }
 const MONEY = { data: null, m: 'cur', staff: null };
 function openMoney() { TAB = 'money'; MONEY.data = null; MONEY.staff = null; drawMoney(); window.scrollTo(0, 0);
