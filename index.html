@@ -2550,8 +2550,8 @@ function tourSteps() {
     ['#tdAttn', 'Требует внимания', 'Что ждёт вас: вопросы, задачи, зарплата к выдаче. Нажмите на строку, и откроется нужное.'],
     ['#tdCash', 'Касса за сегодня', 'Оплаты клиентов приходят сами из Altegio. Нажмите на строку со значком ›, и откроется список: кто оплатил, у какого мастера, сколько. Нажмите ещё раз, и список свернётся.'],
     ['#tdCash', 'Расход и выдача', 'Потратили наличные или выдали аванс, бонус: «Записать расход или выдачу из кассы» внутри кассы. Вечером, когда всё внесено, нажмите «Закрыть день».'],
-    ['#homeVisitsAt', 'Клиенты за день', 'Как тетрадь: по мастерам, кто пришёл и как оплатил. Кнопка «Завтра»: кто записан и кто ещё не подтвердил.'],
-    ['#mineHead', 'Мой заработок', 'Сколько вы заработали за месяц на сегодня. Нажмите, и откроется расчёт.'],
+    ['#visitsEntry', 'Клиенты за день', 'Как тетрадь: по мастерам, кто пришёл и как оплатил. Кнопка «Завтра»: кто записан и кто ещё не подтвердил.'],
+    ['#mineHead', 'Мой заработок', 'Сколько вы заработали за месяц на сегодня. Нажмите, и откроется расчёт.', '.card'],
     ['#navFab', 'Плюс', 'Создать с любой страницы: чек, расход из кассы, зарплату, аванс, заказ поставщику.'],
     [nav('docs'), 'Работа', 'Всё для работы по разделам: журнал операций, клиенты за день, ДДС в Excel, зарплата, закупка, ваши документы. Справа видно, что ждёт.'],
     [nav('ask'), 'Вопросы', 'Финансист спрашивает, что это за оплата. Выберите ответ и нажмите «Ответить». Здесь же переписка с финансистом.'],
@@ -2573,7 +2573,8 @@ function tour() {
   function place() {
     const el = steps[i][0], r = el.getBoundingClientRect(), H = innerHeight, p = 6;
     const bh = box.offsetHeight || 200;   // v68 окно с текстом не должно уходить под меню внизу
-    const top = Math.max(r.top - p, 4), bot = Math.min(r.bottom + p, H - 4, el.closest('nav') ? H : Math.max(H - bh - 100, top + 60));
+    const low = (r.top + r.bottom) / 2 > H / 2 && r.height < H * 0.5;   // v172 внизу экрана: окно с текстом сверху, подсветка целиком (не обрезать)
+    const top = Math.max(r.top - p, 4), bot = Math.min(r.bottom + p, H - 4, el.closest('nav') || low ? H : Math.max(H - bh - 100, top + 60));
     Object.assign(hole.style, { left: (r.left - p) + 'px', top: top + 'px', width: (r.width + 2 * p) + 'px', height: Math.max(bot - top, 20) + 'px' });
     if ((top + bot) / 2 < H / 2) { box.style.top = (bot + 12) + 'px'; box.style.bottom = ''; }
     else { box.style.bottom = (H - top + 12) + 'px'; box.style.top = ''; }
@@ -3143,8 +3144,9 @@ function cashHtml(c) {
   if (FINV || (VIEW_AS && A)) h += `<div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg)"><b>Выровнять кассу</b> <span class="muted" style="font-size:12px">видите только вы</span>
     <div class="muted" style="font-size:13px;margin:2px 0 6px">Сколько наличных было на начало дня. Дальше касса считается от этой суммы.</div>
     <div style="display:flex;gap:6px"><input id="stDay" type="date" max="${c.today}" value="${c.today}" style="flex:1.2"><input id="stSum" inputmode="numeric" placeholder="тг" style="flex:1"><button class="btn" id="stSave" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
-  if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Посчитано сегодня (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
-  h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, тг"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">${c.counted ? 'Пересчитать' : 'Сохранить'}</button></div>`;
+  h += `<div style="margin-top:10px"><b>Пересчитать кассу днём</b><div class="muted" style="font-size:12px">Проверка: впишите, сколько денег по факту, приложение покажет, сходится ли. День этим не закрывается.</div></div>`;   // v172 чтобы не путали с закрытием дня
+  if (c.counted) h += `<div class="kv" style="margin-top:6px"><span>Пересчитано днём (${esc(c.counted.at)})</span><b>${tg0(c.counted.sum)}</b></div>${c.expected !== null && !c.first ? `<div style="text-align:right">${diffTxt(c.counted.sum - c.expected)}</div>` : ''}`;
+  h += `<div style="display:flex;gap:6px;margin-top:8px"><input id="cashSum" inputmode="numeric" placeholder="сколько сейчас в кассе, тг"><button class="btn" id="cashSave" style="width:auto;padding:8px 12px">Проверить</button></div>`;
   if (A || FINV) h += `<div style="display:flex;gap:6px;margin-top:6px"><input id="takeSum" inputmode="numeric" placeholder="Собственник забрал, тг"><button class="btn sec" id="takeSave" style="width:auto;padding:8px 12px">Записать</button></div>`;
   // v169 (просьба Арайлым 10.12.2026): на главной только цифры, формы открываются по нажатию (и из «+»)
   h += `<div style="margin-top:10px;padding-top:4px;border-top:1px solid var(--line)">` + cashSub('form', '✍️ Записать расход или выдачу из кассы', '', '') + '</div>';
