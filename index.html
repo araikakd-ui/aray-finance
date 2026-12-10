@@ -712,6 +712,7 @@ function renderWork() {
   api('pay', { lite: 1 }).then(r => { const el = document.getElementById('wkPay'); if (!el || TAB !== 'work') return; const L = r.list || [], n = st => L.filter(x => x.st === st).length;
     el.innerHTML = n('Согласовано') ? bd(n('Согласовано') + ' выдать', 'g') : n('Возвращено') ? bd('поправить', 'r') : n('На согласовании') ? bd('на согласовании', 'n') : bd(); }).catch(() => {});
 }
+function dcVisits(d) { const b = TAB, ch = BACKTO ? BACKCH.concat([BACKTO]) : []; openVisits(d); BACKTO = b; BACKCH = ch; finBackBar(); if (tg) tg.BackButton.show(); }   // v175 из закрытия смены
 function wkVisits() { const b = TAB, ch = BACKTO ? BACKCH.concat([BACKTO]) : []; openVisits(); BACKTO = b; BACKCH = ch; finBackBar(); if (tg) tg.BackButton.show(); }
 
 // ====== Отчёты: ОПиУ, план-факт, ЗП собственницы, ДДС, рассрочки ======
@@ -3305,7 +3306,7 @@ function dlDayHtml(r, x) {
   const T = DLOG.tx && DLOG.tx.date === x.d ? DLOG.tx : null, mode = DLOG.mode || 'sec';
   const row = (t, a, sub, k, sum, cls) => `<div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start">
     <span class="muted" style="font-size:13px">${t || ''}</span><span>${a}${sub ? `<div class="muted" style="font-size:12px">${sub}</div>` : ''}</span><span class="muted" style="font-size:12px">${k || ''}</span><b class="${cls || ''}" style="text-align:right">${sum}</b></div>`;
-  const inc = (T && !T.err ? T.items.map(i => ({ t: i.t, a: i.who || 'Оплата', sub: [i.m, i.c].filter(Boolean).map(esc).join(' · '), k: i.k, sum: i.a, in: true })) : [])
+  const inc = (T && !T.err ? T.items.map(i => ({ t: i.t, a: i.who || 'Оплата', sub: [i.m, i.c].filter(Boolean).map(esc).join(' · '), k: i.k + (i.acc ? ' · ' + i.acc : ''), sum: i.a, in: true })) : [])
     .concat((x.put || []).map(y => ({ t: '', a: 'Внесено в кассу', sub: esc(y.note), k: 'Наличные', sum: y.sum, in: true })));   // v145
   const out = x.docs.map(y => ({ t: y.t, a: esc(y.what || y.id), sub: [y.cat && y.cat !== y.what ? y.cat : '', y.note, y.by].filter(Boolean).map(esc).join(' · '), k: y.pay, sum: y.sum, id: y.id }))   // v160 комментарий и кто внёс
     .concat(x.gave.map(y => ({ t: y.t, a: esc(y.note), sub: 'выдано из кассы', k: 'Наличные', sum: y.sum })))
@@ -3384,26 +3385,28 @@ function renderClose() {
   const D = DCDAY, dd = D.slice(8, 10) + '.' + D.slice(5, 7) + '.' + D.slice(0, 4), back = D !== now, q = back ? { date: D } : {};
   const chip = (d, t) => `<button class="chip ${D === d ? 'on' : ''}" onclick="DCDAY='${d}';renderClose()">${t}</button>`;
   $app.innerHTML = `<h1>Закрытие смены ${dd}</h1><div class="chips" style="margin:-2px 0 8px;align-items:center">${chip(now, 'Сегодня')}${chip(yst, 'Вчера')}${ME.user.admin ? `<input type="date" max="${now}" value="${D}" onchange="if(this.value){DCDAY=this.value;renderClose()}" style="width:auto;padding:5px 8px;font-size:13px">` : ''}</div>
-    <div class="muted" style="margin:0 0 10px">${back ? '<b>Прошлый день.</b> Всё, что внесёте здесь, запишется на ' + dd + '. ' : ''}<ol style="margin:4px 0 0;padding-left:20px"><li>Проверьте приходы: если в Kaspi или банке пришло другое, впишите.</li><li>Внесите расходы и выдачи, которые не успели днём.</li><li>Пересчитайте наличные и закройте смену.</li></ol></div><div id="dcBox"><div class="card muted">Собираю день…</div></div>`;
+    <div class="muted" style="margin:0 0 10px">${back ? '<b>Прошлый день.</b> Всё, что внесёте здесь, запишется на ' + dd + '. ' : ''}<ol style="margin:4px 0 0;padding-left:20px"><li>Проверьте приходы: у безнала должно быть отмечено, куда пришли деньги.</li><li>Внесите расходы и выдачи, которые не успели днём.</li><li>Пересчитайте наличные и закройте смену.</li></ol></div><div id="dcBox"><div class="card muted">Собираю день…</div></div>`;
   const kc = ckey('cash', q), ki = ckey('income', Object.assign({ period: 'today' }, q));
-  let c = cget(kc), inc = cget(ki);
-  const draw = () => { if (TAB === 'close' && c && DCDAY === D) dcDraw(c, inc); };
+  let c = cget(kc), inc = cget(ki), vis = null;
+  const draw = () => { if (TAB === 'close' && c && DCDAY === D) dcDraw(c, inc, vis); };
+  if (ALT()) api('dayVisits', { date: D }).then(r => { vis = r; draw(); }).catch(() => {});   // v175 безнал по счетам из отметок
   draw();
   api('cash', q).then(r => { c = r; cput(kc, r); draw(); }).catch(e => { if (!c && DCDAY === D) document.getElementById('dcBox').innerHTML = `<div class="card muted">${esc(e.message)}</div>`; });
   api('income', Object.assign({ period: 'today' }, q)).then(r => { inc = r; cput(ki, r); draw(); }).catch(e => { inc = { err: e.message }; draw(); });
 }
-function dcDraw(c, inc) {
+function dcDraw(c, inc, vis) {
   const box = document.getElementById('dcBox'); if (!box || box.contains(document.activeElement)) return;
   const S = a => (a || []).reduce((x, y) => x + y.sum, 0), dm = d => d.slice(8, 10) + '.' + d.slice(5, 7);
   const td = c.todayDocs || [], G = c.gave || [];
   let h = `<div class="card"><div class="kv"><span>На начало наличными</span><b>${c.first || !c.last ? 'первый подсчёт' : tg0(c.last.sum)}</b></div>${c.last && !c.first ? `<div class="muted" style="font-size:12px">посчитано ${dm(c.last.date)}</div>` : ''}</div>`;
-  h += `<div class="card"><b>1. Приходы</b><div class="muted" style="font-size:13px;margin:2px 0 6px">${ALT() ? 'Сколько прошло в Altegio. ' : ''}Если в Kaspi или банке пришло другое, впишите сколько. Совпадает: оставьте пустым. Наличные сверяются пересчётом кассы ниже.</div>`;
+  h += `<div class="card"><b>1. Приходы</b><div class="muted" style="font-size:13px;margin:2px 0 6px">${ALT() ? 'Сколько прошло в Altegio.' : ''}</div>`;
   if (!inc) h += `<div class="muted">${ALT() ? 'Загружаю из Altegio…' : 'Загружаю…'}</div>`;
   else if (inc.err) h += `<div class="muted">Altegio: ${esc(inc.err)}</div>`;
   else {
-    h += inc.items.map((x, k) => `<div class="kv" style="align-items:center"><span>${x.kind === 'cash' ? '💵' : '💳'} ${esc(x.name)}</span><span style="display:flex;gap:8px;align-items:center"><b>${tg0(x.sum)}</b>${x.kind === 'cash' ? '' : `<input data-dcf="${k}" inputmode="numeric" placeholder="если иначе" style="width:96px;padding:6px 8px">`}</span></div>`).join('');
+    const sp = vis && !vis.err ? baccTot(vis) : null, nb = inc.items.filter(x => x.kind !== 'cash').length;   // v175 безнал по счетам из отметок в «Клиентах за день»
+    h += inc.items.map(x => `<div class="kv" style="align-items:center"><span>${x.kind === 'cash' ? '💵' : '💳'} ${esc(x.name)}${x.kind === 'cash' ? '<div class="muted" style="font-size:12px">сверится пересчётом кассы ниже</div>' : ''}</span><b>${tg0(x.sum)}</b></div>`
+      + (x.kind !== 'cash' && x.sum && nb === 1 ? (sp ? baccLine(sp, true) + (sp.un ? `<div style="font-size:13px;margin:0 0 4px"><a href="#" onclick="dcVisits('${c.today}');return false">Отметить в «Клиентах за день» ›</a></div>` : '') : `<div class="muted" style="font-size:12px">${ALT() ? 'Считаю по счетам…' : ''}</div>`) : '')).join('');
     h += `<div class="kv"><span><b>Итого</b></span><b class="gold">${tg0(inc.total)}</b></div>`;
-    if (inc.items.some(x => x.kind !== 'cash')) h += `<div class="kv" style="align-items:center"><span>Из них переводом на Kaspi Gold<div class="muted" style="font-size:12px">если клиенты переводили на Kaspi Gold, впишите сколько</div></span><input id="dcKg" inputmode="numeric" placeholder="тг" style="width:96px;padding:6px 8px"></div>`;   // v173
   }
   h += '</div>';
   const back = !!c.back, dd = c.today.slice(8, 10) + '.' + c.today.slice(5, 7) + '.' + c.today.slice(0, 4);
@@ -6427,11 +6430,27 @@ const VIS = { d: '', data: null };
 function openVisits(d) { TAB = 'visits'; VIS.d = d || VIS.d || ymd(new Date()); VIS.data = null; drawVisits(); window.scrollTo(0, 0); loadVisits(false); }
 function loadVisits(fresh) { const want = VIS.d; VIS.data = null; drawVisits();
   api('dayVisits', { date: VIS.d, fresh: fresh ? 1 : 0 }).then(r => { if (VIS.d !== want) return; VIS.data = r; drawVisits(); }).catch(e => { VIS.data = { err: e.message }; drawVisits(); }); }
+// v175 куда пришёл безнал (Kaspi Pay, Kaspi Gold, Halyk): отметка у каждой безналичной оплаты, разбивка складывается сама
+const BACC = ['Kaspi Pay', 'Kaspi Gold', 'Halyk'];
+function baccPays(x) { const L = []; (x.visits || []).forEach(v => (v.paid || []).forEach(p => { if (p.kind === 'bank' && p.tx) L.push(Object.assign(p, { _c: v.client })); })); (x.other || []).forEach(p => { if (p.kind === 'bank' && p.tx) L.push(Object.assign(p, { _c: p.client || p.what })); }); return L; }
+function baccTot(x) { const a = {}; let un = 0, uns = 0; baccPays(x).forEach(p => { if (p.acc) a[p.acc] = (a[p.acc] || 0) + p.sum; else { un++; uns += p.sum; } }); return { acc: a, un: un, unSum: uns }; }
+function baccLine(sp, big) { const L = BACC.filter(k => sp.acc[k]).map(k => `${k} <b>${tg0(sp.acc[k])}</b>`); if (sp.un) L.push(`<span class="check-bad">не отмечено ${sp.un} на ${tg0(sp.unSum)}</span>`); return L.length ? `<div class="muted" style="font-size:${big ? 13 : 12}px;margin:2px 0 4px">${L.join(' · ')}</div>` : ''; }
+function baccCan(d) { return !VIEW_AS && d <= ymd(new Date()) && (ME.user.admin || d >= ymd(new Date(Date.now() - 864e5))); }
+function baccChips(p, d, many) { if (p.kind !== 'bank' || !p.tx) return ''; const can = baccCan(d);
+  if (!can) return p.acc ? `<div style="text-align:right;font-size:12px" class="muted">пришло: ${esc(p.acc)}</div>` : '';
+  return `<div class="chips" style="justify-content:flex-end;margin:2px 0 4px;gap:4px">${many ? `<span class="muted" style="font-size:12px;align-self:center">${tg0(p.sum)}:</span>` : p.acc ? '' : '<span class="muted" style="font-size:12px;align-self:center">куда пришло?</span>'}${BACC.map(k => `<button class="chip ${p.acc === k ? 'on' : ''}" style="padding:2px 8px;font-size:12px;margin:0" data-bacc="${esc(k)}" data-tx="${esc(p.tx)}">${k}</button>`).join('')}</div>`; }
+function baccBind(root, x, d, redraw) {
+  root.querySelectorAll('[data-bacc]').forEach(b => b.onclick = async ev => { ev.stopPropagation();
+    const p = baccPays(x).find(q => q.tx === b.dataset.tx); if (!p) return;
+    const old = p.acc || '', acc = old === b.dataset.bacc ? '' : b.dataset.bacc; p.acc = acc; redraw();
+    try { await api('bankAcc', { date: d, tx: p.tx, acc: acc, sum: p.sum, who: p._c || '' }); }
+    catch (e) { p.acc = old; redraw(); if (e.message !== 'no_access') toast(e.message); } });
+}
 function drawVisits() {
   if (TAB !== 'visits') return;
   const x = VIS.data, t0 = ymd(new Date()), t1 = ymd(new Date(Date.now() - 864e5)), dm = d => d.slice(8) + '.' + d.slice(5, 7);
   const t2 = ymd(new Date(Date.now() + 864e5)), lim = ymd(new Date(Date.now() + 14 * 864e5)), fut = VIS.d > t0;   // v171 «Завтра»: кто записан
-  const head = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="BACKTO ? goBack() : go('home')">‹ Назад</button></div><h1>${fut ? 'Записи на ' + dm(VIS.d) : 'Клиенты за день'}</h1>
+  const head = `${BACKTO ? '' : `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="go('home')">‹ Назад</button></div>`}<h1>${fut ? 'Записи на ' + dm(VIS.d) : 'Клиенты за день'}</h1>
     <div class="chips"><button class="chip ${VIS.d === t0 ? 'on' : ''}" onclick="VIS.d='${t0}';loadVisits()">Сегодня</button><button class="chip ${VIS.d === t1 ? 'on' : ''}" onclick="VIS.d='${t1}';loadVisits()">Вчера</button><button class="chip ${VIS.d === t2 ? 'on' : ''}" onclick="VIS.d='${t2}';loadVisits()">Завтра</button>
     <input type="date" value="${VIS.d}" max="${lim}" onchange="if(this.value){VIS.d=this.value;loadVisits()}" style="padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit"></div>`;
   if (!x) { $app.innerHTML = head + '<div class="card"><div class="muted">Загружаю из Altegio…</div></div>'; return; }
@@ -6439,7 +6458,7 @@ function drawVisits() {
   const by = {}; x.visits.forEach(v => { (by[v.staff] = by[v.staff] || []).push(v); });
   const pay = v => v.paid.length ? v.paid.map(p => `<span style="white-space:nowrap"><b>${tg0(p.sum)}</b> <span class="chip on" style="padding:1px 7px;font-size:11px;margin:0">${p.kind === 'cash' ? 'Нал' : esc(p.kassa === 'Расчетный счет' ? 'Безнал' : p.kassa)}</span></span>`).join(' ')
     : v.att === -1 ? '<span class="muted">не пришёл</span>' : v.att === 1 ? (v.price ? '<span class="check-bad">не оплачено</span>' : '<span class="muted">0</span>') : fut ? `<span class="muted">${tg0(v.price)}</span> ${v.conf ? '<span class="under" style="font-size:12px">подтвердил</span>' : '<span class="check-bad" style="font-size:12px">не подтвердил</span>'}` : `<span class="muted">${tg0(v.price)} · ожидается</span>`;
-  const row = v => `<div class="lowitem" style="align-items:flex-start;${v.att === -1 ? 'opacity:.5' : ''}"><span style="text-align:left"><b style="color:var(--accent,#0f766e)">${esc(v.t)}</b> <b ${v.att === -1 ? 'style="text-decoration:line-through"' : ''}>${esc(v.client)}</b><br><span class="muted" style="font-size:12px">${esc(v.svc || 'без услуги')}${v.goods ? ' + товар' : ''}</span></span><span style="text-align:right">${pay(v)}</span></div>`;
+  const row = v => `<div class="lowitem" style="align-items:flex-start;${v.att === -1 ? 'opacity:.5' : ''}"><span style="text-align:left"><b style="color:var(--accent,#0f766e)">${esc(v.t)}</b> <b ${v.att === -1 ? 'style="text-decoration:line-through"' : ''}>${esc(v.client)}</b><br><span class="muted" style="font-size:12px">${esc(v.svc || 'без услуги')}${v.goods ? ' + товар' : ''}</span></span><span style="text-align:right">${pay(v)}</span></div>${fut ? '' : (v.paid || []).map(p => baccChips(p, VIS.d, v.paid.filter(q => q.kind === 'bank').length > 1)).join('')}`;
   const T = x.tot, K = Object.entries(T.kassa || {});
   if (x.future) { const L = x.visits.filter(v => v.att !== -1), nc = L.filter(v => !v.conf).length;
     $app.innerHTML = head + `<div class="card"><div class="kv"><span>Записано</span><b>${L.length}</b></div><div class="kv"><span>По записям на сумму</span><b>${tg0(L.reduce((a, v) => a + v.price, 0))}</b></div>
@@ -6448,15 +6467,16 @@ function drawVisits() {
       <div class="muted" style="margin:8px 6px;font-size:12px">Из Altegio, обновлено в ${esc(x.at)}. Сумма по записи: сколько стоят услуги, оплаты будут в день визита.</div>
       <div class="btns"><button class="btn sec" onclick="loadVisits(true)">Обновить</button></div>`; return; }
   $app.innerHTML = head + `
-    <div class="card"><div class="kv"><span>Наличные</span><b>${tg0(T.cash)}</b></div><div class="kv"><span>Безнал${K.filter(([k]) => !/касс/i.test(k)).length > 1 ? '' : ' (Kaspi QR, Халык)'}</span><b>${tg0(T.bank)}</b></div>
+    <div class="card"><div class="kv"><span>Наличные</span><b>${tg0(T.cash)}</b></div><div class="kv"><span>Безнал</span><b>${tg0(T.bank)}</b></div>${T.bank ? baccLine(baccTot(x), true) : ''}
       ${K.length > 2 ? K.map(([k, v]) => `<div class="kv muted" style="font-size:13px"><span>${esc(k)}</span><span>${tg0(v)}</span></div>`).join('') : ''}
       <div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><b>Всего за ${dm(x.date)}</b><b>${tg0(T.cash + T.bank)}</b></div>
       <div class="muted" style="font-size:13px;margin-top:4px">Пришли ${x.came}${x.noShow ? ' · не пришли ' + x.noShow : ''}${x.unpaid ? ` · <span class="check-bad">без оплаты ${x.unpaid}</span>` : ''}</div></div>
     ${Object.keys(by).map(st => { const L = by[st], sum = L.reduce((a, v) => a + v.paid.reduce((b, p) => b + p.sum, 0), 0);
       return `<div class="card" style="padding:6px 14px"><div class="kv" style="padding:6px 0 4px"><b>${esc(st)}</b><span class="muted" style="font-size:13px">${L.filter(v => v.att === 1).length} кл. · ${tg0(sum)}</span></div>${L.map(row).join('')}</div>`; }).join('') || '<div class="card"><div class="muted">Записей нет</div></div>'}
-    ${x.other.length ? `<div class="card" style="padding:6px 14px"><div style="padding:6px 0 4px"><b>Оплаты без записи этого дня</b></div>${x.other.map(p => `<div class="lowitem"><span>${esc(p.client || p.what || 'оплата')}${p.client && p.what ? ' <span class="muted" style="font-size:12px">' + esc(p.what) + '</span>' : ''}</span><span><b>${tg0(p.sum)}</b> ${p.kind === 'cash' ? 'Нал' : 'Безнал'}</span></div>`).join('')}</div>` : ''}
-    <div class="muted" style="margin:8px 6px;font-size:12px">Из Altegio, обновлено в ${esc(x.at)}. Если сумма или касса не та, исправьте оплату в Altegio и нажмите «Обновить».</div>
+    ${x.other.length ? `<div class="card" style="padding:6px 14px"><div style="padding:6px 0 4px"><b>Оплаты без записи этого дня</b></div>${x.other.map(p => `<div class="lowitem"><span>${esc(p.client || p.what || 'оплата')}${p.client && p.what ? ' <span class="muted" style="font-size:12px">' + esc(p.what) + '</span>' : ''}</span><span><b>${tg0(p.sum)}</b> ${p.kind === 'cash' ? 'Нал' : 'Безнал'}</span></div>${baccChips(p, VIS.d)}`).join('')}</div>` : ''}
+    <div class="muted" style="margin:8px 6px;font-size:12px">Из Altegio, обновлено в ${esc(x.at)}. Если сумма или касса не та, исправьте оплату в Altegio и нажмите «Обновить».${T.bank ? ' У безнала отметьте, куда пришли деньги: Kaspi Pay, Kaspi Gold или Halyk.' : ''}</div>
     <div class="btns"><button class="btn sec" onclick="loadVisits(true)">Обновить</button></div>`;
+  baccBind($app, x, VIS.d, drawVisits);
 }
 const MONEY = { data: null, m: 'cur', staff: null };
 function openMoney() { TAB = 'money'; MONEY.data = null; MONEY.staff = null; drawMoney(); window.scrollTo(0, 0);
