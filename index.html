@@ -2947,7 +2947,7 @@ function cashHtml(c) {
     h += `<div class="kv"><span>Было в кассе (${esc(c.last.date.slice(8, 10))}.${esc(c.last.date.slice(5, 7))})</span><b>${tg0(c.last.sum)}</b></div>`;
     h += c.revenue === null ? `<div class="muted">Наличная выручка из Altegio не пришла${c.revErr ? ': ' + esc(c.revErr) : ''}</div>` : `<div class="kv"><span>+ Наличными по Altegio ${per}</span><b>${tg0(c.revenue)}</b></div>`;
     h += `<div class="kv"><span>− Расходы наличными</span><b>${tg0(S(c.expenses))}</b></div>`;
-    h += c.expenses.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)} · ${tg0(x.sum)}</div>`).join('');
+    h += c.expenses.map(x => `<div class="muted" style="padding-left:12px">${esc(x.what || x.id)}${x.note ? ': ' + esc(x.note) : ''} · ${tg0(x.sum)}</div>`).join('');   // v160
     h += `<div class="kv"><span>− Забрал собственник</span><b>${tg0(S(c.taken))}</b></div>`;
     const P = c.putIn || [];   // v145 внесено в кассу
     if (P.length) h += `<div class="kv"><span>+ Внесено в кассу</span><b>${tg0(S(P))}</b></div>` + P.map(x => `<div class="muted" style="padding-left:12px">${esc(x.note)} · ${tg0(x.sum)}</div>`).join('');
@@ -3134,7 +3134,7 @@ function dlDayHtml(r, x) {
     <span class="muted" style="font-size:13px">${t || ''}</span><span>${a}${sub ? `<div class="muted" style="font-size:12px">${sub}</div>` : ''}</span><span class="muted" style="font-size:12px">${k || ''}</span><b class="${cls || ''}" style="text-align:right">${sum}</b></div>`;
   const inc = (T && !T.err ? T.items.map(i => ({ t: i.t, a: i.who || 'Оплата', sub: [i.m, i.c].filter(Boolean).map(esc).join(' · '), k: i.k, sum: i.a, in: true })) : [])
     .concat((x.put || []).map(y => ({ t: '', a: 'Внесено в кассу', sub: esc(y.note), k: 'Наличные', sum: y.sum, in: true })));   // v145
-  const out = x.docs.map(y => ({ t: y.t, a: esc(y.what || y.id), sub: esc(y.cat && y.cat !== y.what ? y.cat : ''), k: y.pay, sum: y.sum, id: y.id }))
+  const out = x.docs.map(y => ({ t: y.t, a: esc(y.what || y.id), sub: [y.cat && y.cat !== y.what ? y.cat : '', y.note, y.by].filter(Boolean).map(esc).join(' · '), k: y.pay, sum: y.sum, id: y.id }))   // v160 комментарий и кто внёс
     .concat(x.gave.map(y => ({ t: y.t, a: esc(y.note), sub: 'выдано из кассы', k: 'Наличные', sum: y.sum })))
     .concat(x.took.map(y => ({ t: y.t, a: 'Забрал собственник', sub: 'из кассы', k: 'Наличные', sum: y.sum })));
   const sIn = x.incT !== null && x.incT !== undefined ? x.incT + (x.pt || 0) : inc.reduce((a, y) => a + y.sum, 0), sOut = out.reduce((a, y) => a + y.sum, 0);
@@ -3213,7 +3213,7 @@ function dcDraw(c, inc) {
     h += `<div class="kv"><span><b>Итого</b></span><b class="gold">${tg0(inc.total)}</b></div>`;
   }
   h += '</div>';
-  h += `<div class="card"><b>2. Расходы сегодня</b>${td.length ? td.map(x => `<div class="kv"><span>${esc(x.what || x.id)} <span class="muted">· ${esc(x.payment || '')}</span></span><b>${tg0(x.sum)}</b></div>`).join('') + `<div class="kv"><span><b>Всего</b></span><b>${tg0(S(td))}</b></div>` : '<div class="muted" style="margin:4px 0">Пока ничего не внесено</div>'}
+  h += `<div class="card"><b>2. Расходы сегодня</b>${td.length ? td.map(x => `<div class="kv"><span>${esc(x.what || x.id)} <span class="muted">· ${esc(x.payment || '')}</span>${x.note || x.t ? `<div class="muted" style="font-size:12px">${esc([x.note, x.t ? (x.by ? x.by + ', ' : '') + x.t : ''].filter(Boolean).join(' · '))}</div>` : ''}</span><b>${tg0(x.sum)}</b></div>`).join('') + `<div class="kv"><span><b>Всего</b></span><b>${tg0(S(td))}</b></div>` : '<div class="muted" style="margin:4px 0">Пока ничего не внесено</div>'}
     <button class="btn sec" style="margin-top:8px" onclick="goFrom('manual')">+ Добавить расход</button></div>`;
   h += `<div class="card"><b>3. Выдано из кассы</b>${G.length ? G.map(x => `<div class="kv"><span>${esc(x.note)}</span><b>${tg0(x.sum)}</b></div>`).join('') : '<div class="muted" style="margin:4px 0">Ничего</div>'}
     <div class="muted" style="font-size:12px">ЗП, бонус или аванс наличными записывайте в карточке «Касса» на Сводке.</div></div>`;
