@@ -2257,7 +2257,7 @@ function drawBuy() {
       ${L.map(item).join('')}</div>`).join('') : '<div class="card"><div class="muted">Пусто</div></div>'}
     <div class="btns"><button class="btn" id="buyOrd">🧾 Сформировать заказ поставщику${cnt('need') ? ' (' + cnt('need') + ')' : ''}</button></div>
     <div class="muted" style="margin:8px 6px">Обновлено из Altegio: ${esc(r.synced || 'ещё не загружали')}</div>
-    ${ME.user.approver ? '<div class="btns"><button class="btn sec" id="sync">Обновить из Altegio</button></div>' : ''}`;
+    <div class="btns"><button class="btn sec" id="sync">🔄 Обновить из Altegio</button></div><div class="muted" style="margin:0 6px 8px;font-size:13px">Сами обновляются каждый час с 9 до 21. Внесли приход или списание в Altegio: нажмите, через минуту остатки будут свежие.</div>`;   // v196 кнопка у всех
   $app.querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { BUYF = b.dataset.bf; drawBuy(); });
   $app.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => { BUYS = b.dataset.bs; drawBuy(); });
   document.getElementById('buyOrd').onclick = () => {
@@ -2267,9 +2267,9 @@ function drawBuy() {
   };
   const sync = document.getElementById('sync');
   if (sync) sync.onclick = async () => {
-    sync.disabled = true; sync.textContent = 'Загружаю товары и справочники…';
-    try { const x = await api('syncAltegio'); toast(`Загружено товаров: ${x.goods}`); renderBuy(); }
-    catch (e) { toast(e.message); sync.disabled = false; sync.textContent = 'Обновить из Altegio'; }
+    sync.disabled = true; sync.textContent = 'Загружаю остатки из Altegio, около минуты…';
+    try { const x = await api('syncAltegio'); toast(x.fresh ? 'Остатки уже свежие, обновляли меньше 3 минут назад' : `Остатки обновлены, товаров: ${x.goods}`); renderBuy(); }
+    catch (e) { toast(e.message); sync.disabled = false; sync.textContent = '🔄 Обновить из Altegio'; }
   };
 }
 // заказ поставщику: отмечены «Купить» выбранного склада, количество из «желаемого остатка» Altegio (если задан), по категориям
