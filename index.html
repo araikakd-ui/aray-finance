@@ -841,10 +841,14 @@ function repRows(kind) {
   if (kind === 'plan') {
     const i = R.months.indexOf(R.factTo);
     const rows = [['План и факт за ' + mLabel(R.factTo)], [], ['Группа', 'Статья', 'План', 'Факт', 'Отклонение', 'Отклонение, %']];
+    const T = { rp: 0, rf: 0, ep: 0, ef: 0 };
     R.lines.filter(l => l.sec === 'ОПиУ').sort(ord).forEach(l => {
       const f = l.fact[i], pl = l.plan ? l.plan[i] : null; if (f === null && !pl) return;
+      const rev = l.grp === 'Выручка'; T[rev ? 'rp' : 'ep'] += pl || 0; T[rev ? 'rf' : 'ef'] += f || 0;
       rows.push([l.grp, l.name, pl || 0, f || 0, (f || 0) - (pl || 0), pl ? Math.round(((f || 0) / pl - 1) * 100) : '']);
     });
+    const tl = (n, p, f) => rows.push([n, '', p, f, f - p, p ? Math.round((f / p - 1) * 100) : '']);   // v181 итоги
+    rows.push([]); tl('Выручка всего', T.rp, T.rf); tl('Расходы всего', T.ep, T.ef); tl('Прибыль', T.rp - T.ep, T.rf - T.ef);
     return rows;
   }
   const sec = kind === 'pl' ? 'ОПиУ' : 'ДДС';
@@ -853,6 +857,18 @@ function repRows(kind) {
     const v = fi.map(i => l.fact[i] === null || l.fact[i] === undefined ? '' : l.fact[i]); if (v.every(x => x === '' || x === 0)) return;
     rows.push([l.grp, l.name].concat(v).concat(kind === 'pl' ? [v.reduce((a, x) => a + (+x || 0), 0)] : []));
   });
+  // v181 итоговые строки (решение Арайлым 11.12.2026): ОПиУ выручка, расходы, прибыль; ДДС поступления, выплаты, чистый поток от работы
+  const G = (f, i) => R.lines.filter(l => l.sec === sec && f(l)).reduce((a, l) => a + (+l.fact[i] || 0), 0), tot = a => a.reduce((x, y) => x + y, 0);
+  const tr = (n, a) => rows.push([n, ''].concat(a).concat(kind === 'pl' ? [tot(a)] : []));
+  rows.push([]);
+  if (kind === 'pl') {
+    const rv = fi.map(i => G(l => l.grp === 'Выручка', i)), ex = fi.map(i => G(l => l.grp !== 'Выручка', i));
+    tr('Выручка всего', rv); tr('Расходы всего', ex); tr('Прибыль', rv.map((x, k) => x - ex[k]));
+  } else {
+    const pin = fi.map(i => G(l => l.grp === 'Поступления', i)), pout = fi.map(i => G(l => l.grp === 'Выплаты', i));
+    tr('Поступления всего', pin); tr('Выплаты всего', pout); tr('Чистый поток от работы (поступления минус выплаты)', pin.map((x, k) => x - pout[k]));
+    if (R.mcheck) rows.push(['Проверка остатков', ''].concat(fm.map(m => chkText(R.mcheck[m]) || '')));   // v182
+  }
   return rows;
 }
 async function repExcel(kind) {
@@ -862,6 +878,20 @@ async function repExcel(kind) {
   catch (e) { toast('Не получилось: ' + e.message); }
 }
 
+// v182 строка «Проверка»: сходится ли остаток денег по каждому счёту за месяц (выписка: начало + операции = конец; касса: пересчёты)
+const CHK_ST = { ok: ['✓ сходится', 'under'], bad: ['не сходится', 'over'], none: ['нет выписки', 'muted'] };
+function chkText(c) { return !c ? '' : c.st === 'bad' ? 'не сходится на ' + nb(Math.abs(c.diff)) : CHK_ST[c.st][0]; }
+function chkRows(R, idx) {
+  const C = R.mcheck || {}, ms = idx.map(i => R.months[i]).filter(m => C[m]);
+  if (!ms.length) return '';
+  const all = ms.map(m => C[m]), bad = all.filter(c => c.st === 'bad'), st = bad.length ? 'bad' : all.some(c => c.st === 'none') ? 'none' : 'ok';
+  const sum = { st: st, diff: bad.reduce((a, c) => a + c.diff, 0) }, k = 'chk', open = isOpen(k);
+  const accT = a => a.st === 'bad' ? 'не сходится на ' + nb(Math.abs(a.diff)) + (a.start !== undefined ? ` <span class="muted">(${nb(a.start)} ${a.flow < 0 ? '−' : '+'} ${nb(Math.abs(a.flow))} ≠ ${nb(a.end)}, ${a.from.slice(8)}.${a.from.slice(5, 7)}-${a.to.slice(8)}.${a.to.slice(5, 7)})</span>` : a.days ? ` <span class="muted">(${a.days} дн. с пересчётом)</span>` : '')
+    : a.st === 'ok' ? '✓' : a.acc === 'Касса (наличные)' ? 'нет пересчёта' : 'нет выписки';
+  const body = open ? ms.map(m => `<tr class="sub"><td colspan="2"><b>${mLabel(m)}</b>: <span class="${CHK_ST[C[m].st][1]}">${chkText(C[m])}</span>`
+    + C[m].accs.map(a => `<div style="padding-left:14px;font-size:13px">${esc(a.acc)}: <span class="${CHK_ST[a.st][1]}">${accT(a)}</span></div>`).join('') + '</td></tr>').join('') : '';
+  return `<tr class="g tg" data-tg="${k}"><td>${arrow(open)}Проверка остатков</td><td class="n"><span class="${CHK_ST[st][1]}">${chkText(sum)}</span></td></tr>` + body;
+}
 function sumRange(arr, idx) { let s = 0, any = false; idx.forEach(i => { if (arr[i] !== null && arr[i] !== undefined) { s += arr[i]; any = true; } }); return any ? s : null; }
 
 // ---------- Свернуть / раскрыть (запоминается на этом телефоне, у каждого своё) ----------
@@ -1037,6 +1067,7 @@ function drawReports() {
       ${dBlock('Инвестиции', 'Оборудование')}
       ${dBlock('Финансы', PODO() ? 'Кредиты и собственница' : 'Кредиты и собственник')}
       <tr class="g"><td>Остаток на конец</td><td class="n">${tg0(endSum)}</td></tr>
+      ${chkRows(R, dIdx)}
     </tbody></table>
     ${PODO() ? '<div class="muted" style="margin-top:6px">Остаток это счёт Kaspi Pay: выручка с него каждый день уходит на карту собственника.</div>' : ''}` : '<div class="muted">За этот период движения денег нет (будет после внесения журнала).</div>';
   const L = loansCalc(R);
@@ -5477,8 +5508,8 @@ function taxDeadlines(days, tax) {
   const ou = m === 'tooour', our = /our$/.test(m), staff = has('staff'), add = (d, txt) => out.push({ d: d, t: txt });
   for (let k = -1; k <= Math.ceil(days / 28) + 1; k++) {
     const d = new Date(t0.getFullYear(), t0.getMonth() + k, 25), prev = MON[new Date(d.getFullYear(), d.getMonth() - 1, 1).getMonth()];
-    if (m === 'ip910') add(d, 'ОПВ, СО, ВОСМС ИП за себя за ' + prev + ': уплатить');
-    if (m === 'ipour') add(d, 'Соцналог 2 МРП, ОПВ, СО, ВОСМС ИП за себя за ' + prev + ': уплатить');
+    if (m === 'ip910') add(d, 'ОПВ, ОПВР, СО, ВОСМС ИП за себя за ' + prev + ': уплатить');
+    if (m === 'ipour') add(d, 'Соцналог 2 МРП, ОПВ, ОПВР, СО, ВОСМС ИП за себя за ' + prev + ': уплатить');
     if (staff) add(d, 'За работников за ' + prev + ': ИПН, ОПВ, ОПВР, СО, ВОСМС, ООСМС' + (our ? ', соцналог' : '') + ': уплатить');
     if (ou && has('adv')) add(d, 'Авансовый платёж по КПН за ' + MON[d.getMonth()] + ': уплатить');
   }
