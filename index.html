@@ -2776,8 +2776,37 @@ const stU = u => ({ pc: 'шт', pcs: 'шт', ml: 'мл', l: 'л', g: 'г', gr: '
 // v199 на продажу или расходник: по папке товара в Altegio («Расходники для процедур» → расходник, остальные папки → на продажу)
 const stKind = g => !g ? '' : /расход|материал|инструмент|одноразов/i.test(g.c || '') || !g.c ? 'srv' : 'sale';
 function stNum(v) { return Number(String(v || '').replace(/\s/g, '').replace(',', '.')) || 0; }
+// v201 (решение Арайлым 11.12.2026): товара нет в Altegio, создаём прямо из прихода. cb(g) получает новый товар в формате stockRefs.
+function stNewGood(goods, name, cb, price) {
+  const cats = [...new Set(goods.map(g => g.c).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+  const units = ['шт', 'уп', 'мл', 'г', 'л'];
+  let cat = '', unit = 'шт';
+  const ov = document.createElement('div'); ov.className = 'fab-ov';
+  ov.innerHTML = `<div class="fab-sh" style="max-height:88vh;overflow:auto"><div class="grab"></div>
+    <div class="row"><b style="font-size:20px">Новый товар в Altegio</b><button class="chip" data-x>Закрыть</button></div>
+    <div class="muted" style="font-size:14px;margin:4px 0 8px">Товар появится в Altegio сразу. Количество придёт этим приходом.</div>
+    <label class="f"><span>Название</span><input id="ngT" value="${esc(name || '')}" placeholder="как в накладной"></label>
+    <div class="f"><span>Единица</span><div class="chips" id="ngU" style="margin:0;flex-wrap:wrap">${units.map(u => `<button class="chip${u === unit ? ' on' : ''}" data-u="${u}">${u}</button>`).join('')}</div></div>
+    ${cats.length ? `<div class="f"><span>Папка в Altegio</span><div class="chips" id="ngC" style="margin:0;flex-wrap:wrap">${cats.map(c => `<button class="chip" data-c="${esc(c)}">📁 ${esc(c)}</button>`).join('')}</div></div>` : ''}
+    <label class="f"><span>Цена продажи клиенту, тг (если продаёте)</span><input id="ngP" inputmode="numeric" placeholder="можно потом"></label>
+    <button class="btn" id="ngGo" style="margin-top:8px">Создать в Altegio</button></div>`;
+  document.body.appendChild(ov);
+  ov.onclick = async e => {
+    if (e.target === ov || e.target.closest('[data-x]')) { ov.remove(); return; }
+    const u = e.target.closest('[data-u]'); if (u) { unit = u.dataset.u; ov.querySelectorAll('[data-u]').forEach(b => b.classList.toggle('on', b === u)); return; }
+    const c = e.target.closest('[data-c]'); if (c) { cat = c.dataset.c; ov.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b === c)); return; }
+    if (e.target.closest('#ngGo')) {
+      const t = document.getElementById('ngT').value.trim(); if (t.length < 2) { toast('Впишите название'); return; }
+      if (cats.length && !cat) { toast('Выберите папку'); return; }
+      const btn = document.getElementById('ngGo'); btn.disabled = true; btn.textContent = 'Создаю в Altegio…';
+      try { const r = await api('stockNewGood', { title: t, unit: unit, cat: cat, price: stNum(document.getElementById('ngP').value), buy: price || 0 });
+        if (!goods.some(g => String(g.id) === String(r.good.id))) goods.push(r.good);
+        ov.remove(); toast(r.existed ? 'Такой товар уже есть, выбрала его' : 'Товар создан в Altegio'); cb(r.good);
+      } catch (x) { btn.disabled = false; btn.textContent = 'Создать в Altegio'; alert(x.message); }
+    } };
+}
 // выбор товара: поиск + папки Altegio, cb(g)
-function stPick(goods, cb, sid) {
+function stPick(goods, cb, sid, onNew) {
   const cats = [...new Set(goods.map(g => g.c).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
   const ov = document.createElement('div'); ov.className = 'fab-ov';
   ov.innerHTML = `<div class="fab-sh" style="max-height:88vh;display:flex;flex-direction:column"><div class="grab"></div>
@@ -2792,11 +2821,13 @@ function stPick(goods, cb, sid) {
     const L = goods.filter(g => (!cat || g.c === cat) && q.every(w => g.t.toLowerCase().includes(w))).slice(0, 80);
     document.getElementById('spL').innerHTML = L.length ? L.map(g => { const h = sid ? stHave(g, sid) : null;
       return `<button class="fab-it" data-g="${esc(g.id)}" style="width:100%"><span><b>${esc(g.t)}</b><small>${g.c ? '📁 ' + esc(g.c) : ''}${h !== null ? ' · на складе ' + h + ' ' + esc(stU(g.u)) : ''}${g.b ? ' · закупка ' + money(g.b) : ''}</small></span></button>`; }).join('')
-      : '<div class="muted" style="padding:12px">Не нашли. Если товара нет в Altegio, сначала заведите его в Altegio, потом нажмите «Обновить из Altegio» в «Закупке».</div>';
+      : onNew ? '<div class="muted" style="padding:12px 12px 6px">Не нашли такого товара в Altegio.</div>' : '<div class="muted" style="padding:12px">Не нашли. Если товара нет в Altegio, сначала заведите его в Altegio, потом нажмите «Обновить из Altegio» в «Закупке».</div>';
+    if (onNew) document.getElementById('spL').insertAdjacentHTML('beforeend', `<button class="btn sec" data-new style="margin:8px 0">＋ Создать новый товар${q.length ? ` «${esc(document.getElementById('spQ').value.trim())}»` : ''}</button>`);
   };
   ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) ov.remove();
     const c = e.target.closest('[data-c]'); if (c) { cat = c.dataset.c; ov.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b === c)); draw(); }
-    const b = e.target.closest('[data-g]'); if (b) { ov.remove(); cb(goods.find(g => String(g.id) === b.dataset.g)); } };
+    const b = e.target.closest('[data-g]'); if (b) { ov.remove(); cb(goods.find(g => String(g.id) === b.dataset.g)); }
+    if (e.target.closest('[data-new]')) { const q = document.getElementById('spQ').value.trim(); ov.remove(); onNew(q); } };
   document.getElementById('spQ').oninput = draw; draw(); setTimeout(() => document.getElementById('spQ').focus(), 100);
 }
 async function renderStIn() {
@@ -2846,7 +2877,7 @@ async function renderStIn() {
       const warn = g && g.b && pr && (pr > g.b * 2 || pr < g.b / 2) ? `<div class="bad" style="font-size:13px">Цена ${money(pr)} за ${esc(stU(g.u))}, а прошлая закупка ${money(g.b)}. Проверьте.</div>` : '';
       return `<div class="card st-l" data-l="${i}">
         <div class="row st-g"><button class="chip" data-pick="${i}" style="text-align:left;flex:1;white-space:normal;margin-right:34px">${g ? '📦 ' + esc(g.t) + stRest(g, stNum(l.qty)) : '🔍 Выбрать товар из Altegio' + (l.name ? `<br><small class="muted">в накладной: ${esc(l.name)}</small>` : '')}</button>
-        </div>${lines.length > 1 ? `<button class="chip st-x" data-del="${i}">✕</button>` : ''}
+        </div>${g ? '' : `<button class="chip" data-new="${i}" style="margin-top:6px">＋ Нет в Altegio: создать товар</button>`}${lines.length > 1 ? `<button class="chip st-x" data-del="${i}">✕</button>` : ''}
         <div class="grid2" style="margin-top:8px">
           <label class="f"><span>Количество${g ? ', ' + esc(stU(g.u)) : ''}</span><input data-q="${i}" value="${esc(l.qty)}" inputmode="decimal" placeholder="0"></label>
           <label class="f"><span>Цена за шт, тг</span><input data-pr="${i}" value="${pr ? Math.round(pr * 100) / 100 : ''}" inputmode="decimal" placeholder="0"></label>
@@ -2861,11 +2892,14 @@ async function renderStIn() {
     if (t.dataset.su !== undefined) { l.sum = t.value; const q = stNum(l.qty); $app.querySelector(`[data-pr="${i}"]`).value = q ? Math.round(stNum(l.sum) / q * 100) / 100 : ''; }
     $('siT').textContent = money(tot()); };
   $('siL').onchange = () => drawL();
-  $('siL').onclick = e => { const p = e.target.closest('[data-pick]'), d = e.target.closest('[data-del]'), k = e.target.closest('[data-k]');
+  const setG = (i, g) => { gm[g.id] = g; lines[i].id = g.id; lines[i].kind = stKind(g); if (!stNum(lines[i].sum) && g.b && stNum(lines[i].qty)) lines[i].sum = g.b * stNum(lines[i].qty); drawL(); };
+  const newG = (i, q) => { const l = lines[i]; stNewGood(G, q || l.name || '', g => setG(i, g), stNum(l.qty) ? stNum(l.sum) / stNum(l.qty) : 0); };
+  $('siL').onclick = e => { const p = e.target.closest('[data-pick]'), d = e.target.closest('[data-del]'), k = e.target.closest('[data-k]'), nw = e.target.closest('[data-new]');
     if (k) { lines[+k.dataset.ki].kind = k.dataset.k; drawL(); return; }
-    if (p) stPick(G, g => { const i = +p.dataset.pick; lines[i].id = g.id; lines[i].kind = stKind(g); if (!stNum(lines[i].sum) && g.b && stNum(lines[i].qty)) lines[i].sum = g.b * stNum(lines[i].qty); drawL(); }, store);
+    if (nw) { newG(+nw.dataset.new); return; }
+    if (p) { const i = +p.dataset.pick; stPick(G, g => setG(i, g), store, q => newG(i, q)); }
     if (d) { lines.splice(+d.dataset.del, 1); drawL(); } };
-  $('siAdd').onclick = () => { lines.push({ id: '', kind: '', qty: '', sum: '' }); drawL(); const n = lines.length - 1; stPick(G, g => { lines[n].id = g.id; lines[n].kind = stKind(g); drawL(); }, store); };
+  $('siAdd').onclick = () => { lines.push({ id: '', kind: '', qty: '', sum: '' }); drawL(); const n = lines.length - 1; stPick(G, g => setG(n, g), store, q => newG(n, q)); };
   $('siS').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { store = b.dataset.s; drawS(); drawL(); } };
   $('siP').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { pay = b.dataset.p; drawP(); } };
   drawS(); drawP(); drawL();
