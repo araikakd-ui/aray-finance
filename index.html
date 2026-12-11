@@ -281,7 +281,7 @@
     body.wide-st .st-l .f { margin: 0; }
     body.wide-st .st-l .st-g { grid-column: 1; grid-row: 1; }
     body.wide-st .st-l .st-x { grid-column: 5; grid-row: 1; }
-    body.wide-st .st-l .st-w { grid-column: 1 / -1; }
+    body.wide-st .st-l .st-w, body.wide-st .st-l .st-k { grid-column: 1 / -1; }
     body.wide-st .st-h { display: grid !important; grid-template-columns: minmax(0, 3fr) 1fr 1fr 1fr 40px; gap: 10px; padding: 0 14px; font-size: 13px; color: var(--muted); }
     body.wide-st .st-l .f > span { display: none; }
     body.wide-st .st-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
@@ -568,7 +568,7 @@ async function viewAsOpen() {
 // обычный запрос ждём 1 минуту, долгий (распознавание, загрузка выписок, файлы, закрытие месяца) 3 минуты
 const API_LONG = ['upload', 'line', 'retry', 'approve', 'opsImport', 'invStatement', 'jourImport', 'sheetImport', 'workFiles', 'closeSend', 'closeMonth', 'closeFile',
   'repExport', 'dataExport', 'cashExport', 'sheetExport', 'invPdf', 'invExport', 'invRecon', 'packFile', 'opsReapply', 'assist', 'assistAct', 'syncAltegio', 'sendAltegio',
-  'clientAdd', 'clientExport', 'clientClose', 'opsXlsBack', 'finrepFull', 'ownerReport', 'stockIn', 'stockMove'];
+  'clientAdd', 'clientExport', 'clientClose', 'opsXlsBack', 'finrepFull', 'ownerReport', 'stockIn', 'stockMove', 'stockUse'];
 async function apiPost(action, body) {
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const tm = ctl ? setTimeout(() => ctl.abort(), API_LONG.indexOf(action) >= 0 ? 180000 : 60000) : 0;
@@ -673,7 +673,7 @@ $nav.addEventListener('click', e => { const b = e.target.closest('button'); if (
 function go(tab) {
   TAB = tab; CUR = null; BACKTO = null; BACKCH = []; document.body.classList.remove('wide-home');
   const docsOff = $nav.querySelector('[data-tab="docs"]').hidden;
-  if (tab === 'stin' || tab === 'stmove') { [...$nav.children].forEach(b => b.classList.remove('on')); }
+  if (tab === 'stin' || tab === 'stmove' || tab === 'stuse') { [...$nav.children].forEach(b => b.classList.remove('on')); }
   const navTab = (tab === 'upload' || tab === 'manual' || tab === 'buy' || tab === 'pay' || tab === 'docs') && docsOff ? (BACKTO || 'home')
     : tab === 'upload' || tab === 'manual' || tab === 'pay' || tab === 'work' || (tab === 'buy' && $nav.querySelector('[data-tab="buy"]').hidden) ? 'docs'
     : tab === 'personal' && $nav.querySelector('[data-tab="personal"]').hidden ? (ME && ME.user.approver ? 'reports' : 'me')
@@ -693,6 +693,7 @@ function go(tab) {
   document.body.classList.toggle('wide-st', tab === 'stin');
   if (tab === 'stin') renderStIn();   // v198
   if (tab === 'stmove') renderStMove();
+  if (tab === 'stuse') renderStUse();
   if (tab === 'personal') renderPersonal();
   if (tab === 'an') renderAn();
   if (tab === 'pay') renderPay();   // v169
@@ -2771,6 +2772,8 @@ let STDOC = '', STREF = null;
 async function stRefs(docId) { const d = await api('stockRefs', docId ? { docId: docId } : {}); STREF = d; return d; }
 function stHave(g, sid) { const x = String(g.st || '').split(';').map(a => a.split(':')).find(a => a[0] === String(sid)); return x ? Number(x[1]) : null; }
 const stU = u => ({ pc: 'шт', pcs: 'шт', ml: 'мл', l: 'л', g: 'г', gr: 'г', kg: 'кг', m: 'м', pack: 'уп' }[String(u || '').toLowerCase()] || u || 'шт');
+// v199 на продажу или расходник: по папке товара в Altegio («Расходники для процедур» → расходник, остальные папки → на продажу)
+const stKind = g => !g ? '' : /расход|материал|инструмент|одноразов/i.test(g.c || '') || !g.c ? 'srv' : 'sale';
 function stNum(v) { return Number(String(v || '').replace(/\s/g, '').replace(',', '.')) || 0; }
 // выбор товара: поиск + папки Altegio, cb(g)
 function stPick(goods, cb, sid) {
@@ -2804,7 +2807,7 @@ async function renderStIn() {
   const D = R.doc;
   const SL = R.stores.list || [];
   let store = D && SL.some(x => x.id === String(D.store)) ? String(D.store) : R.stores.def, pay = D ? ({ 'Наличные': 'cash', 'Kaspi': 'kaspi', 'Перевод': 'kaspi' }[D.payment] || '') : '', sup = D ? D.supplier : '';
-  let lines = D ? D.lines.map(l => ({ id: gm[l.goodId] ? l.goodId : '', name: l.name, qty: l.qty || '', sum: l.sum || '' })) : [{ id: '', qty: '', sum: '' }];
+  let lines = D ? D.lines.map(l => ({ id: gm[l.goodId] ? l.goodId : '', kind: l.kind || stKind(gm[l.goodId]), name: l.name, qty: l.qty || '', sum: l.sum || '' })) : [{ id: '', kind: '', qty: '', sum: '' }];
   const known = n => R.suppliers.some(s => s.toLowerCase() === String(n || '').trim().toLowerCase());
   $app.innerHTML = `
     <h1>Приход товара</h1>
@@ -2847,7 +2850,8 @@ async function renderStIn() {
           <label class="f"><span>Количество${g ? ', ' + esc(stU(g.u)) : ''}</span><input data-q="${i}" value="${esc(l.qty)}" inputmode="decimal" placeholder="0"></label>
           <label class="f"><span>Цена за шт, тг</span><input data-pr="${i}" value="${pr ? Math.round(pr * 100) / 100 : ''}" inputmode="decimal" placeholder="0"></label>
         </div>
-        <label class="f"><span>Сумма, тг</span><input data-su="${i}" value="${esc(l.sum)}" inputmode="decimal" placeholder="0"></label>${warn ? `<div class="st-w">${warn}</div>` : ''}</div>`; }).join('');
+        <label class="f"><span>Сумма, тг</span><input data-su="${i}" value="${esc(l.sum)}" inputmode="decimal" placeholder="0"></label>
+        ${g ? `<div class="chips st-k" style="margin:2px 0 0;flex-wrap:wrap"><button class="chip${l.kind === 'sale' ? ' on' : ''}" data-k="sale" data-ki="${i}">🛍 На продажу</button><button class="chip${l.kind !== 'sale' ? ' on' : ''}" data-k="srv" data-ki="${i}">🧴 Расходник</button></div>` : ''}${warn ? `<div class="st-w">${warn}</div>` : ''}</div>`; }).join('');
     $('siT').textContent = money(tot());
   };
   $('siL').oninput = e => { const t = e.target, i = +(t.dataset.q || t.dataset.pr || t.dataset.su); if (isNaN(i)) return; const l = lines[i];
@@ -2856,17 +2860,18 @@ async function renderStIn() {
     if (t.dataset.su !== undefined) { l.sum = t.value; const q = stNum(l.qty); $app.querySelector(`[data-pr="${i}"]`).value = q ? Math.round(stNum(l.sum) / q * 100) / 100 : ''; }
     $('siT').textContent = money(tot()); };
   $('siL').onchange = () => drawL();
-  $('siL').onclick = e => { const p = e.target.closest('[data-pick]'), d = e.target.closest('[data-del]');
-    if (p) stPick(G, g => { const i = +p.dataset.pick; lines[i].id = g.id; if (!stNum(lines[i].sum) && g.b && stNum(lines[i].qty)) lines[i].sum = g.b * stNum(lines[i].qty); drawL(); }, store);
+  $('siL').onclick = e => { const p = e.target.closest('[data-pick]'), d = e.target.closest('[data-del]'), k = e.target.closest('[data-k]');
+    if (k) { lines[+k.dataset.ki].kind = k.dataset.k; drawL(); return; }
+    if (p) stPick(G, g => { const i = +p.dataset.pick; lines[i].id = g.id; lines[i].kind = stKind(g); if (!stNum(lines[i].sum) && g.b && stNum(lines[i].qty)) lines[i].sum = g.b * stNum(lines[i].qty); drawL(); }, store);
     if (d) { lines.splice(+d.dataset.del, 1); drawL(); } };
-  $('siAdd').onclick = () => { lines.push({ id: '', qty: '', sum: '' }); drawL(); const n = lines.length - 1; stPick(G, g => { lines[n].id = g.id; drawL(); }, store); };
+  $('siAdd').onclick = () => { lines.push({ id: '', kind: '', qty: '', sum: '' }); drawL(); const n = lines.length - 1; stPick(G, g => { lines[n].id = g.id; lines[n].kind = stKind(g); drawL(); }, store); };
   $('siS').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { store = b.dataset.s; drawS(); drawL(); } };
   $('siP').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { pay = b.dataset.p; drawP(); } };
   drawS(); drawP(); drawL();
   const send = async confirm => {
     const btn = $('siGo'); if (!pay) { toast('Выберите, как оплатили'); return; }
     const body = { docId: D ? D.id : '', store, pay, supplier: ($('siSu').value || '').trim(), phone: $('siPh') ? $('siPh').value : '', note: $('siN').value,
-      date: $('siD').value.split('-').reverse().join('.'), lines: lines.map(l => ({ goodId: l.id, qty: stNum(l.qty), sum: stNum(l.sum) })), confirm: confirm ? 1 : 0 };
+      date: $('siD').value.split('-').reverse().join('.'), lines: lines.map(l => ({ goodId: l.id, kind: l.kind === 'sale' ? 'sale' : 'srv', qty: stNum(l.qty), sum: stNum(l.sum) })), confirm: confirm ? 1 : 0 };
     btn.disabled = true; btn.textContent = 'Отправляю в Altegio…';
     try {
       const r = await api('stockIn', body);
@@ -2878,6 +2883,35 @@ async function renderStIn() {
       btn.disabled = false; btn.textContent = 'Провести приход'; alert(e.message); }
   };
   $('siGo').onclick = () => send(false);
+}
+// v199 (решение Арайлым 11.12.2026): взяли товар с продажи в работу. Списание с основного склада, в отчёте расходники.
+async function renderStUse() {
+  $app.innerHTML = '<h1>Взять в работу</h1><div class="card muted">Загружаю товары из Altegio…</div>';
+  let R; try { R = await stRefs(); } catch (e) { $app.innerHTML = `<h1>Взять в работу</h1><div class="card">${esc(e.message)}</div>`; return; }
+  const G = R.goods || [], store = R.stores.def; let g = null;
+  $app.innerHTML = `
+    <h1>Взять в работу</h1>
+    <div class="muted" style="margin:-4px 0 10px">Товар, который продаёте, взяли на процедуры (например, один крем). Продажи вносить не нужно: они в Altegio.</div>
+    <div class="card">
+      <div class="f"><span>Товар</span><button class="chip" id="suG" style="text-align:left;white-space:normal;width:100%">🔍 Выбрать товар из Altegio</button></div>
+      <label class="f"><span>Количество</span><input id="suQ" inputmode="decimal" value="1" style="font-size:24px;font-weight:700"></label>
+      <label class="f"><span>Пояснение (необязательно)</span><input id="suN" placeholder="например: на процедуры, открыли тестер"></label>
+      <button class="btn" id="suGo">Взять в работу</button>
+      <div class="muted" style="font-size:13px;margin-top:6px">Сразу уйдёт в Altegio: товара на складе станет меньше. В отчёте он попадёт в расходники по цене закупки.</div>
+    </div>`;
+  const $ = id => document.getElementById(id);
+  const drawG = () => { const h = g ? stHave(g, store) : null; $('suG').innerHTML = g ? `📦 <b>${esc(g.t)}</b>${h !== null ? `<br><small class="muted">на складе: ${h} ${esc(stU(g.u))}${g.b ? ' · закупка ' + money(g.b) : ''}</small>` : ''}` : '🔍 Выбрать товар из Altegio'; };
+  $('suG').onclick = () => stPick(G, x => { g = x; drawG(); }, store);
+  const send = async confirm => {
+    if (!g) { toast('Выберите товар'); return; } const btn = $('suGo'); btn.disabled = true; btn.textContent = 'Отправляю в Altegio…';
+    try {
+      const r = await api('stockUse', { store, goodId: g.id, qty: stNum($('suQ').value), note: $('suN').value, confirm: confirm ? 1 : 0 });
+      if (r.warn) { btn.disabled = false; btn.textContent = 'Взять в работу'; if (window.confirm(r.warn.join('\n') + '\n\nВсё равно взять?')) send(true); return; }
+      $app.innerHTML = `<h1>Готово ✅</h1><div class="card"><b>${esc(r.title)}</b>: ${esc(r.qty)} ${esc(r.unit)} взяли в работу${r.sum ? ', ' + money(r.sum) : ''}. В Altegio уже списано.</div>
+        <div class="grid2"><button class="btn" onclick="goFrom('stuse')">Ещё товар</button><button class="btn sec" onclick="go('home')">На главную</button></div>`;
+    } catch (e) { btn.disabled = false; btn.textContent = 'Взять в работу'; alert(e.message); }
+  };
+  $('suGo').onclick = () => send(false);
 }
 async function renderStMove() {
   $app.innerHTML = '<h1>Перемещение товара</h1><div class="card muted">Загружаю товары из Altegio…</div>';
@@ -2927,7 +2961,8 @@ function fabOpen() {
       U ? ['s', '👛', 'Выдать аванс', 'из кассы, без согласования', () => { goFrom('pay'); let n = 0; const t = setInterval(() => { const e = document.getElementById('advSum'); if (e || ++n > 30) { clearInterval(t); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 300); }] : null,
       A ? ['s', '✅', 'Задача сотруднику', 'увидит в «Сводке», придёт сообщение', () => fabGoTo('ask', 'tkText', 400)] : null]],
     ['Товары', [alt ? ['t', '🚚', 'Заказ поставщику', 'что заканчивается, отправить в WhatsApp', () => goFrom('buy')] : null, alt ? ['t', '📦', 'Приход товара', 'ввести товары и количество, сразу в Altegio', () => goFrom('stin')] : null,
-      alt ? ['t', '🔁', 'Перемещение товара', 'с продажи в работу и обратно', () => goFrom('stmove')] : null, ['t', '📷', alt ? 'Приход по фото накладной' : 'Приход товара', 'фото накладной от поставщика', up]]],
+      alt ? ['t', '🧴', 'Взять в работу', 'товар с продажи на процедуры', () => goFrom('stuse')] : null,
+      alt && !PODO() ? ['t', '🔁', 'Перемещение товара', 'между складами Altegio', () => goFrom('stmove')] : null,   /* v199 у Podo один склад */ ['t', '📷', alt ? 'Приход по фото накладной' : 'Приход товара', 'фото накладной от поставщика', up]]],
   ].map(([h, L]) => [h, L.filter(Boolean)]).filter(([, L]) => L.length);
   const all = quick.concat(...S.map(x => x[1]));
   let k = 0; const it = x => `<button class="fab-it" data-i="${k++}"><span class="fab-ic ${x[0]}">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span><span class="chev">›</span></button>`;
