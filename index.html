@@ -3700,7 +3700,7 @@ function dlTableHtml(r) {
     <div class="chips" style="margin:6px 0 0"><button class="chip" onclick="cashXls('${esc(r.ym)}')">📥 ДДС по дням, ${MONTHS[+r.ym.slice(5) - 1]}</button></div>`;
 }
 // v164 (просьба Арайлым 10.12.2026): закрыть можно сегодня или вчера, финансист любой прошлый день
-let DCDAY = '';
+let DCDAY = '', DCRE = '';   // v206 DCRE: день, который решили пересчитать заново
 function dcIso(t) { return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
 function renderClose() {
   const now = dcIso(new Date()), yst = dcIso(new Date(Date.now() - 864e5)), ys2 = dcIso(new Date(Date.now() - 2 * 864e5));   // v177 и позавчера (после двух выходных)
@@ -3742,7 +3742,11 @@ function dcDraw(c, inc, vis) {
   /* v200 расход: «＋ Расход», выдачи: «Зарплата / аванс» */ const KK = [['put', 'Внесли в кассу']].concat(ME.user.approver || ME.user.admin ? [['take', 'Забрал собственник']] : []);
   h += `<div class="card"><b>Внесли в кассу за ${dd.slice(0, 5)}</b><div class="muted" style="font-size:12px">размен, вернули деньги в кассу</div><div class="chips" id="dcAk" style="margin:6px 0${KK.length < 2 ? ';display:none' : ''}">${KK.map(([k, t], i) => `<button class="chip ${i ? '' : 'on'}" data-ak="${k}">${t}</button>`).join('')}</div>
     <div style="display:flex;gap:6px"><input id="dcAw" placeholder="кто и за что" style="flex:1.4"><input id="dcAs" inputmode="numeric" placeholder="тг" style="flex:1"><button class="btn sec" id="dcAg" style="width:auto;padding:8px 12px">Записать</button></div></div>`;
-  h += `<div class="card"><b>4. Касса</b>${c.expected !== null && !c.first ? `<div class="kv"><span>Должно быть в кассе</span><b class="gold">${tg0(c.expected)}</b></div>` : ''}
+  // v206 (решение Арайлым 12.12.2026): день уже закрыт, повторно не закрываем, только «Пересчитать заново»
+  const cc = c.counted, closed = cc && /^закрытие дня/i.test(String(cc.note || '')) && DCRE !== c.today;
+  if (closed) h += `<div class="card"><b>4. Касса</b><div class="under" style="margin:6px 0 4px;font-weight:600">День уже закрыт ✓</div><div class="kv"><span>Закрыто в ${esc(String(cc.at || '').slice(-5))}${cc.by ? ', ' + esc(String(cc.by).split(/\s+/)[0]) : ''}, в кассе</span><b>${tg0(cc.sum)}</b></div>
+    <div class="muted" style="font-size:13px;margin:4px 0 8px">Закрывать ещё раз не нужно. Если ошиблись в сумме наличных, пересчитайте кассу заново.</div><button class="btn sec" onclick="DCRE='${c.today}';renderClose()">Пересчитать заново</button></div>`;
+  else h += `<div class="card"><b>4. Касса</b>${c.expected !== null && !c.first ? `<div class="kv"><span>Должно быть в кассе</span><b class="gold">${tg0(c.expected)}</b></div>` : ''}
     <label class="f"><span>${back ? 'Сколько наличных было в кассе на конец ' + dd.slice(0, 5) + ', тг' : 'Сколько наличных сейчас в кассе, тг'}</span><input id="dcCash" inputmode="numeric" placeholder="пересчитайте" value="${c.counted ? c.counted.sum : ''}" style="font-size:22px;font-weight:700"></label>
     <label class="f"><span>Комментарий к смене (необязательно)</span><textarea id="dcNote" rows="3" maxlength="280" placeholder="что было необычного: возврат, оплата не той кассой, кто взял наличные" style="resize:vertical"></textarea></label>
     <button class="btn" id="dcGo" style="margin-top:6px">✅ Закрыть смену</button><div id="dcRes"></div></div>`;
@@ -3760,13 +3764,13 @@ function dcDraw(c, inc, vis) {
       haptic('success'); toast('Записано за ' + dd.slice(0, 5)); renderClose();
     } catch (e) { if (e.message !== 'no_access') toast(e.message); this.disabled = false; }
   };
-  document.getElementById('dcGo').onclick = async () => {
+  if (document.getElementById('dcGo')) document.getElementById('dcGo').onclick = async () => {
     const v = document.getElementById('dcCash').value.trim(); if (v === '') return toast('Пересчитайте наличные в кассе');
     const facts = inc && !inc.err ? inc.items.map((x, k) => { const el = box.querySelector(`[data-dcf="${k}"]`); return { name: x.name, fact: el ? el.value.trim() : '' }; }) : [];
     const b = document.getElementById('dcGo'); b.disabled = true; b.textContent = 'Отправляю…';
     try {
       const kg = document.getElementById('dcKg'), r = await api('dayClose', Object.assign({ cash: v, facts, kgold: kg ? kg.value.trim() : '', note: document.getElementById('dcNote').value.trim() }, back ? { date: c.today } : {}));
-      haptic('success'); if (back) cput(ckey('cash', { date: c.today }), r); else { cput(ckey('cash', {}), r); CASH = r; }
+      haptic('success'); DCRE = ''; if (back) cput(ckey('cash', { date: c.today }), r); else { cput(ckey('cash', {}), r); CASH = r; }
       box.innerHTML = `<div class="card"><b>Смена закрыта ✓</b><div class="muted" style="margin:4px 0 8px">Отправлено финансисту и собственнику:</div><div style="white-space:pre-wrap;font-size:14px">${esc(r.closed || '')}</div><div class="grid2" style="margin-top:10px"><button class="btn sec" onclick="go('home')">На Сводку</button><button class="btn sec" onclick="go('daylog')">📒 Журнал операций</button></div></div>`;
     } catch (e) { if (e.message !== 'no_access') { haptic('error'); toast(e.message); } b.disabled = false; b.textContent = '✅ Закрыть смену'; }
   };
