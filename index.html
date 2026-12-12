@@ -3718,7 +3718,7 @@ function dcDraw(c, inc, vis) {
   const box = document.getElementById('dcBox'); if (!box || box.contains(document.activeElement)) return;
   const S = a => (a || []).reduce((x, y) => x + y.sum, 0), dm = d => d.slice(8, 10) + '.' + d.slice(5, 7);
   const td = c.todayDocs || [], G = c.gave || [];
-  let h = `<div class="card"><div class="kv"><span>На начало наличными</span><b>${c.first || !c.last ? 'первый подсчёт' : tg0(c.last.sum)}</b></div>${c.last && !c.first ? `<div class="muted" style="font-size:12px">посчитано ${dm(c.last.date)}</div>` : ''}</div>`;
+  let h = `<button class="btn sec" style="margin:0 0 10px" onclick="dpOpen()">📋 Вставить отчёт дня текстом</button>` + `<div class="card"><div class="kv"><span>На начало наличными</span><b>${c.first || !c.last ? 'первый подсчёт' : tg0(c.last.sum)}</b></div>${c.last && !c.first ? `<div class="muted" style="font-size:12px">посчитано ${dm(c.last.date)}</div>` : ''}</div>`;
   h += `<div class="card"><b>1. Приходы</b><div class="muted" style="font-size:13px;margin:2px 0 6px">${ALT() ? 'Сколько прошло в Altegio.' : ''}</div>`;
   if (!inc) h += `<div class="muted">${ALT() ? 'Загружаю из Altegio…' : 'Загружаю…'}</div>`;
   else if (inc.err) h += `<div class="muted">Altegio: ${esc(inc.err)}</div>`;
@@ -3767,6 +3767,162 @@ function dcDraw(c, inc, vis) {
       box.innerHTML = `<div class="card"><b>Смена закрыта ✓</b><div class="muted" style="margin:4px 0 8px">Отправлено финансисту и собственнику:</div><div style="white-space:pre-wrap;font-size:14px">${esc(r.closed || '')}</div><div class="grid2" style="margin-top:10px"><button class="btn sec" onclick="go('home')">На Сводку</button><button class="btn sec" onclick="go('daylog')">📒 Журнал операций</button></div></div>`;
     } catch (e) { if (e.message !== 'no_access') { haptic('error'); toast(e.message); } b.disabled = false; b.textContent = '✅ Закрыть смену'; }
   };
+}
+// v203 (решение Арайлым 12.12.2026: «да»): «Вставить отчёт дня» в «Закрыть смену». Администратор вставляет текст из тетради
+// (дата, на начало, приходы Каспи / Нал / Халык, на конец, расходы, «забрала»), можно несколько дней подряд. Приложение разбирает,
+// сверяет с Altegio и кассой, показывает черновик; после «Внести и закрыть» записывает расходы (как форма «Расход»), «Забрал собственник»,
+// отметки безнала (Kaspi / Halyk) и закрывает каждый день по порядку. Непонятные строки не угадывает, а просит поправить.
+function dpNum(s) { const m = String(s).replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').match(/\d+(?:[.,]\d{1,2})?/g); return m ? Math.round(Number(m[m.length - 1].replace(',', '.'))) : null; }
+function dpPay(s) { const t = s.toLowerCase(); return /нал/.test(t) ? 'Наличные' : /халык|halyk|народ/.test(t) ? 'Halyk бизнес' : /каспи|kaspi|qr|кьюар/.test(t) ? 'Kaspi Gold' : ''; }
+function dpParse(text) {
+  const now = new Date(), days = []; let d = null, sec = '';
+  const iso = (dd, mm, yy) => { let y = yy ? (String(yy).length === 2 ? 2000 + +yy : +yy) : now.getFullYear(); if (!yy && +mm > now.getMonth() + 1) y--; return y + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0'); };
+  const day = () => { if (!d) { d = { date: '', start: null, inc: {}, end: null, exps: [], takes: [], bad: [] }; days.push(d); } return d; };
+  String(text || '').replace(/\r/g, '').split('\n').map(l => l.replace(/[ёЁ]/g, 'е').replace(/\s+/g, ' ').trim()).filter(Boolean).forEach(l0 => {
+    const dm = l0.match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\.?$/);
+    if (dm) { d = null; sec = ''; day().date = iso(dm[1], dm[2], dm[3]); return; }
+    const x = day(), lo = l0.toLowerCase();
+    if (/^на начало|^начало дня|^ост(аток)? на начало/.test(lo)) { x.start = dpNum(l0); return; }
+    if (/^на конец|^конец дня|^ост(аток)?(?![а-я])|^в кассе/.test(lo)) { x.end = dpNum(l0); return; }
+    if (/^приход/.test(lo)) { sec = 'inc'; if (dpNum(l0) === null) return; }
+    let l = l0;
+    if (/^расход/.test(lo)) { sec = 'exp'; l = l0.replace(/^расходы?\s*:?\s*/i, ''); if (!l) return; }
+    const v = dpNum(l), ll = l.toLowerCase();
+    if (/^итог/.test(ll)) { x.inc.total = v; return; }
+    if (sec === 'inc' && /^(каспи|kaspi|нал|халык|halyk|qr)/.test(ll)) {
+      if (v === null) { x.bad.push(l0); return; }
+      const k = /^нал/.test(ll) ? 'cash' : /^(халык|halyk)/.test(ll) ? 'halyk' : 'kaspi'; x.inc[k] = (x.inc[k] || 0) + v; return;
+    }
+    if (v === null || !(v > 0)) { x.bad.push(l0); return; }
+    const what = l.replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').replace(/\d+(?:[.,]\d{1,2})?\s*(тг|тенге|т)?\.?/gi, ' ').replace(/(^|\s)(нал[а-я]*|каспи|kaspi|халык|halyk|qr)\.?(?=\s|$)/gi, ' ').replace(/[:\-–]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/забрал/i.test(l)) { x.takes.push({ who: what.replace(/забрала?/i, '').trim(), sum: v }); return; }
+    if (sec !== 'exp' && !dpPay(l)) { x.bad.push(l0); return; }
+    if (!what) { x.bad.push(l0); return; }
+    x.exps.push({ what: what.charAt(0).toUpperCase() + what.slice(1), sum: v, pay: dpPay(l) || '' });
+  });
+  return days.filter(x => x.date || x.exps.length || x.end !== null);
+}
+// подбор оплат на сумму (какие безналичные оплаты пришли на Kaspi): все варианты до двух, чтобы понять, однозначно ли
+function dpPick(pays, target) {
+  if (!target) return { n: 1, pick: [] };
+  let st = new Map([[0, { n: 1, pick: [] }]]);
+  pays.forEach((p, i) => { const nx = new Map(st); st.forEach((v, s) => { const t = s + p.sum; if (t > target) return; const o = nx.get(t); if (o) o.n = Math.min(2, o.n + v.n); else nx.set(t, { n: v.n, pick: v.pick.concat([i]) }); }); st = nx; });
+  return st.get(target) || { n: 0, pick: [] };
+}
+let DP = null;
+function dpOpen() {
+  DP = { text: DP && DP.text || '', files: [] };
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="DP=null;renderClose()">‹ Назад</button></div><h1>Отчёт дня текстом</h1>
+    <div class="muted" style="margin:0 0 8px">Вставьте текст, как в тетради. Можно сразу несколько дней, каждый с даты:</div>
+    <div class="card muted" style="font-size:13px;white-space:pre-line;margin-bottom:8px">10.12
+На начало дня 81500
+Приходы:
+Каспи: 0
+Нал: 57000
+Халык: 57000
+На конец дня 138500
+Расходы: Таргет 470 каспи
+Меруерт забрала 60000 нал</div>
+    <div class="card"><textarea id="dpT" rows="12" style="width:100%;resize:vertical;font-size:15px" placeholder="вставьте текст сюда">${esc(DP.text)}</textarea>
+      <label style="display:block;text-align:center;cursor:pointer;padding:10px;border-radius:12px;border:1.5px dashed var(--line);font-weight:600;margin-top:8px">📷 Фото страницы (необязательно)<input id="dpF" type="file" accept="image/*" capture="environment" hidden></label>
+      <div id="dpFt" class="muted" style="font-size:12px;margin-top:4px"></div>
+      <button class="btn" id="dpGo" style="margin-top:8px">Разобрать</button></div>`;
+  const $ = id => document.getElementById(id);
+  $('dpF').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { DP.files = [await prepareFile(f)]; $('dpFt').textContent = 'Фото прикреплено, сохранится к первому расходу.'; } catch (x) { toast(x.message); } e.target.value = ''; };
+  $('dpGo').onclick = () => { DP.text = $('dpT').value; const days = dpParse(DP.text);
+    if (!days.length) return toast('Не нашёл ни одного дня. Начните с даты, например 10.12');
+    const now = ymd(new Date()), lim = ymd(new Date(Date.now() - 2 * 864e5));
+    for (const x of days) { if (!x.date) x.date = DCDAY || now;
+      if (x.date > now) return toast('Дата ' + x.date.slice(8) + '.' + x.date.slice(5, 7) + ' ещё не наступила');
+      if (x.date < lim && !ME.user.admin) return toast('День ' + x.date.slice(8) + '.' + x.date.slice(5, 7) + ' старше двух дней: его вносит финансист'); }
+    days.sort((a, b) => a.date.localeCompare(b.date)); DP.days = days; dpLoad(); };
+}
+async function dpLoad() {
+  $app.innerHTML = `<h1>Отчёт дня текстом</h1><div class="card muted">Сверяю с Altegio и кассой…</div>`;
+  try {
+    for (const x of DP.days) { const q = { date: x.date };
+      [x.c, x.altInc, x.vis] = await Promise.all([api('cash', q), api('income', { period: 'today', date: x.date }).catch(e => ({ err: e.message })), ALT() ? api('dayVisits', q).catch(e => ({ err: e.message })) : Promise.resolve(null)]); }
+  } catch (e) { if (e.message !== 'no_access') toast(e.message); return dpOpen(); }
+  dpDraw();
+}
+function dpCalc() {
+  let prevEnd = null;
+  DP.days.forEach((x, k) => {
+    const c = x.c, A = x.altInc && !x.altInc.err ? x.altInc : null;
+    x.aCash = A ? A.items.filter(i => i.kind === 'cash').reduce((s, i) => s + i.sum, 0) : null;
+    x.aBank = A ? A.items.filter(i => i.kind !== 'cash').reduce((s, i) => s + i.sum, 0) : null;
+    const have = c.todayDocs || [];
+    x.exps.forEach(e => { e.dup = have.some(h => Math.round(h.sum) === e.sum && (!e.pay || h.payment === (PAY_ACC.find(p => p[0] === e.pay) || [])[1])); });
+    x.takes.forEach(t => { t.dup = (c.taken || []).some(h => Math.round(h.sum) === t.sum); });
+    x.appStart = k ? prevEnd : c.first || !c.last ? null : c.last.sum;   // следующий день начнётся с конца предыдущего из текста
+    const newOut = x.exps.filter(e => !e.dup && e.pay === 'Наличные').reduce((s, e) => s + e.sum, 0) + x.takes.filter(t => !t.dup).reduce((s, t) => s + t.sum, 0);
+    // первый день: «должно быть» считает сервер (с прошлого пересчёта); следующий: от конца предыдущего по тетради + нал Altegio − что уже есть за этот день
+    const dayOut = (c.todayDocs || []).filter(d => d.payment === 'Наличные').reduce((s, d) => s + d.sum, 0) + (c.taken || []).filter(t => t.date === x.date).reduce((s, t) => s + t.sum, 0);
+    const rangeOut = (c.expenses || []).reduce((s, e) => s + e.sum, 0) + (c.taken || []).reduce((s, e) => s + e.sum, 0) + (c.gave || []).reduce((s, e) => s + e.sum, 0) - (c.putIn || []).reduce((s, e) => s + e.sum, 0);
+    x.have = { n: (c.todayDocs || []).length, sum: (c.todayDocs || []).reduce((s, d) => s + d.sum, 0), take: (c.taken || []).filter(t => t.date === x.date).reduce((s, t) => s + t.sum, 0) };
+    x.should = !k ? (c.expected !== null && c.expected !== undefined ? c.expected - newOut : x.appStart === null || x.aCash === null ? null : x.appStart + x.aCash - rangeOut - newOut)
+      : prevEnd === null || x.aCash === null ? null : prevEnd + x.aCash - dayOut - newOut;
+    // безнал: какие оплаты на Kaspi, какие на Halyk
+    const pays = x.vis && !x.vis.err ? baccPays(x.vis) : [], un = pays.filter(p => !p.acc), K = x.inc.kaspi || 0, H = x.inc.halyk || 0;
+    const mk = pays.filter(p => /Kaspi/.test(p.acc || '')).reduce((s, p) => s + p.sum, 0), mh = pays.filter(p => p.acc === 'Halyk').reduce((s, p) => s + p.sum, 0);
+    x.marks = []; x.markNote = ''; x.pickBad = false; x.pickK = 0;
+    if (un.length && (x.inc.kaspi !== undefined || x.inc.halyk !== undefined)) {
+      const kNeed = K - mk, hNeed = H - mh, uS = un.reduce((s, p) => s + p.sum, 0);
+      if (kNeed < 0 || hNeed < 0 || kNeed + hNeed !== uS) x.markNote = `Каспи ${tg0(K)} + Халык ${tg0(H)} не сходится с неотмеченными оплатами Altegio (${tg0(uS)}): отметьте в «Клиентах за день».`;
+      else { const r = dpPick(un, kNeed);
+        if (r.n === 1) un.forEach((p, i) => x.marks.push({ p: p, acc: r.pick.indexOf(i) >= 0 ? DP.kacc : 'Halyk' }));
+        else { x.pickK = kNeed; x.un = un; x.sel = x.sel || {}; const got = un.filter(p => x.sel[p.tx]).reduce((s, p) => s + p.sum, 0);   // выбрать вручную, какие оплаты пришли на Каспи
+          if (got === kNeed) un.forEach(p => x.marks.push({ p: p, acc: x.sel[p.tx] ? DP.kacc : 'Halyk' })); else x.pickBad = true; } }
+    }
+    prevEnd = x.end;
+  });
+}
+function dpDraw() {
+  DP.kacc = DP.kacc || 'Kaspi Pay'; dpCalc();
+  const dm = d => d.slice(8) + '.' + d.slice(5, 7), ok = (a, b) => a === null || a === undefined || b === null || b === undefined ? '' : Math.round(a) === Math.round(b) ? ' <span style="color:var(--green,#16a34a)">✓</span>' : ` <span class="check-bad">≠ ${tg0(b)}</span>`;
+  const PA = ['Наличные', 'Kaspi Gold', 'Kaspi Pay', 'Halyk бизнес'];
+  let bad = 0, h = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="dpOpen()">‹ Поправить текст</button></div><h1>Проверьте и закройте</h1>
+    <div class="f"><span>«Каспи» в приходах это</span><div class="chips" id="dpK" style="margin:0">${['Kaspi Pay', 'Kaspi Gold'].map(k => `<button class="chip ${DP.kacc === k ? 'on' : ''}" data-k="${k}">${k}</button>`).join('')}</div></div>`;
+  DP.days.forEach((x, k) => {
+    const closed = !!(x.c.counted), noPay = x.exps.filter(e => !e.pay && !e.dup).length;
+    bad += x.bad.length + noPay + (x.end === null ? 1 : 0) + (x.pickBad ? 1 : 0);
+    h += `<div class="card"><b style="font-size:17px">${dm(x.date)}</b>${closed ? ` <span class="check-bad">уже закрыт (${tg0(x.c.counted.sum)}), закрою заново</span>` : ''}
+      <div class="kv"><span>На начало</span><b>${x.start === null ? '—' : tg0(x.start)}${ok(x.start, x.appStart)}</b></div>
+      <div class="kv"><span>💵 Нал (Altegio ${x.aCash === null ? '?' : tg0(x.aCash)})</span><b>${x.inc.cash === undefined ? '—' : tg0(x.inc.cash)}${ok(x.inc.cash, x.aCash)}</b></div>
+      <div class="kv"><span>💳 Каспи + Халык (Altegio ${x.aBank === null ? '?' : tg0(x.aBank)})</span><b>${x.inc.kaspi === undefined && x.inc.halyk === undefined ? '—' : tg0((x.inc.kaspi || 0) + (x.inc.halyk || 0))}${x.inc.kaspi === undefined && x.inc.halyk === undefined ? '' : ok((x.inc.kaspi || 0) + (x.inc.halyk || 0), x.aBank)}</b></div>
+      ${x.pickK ? `<div style="font-size:13px;margin:4px 0">Какие оплаты пришли на Каспи (нужно ${tg0(x.pickK)}, выбрано ${tg0(x.un.filter(p => x.sel[p.tx]).reduce((s, p) => s + p.sum, 0))}${x.pickBad ? '' : ' ✓'}):</div><div class="chips" style="margin:0 0 4px;flex-wrap:wrap">${x.un.map(p => `<button class="chip ${x.sel[p.tx] ? 'on' : ''}" style="padding:2px 8px;font-size:12px" data-sk="${k}" data-tx="${esc(p.tx)}">${esc(String(p._c || '').split(' ')[0])} ${tg0(p.sum)}</button>`).join('')}</div><div class="muted" style="font-size:12px">Остальные отмечу Halyk.</div>` : ''}
+      ${x.marks.length ? `<div class="muted" style="font-size:13px">Отмечу безнал: ${DP.kacc} ${x.marks.filter(m => m.acc !== 'Halyk').length} опл., Halyk ${x.marks.filter(m => m.acc === 'Halyk').length} опл.</div>` : ''}${x.markNote ? `<div class="check-bad" style="font-size:13px">${esc(x.markNote)}</div>` : ''}
+      <div style="margin-top:8px"><b>Расходы</b></div>${x.exps.length ? x.exps.map((e, i) => `<div style="margin:4px 0"><div class="kv"><span>${esc(e.what)}${e.dup ? ' <span class="muted">· уже внесён, пропущу</span>' : ''}</span><b>${tg0(e.sum)}</b></div>${e.dup ? '' : `<div class="chips" style="margin:0;flex-wrap:wrap">${PA.map(a => `<button class="chip ${e.pay === a ? 'on' : ''}" style="padding:2px 8px;font-size:12px" data-e="${k}:${i}" data-a="${a}">${a === 'Наличные' ? '💵 нал' : esc(a)}</button>`).join('')}${e.pay ? '' : '<span class="check-bad" style="font-size:12px;align-self:center">чем платили?</span>'}</div>`}</div>`).join('') : '<div class="muted">нет</div>'}
+      ${x.takes.map(t => `<div class="kv"><span>Забрал собственник${t.who ? ': ' + esc(t.who) : ''}${t.dup ? ' <span class="muted">· уже внесено</span>' : ''}</span><b>${tg0(t.sum)}</b></div>`).join('')}
+      ${x.have.n || x.have.take ? `<div class="muted" style="font-size:12px;margin-top:4px">Уже было в приложении за ${dm(x.date)}: ${x.have.n ? 'расходов ' + x.have.n + ' на ' + tg0(x.have.sum) : ''}${x.have.n && x.have.take ? ', ' : ''}${x.have.take ? 'забрал собственник ' + tg0(x.have.take) : ''}. Они тоже учтены.</div>` : ''}
+      <div class="kv" style="margin-top:6px"><span>Должно быть в кассе</span><b>${x.should === null ? '?' : tg0(x.should)}</b></div>
+      <div class="kv"><span>На конец по тетради</span><b>${x.end === null ? '<span class="check-bad">нет строки «На конец дня»</span>' : tg0(x.end)}${x.end !== null && x.should !== null ? (Math.round(x.end) === Math.round(x.should) ? ' <span style="color:var(--green,#16a34a)">✓</span>' : ` <span class="check-bad">${x.end > x.should ? 'лишние' : 'не хватает'} ${tg0(Math.abs(x.end - x.should))}</span>`) : ''}</b></div>
+      ${x.bad.length ? `<div class="check-bad" style="margin-top:6px;font-size:13px">Не понял строки, поправьте текст:<br>${x.bad.map(esc).join('<br>')}</div>` : ''}</div>`;
+  });
+  h += `<button class="btn" id="dpRun" ${bad ? 'disabled' : ''}>✅ Внести и закрыть ${DP.days.length > 1 ? DP.days.length + ' дня' : 'смену'}</button>${bad ? '<div class="muted" style="font-size:13px;margin-top:4px">Сначала поправьте то, что отмечено красным.</div>' : ''}<div id="dpRes" style="margin-top:8px"></div>`;
+  $app.innerHTML = h;
+  document.getElementById('dpK').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { DP.kacc = b.dataset.k; dpDraw(); } };
+  $app.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { const x = DP.days[+b.dataset.sk]; x.sel[b.dataset.tx] = !x.sel[b.dataset.tx]; dpDraw(); });
+  $app.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.e.split(':'); DP.days[+k].exps[+i].pay = b.dataset.a; dpDraw(); });
+  const run = document.getElementById('dpRun'); if (run) run.onclick = dpRun;
+}
+async function dpRun() {
+  const b = document.getElementById('dpRun'), res = document.getElementById('dpRes'), log = t => { res.innerHTML += `<div style="font-size:14px">${t}</div>`; };
+  b.disabled = true; b.textContent = 'Вношу…'; let files = DP.files || [];
+  for (const x of DP.days) {
+    const dm = x.date.slice(8) + '.' + x.date.slice(5, 7), dd = dm + '.' + x.date.slice(0, 4);
+    try {
+      for (const e of x.exps.filter(e => !e.dup)) {
+        await api('manual', { amount: e.sum, description: e.what + ' (' + e.pay + ')', payment: PAY_ACC.find(p => p[0] === e.pay)[1], date: dd, category: '', counterparty: '', files: files }); files = [];
+        e.dup = true; log(`${dm}: расход ${esc(e.what)} ${tg0(e.sum)} ✓`); }
+      for (const t of x.takes.filter(t => !t.dup)) { await api('cashSave', { kind: 'take', sum: t.sum, note: t.who, date: x.date }); t.dup = true; log(`${dm}: забрал собственник ${tg0(t.sum)} ✓`); }
+      for (const m of x.marks) await api('bankAcc', { date: x.date, tx: m.p.tx, acc: m.acc, sum: m.p.sum, who: m.p._c || '' });
+      if (x.marks.length) log(`${dm}: безнал отмечен ✓`); x.marks = [];
+      const r = await api('dayClose', { cash: String(x.end), facts: [], kgold: '', note: 'по отчёту из тетради', date: x.date });
+      cput(ckey('cash', { date: x.date }), r); log(`<b>${dm}: смена закрыта ✓</b>`);
+    } catch (e) { if (e.message !== 'no_access') { haptic('error'); log(`<span class="check-bad">${dm}: ${esc(e.message)}. Остальное не внесено, проверьте и нажмите ещё раз: внесённое повторно не запишется.</span>`); } b.disabled = false; b.textContent = 'Повторить'; return; }
+  }
+  haptic('success'); DP = null; b.remove(); res.innerHTML += `<div class="grid2" style="margin-top:10px"><button class="btn sec" onclick="go('home')">На Сводку</button><button class="btn sec" onclick="go('daylog')">📒 Журнал операций</button></div>`;
 }
 async function fillCash() {
   if (ALT() && (document.getElementById('tdInc') || document.getElementById('tdCash'))) incLoad();   // v73; v169 приходы нужны кассе и без блока «Приходы»
