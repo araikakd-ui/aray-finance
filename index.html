@@ -2711,8 +2711,45 @@ function compCats() {
     <div class="muted" style="padding:0 6px">По выпискам за ${esc(mLabel(S.month))}. Нажмите на статью: увидите, что попадает в неё само. Правила меняет финансист.</div>`;
   bind(); window.scrollTo(0, 0);
 }
+// v209 (решение Арайлым 12.12.2026, макет): «Контрагенты» за период: получили / заплатили, главная статья; нажать: операции
+let CPV = { period: '', f: 'all', who: '', name: '' };
+function compPartners() {
+  const head = (t, b) => `<div class="chips" style="margin-bottom:10px"><button class="chip" id="cBack">‹ ${b}</button></div><h1>🤝 ${t}</h1>`;
+  const lbl = p => p === 'all' ? 'Все годы' : p.length === 4 ? p : mLabel(p);
+  const sgn = (v, plus) => v ? (plus ? '+' : '−') + money(v).replace(' тг', '') : '—';
+  const back = () => { document.getElementById('cBack').onclick = () => { if (CPV.who) { CPV.who = ''; draw(); } else { renderMe(); } window.scrollTo(0, 0); }; };
+  let D = null;
+  const draw = () => {
+    if (CPV.who) {
+      const O = D && D.ops;
+      $app.innerHTML = head(esc(CPV.name), 'Контрагенты') + `<div class="muted" style="margin:-4px 0 10px">${esc(lbl(CPV.period))}</div>` + (!O ? '<div class="card muted">Загружаю…</div>'
+        : `<div class="card" style="padding-top:4px">${O.length ? O.map(o => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">${esc(o.desc || o.cat)}<div class="muted" style="font-size:13px">${esc(o.d)} · ${esc(o.cat)} · ${esc(o.acc)}</div></div><b style="white-space:nowrap;${o.sum > 0 ? 'color:#1f9e8a' : ''}">${sgn(Math.abs(o.sum), o.sum > 0)}</b></div>`).join('') : '<div class="muted" style="padding-top:8px">Операций нет</div>'}</div>`);
+      back(); return;
+    }
+    if (!D) { $app.innerHTML = head('Контрагенты', 'Компания') + '<div class="center"><div class="spin"></div>Считаю…</div>'; back(); return; }
+    const ps = [D.years[0]].concat(D.months, D.years.slice(1), ['all']).filter(Boolean);
+    const L = D.items.filter(x => CPV.f === 'all' || (CPV.f === 'in' ? x.in > 0 : x.out > 0));
+    $app.innerHTML = head('Контрагенты', 'Компания')
+      + `<div class="chips" style="margin:0 0 10px">${ps.map(p => `<button class="chip ${p === D.period ? 'on' : ''}" data-cpp="${p}">${esc(lbl(p))}</button>`).join('')}</div>
+      <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><small class="muted">Получили, ${esc(lbl(D.period))}</small><div style="font-size:20px;font-weight:700;color:#1f9e8a">${sgn(D.inSum, true)}</div></div><div><small class="muted">Заплатили, ${esc(lbl(D.period))}</small><div style="font-size:20px;font-weight:700">${sgn(D.outSum, false)}</div></div></div>
+      <div class="chips" style="margin:4px 0 8px">${[['all', 'Все'], ['in', 'Кто платит нам'], ['out', 'Кому платим']].map(([k, t]) => `<button class="chip ${k === CPV.f ? 'on' : ''}" data-cpf="${k}">${t}</button>`).join('')}</div>
+      <div class="card" style="padding-top:2px">${L.length ? L.map((x, i) => `<div data-cpw="${i}" style="padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:600">${esc(x.name)}</b><span class="muted" style="font-size:13px;white-space:nowrap">${x.n} ${plural(x.n, 'оплата', 'оплаты', 'оплат')} ›</span></div>
+        <div class="muted" style="font-size:13px;margin:2px 0 6px">${esc(x.cat)}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:15px"><div><small class="muted" style="display:block;font-size:12px">Получили</small><b style="color:#1f9e8a">${sgn(x.in, true)}</b></div><div><small class="muted" style="display:block;font-size:12px">Заплатили</small><b>${sgn(x.out, false)}</b></div></div></div>`).join('') : '<div class="muted" style="padding-top:8px">За этот период никого нет</div>'}</div>
+      <div class="muted" style="font-size:12px;margin:8px 4px">Без переводов между своими счетами, «Не учитывать» и личных трат. Нажмите на строку: откроются операции.${D.more ? ' Показаны первые 300.' : ''}</div>`;
+    back();
+    $app.querySelectorAll('[data-cpp]').forEach(b => b.onclick = () => { CPV.period = b.dataset.cpp; load(); });
+    $app.querySelectorAll('[data-cpf]').forEach(b => b.onclick = () => { CPV.f = b.dataset.cpf; draw(); });
+    $app.querySelectorAll('[data-cpw]').forEach(b => b.onclick = () => { const x = L[+b.dataset.cpw]; CPV.who = x.key; CPV.name = x.name; const per = D.period; D.ops = null; draw(); window.scrollTo(0, 0);
+      api('partners', { period: per, who: x.key }).then(r => { if (CPV.who !== x.key) return; D.ops = r.ops || []; draw(); }).catch(e => { toast(e.message); CPV.who = ''; draw(); }); });
+  };
+  const load = () => { const q = CPV.period ? { period: CPV.period } : {}, k = ckey('partners', q); D = cget(k); CPV.who = ''; draw();
+    api('partners', q).then(r => { cput(k, r); D = r; CPV.period = r.period; if (!CPV.who) draw(); }).catch(e => { if (D) return toast(e.message); $app.innerHTML = head('Контрагенты', 'Компания') + `<div class="card muted">${esc(e.message)}</div>`; back(); }); };
+  load(); window.scrollTo(0, 0);
+}
 function compList(k) {
   if (k === 'cats') return compCats();
+  if (k === 'partners') return compPartners();   // v209
   const d = COMPDATA, t = COMP_T.find(x => x[0] === k), L = d[k] || [];
   const row = (a, b, c) => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">${a}${b ? `<div class="muted" style="font-size:13px">${b}</div>` : ''}</div>${c ? `<b style="white-space:nowrap">${c}</b>` : ''}</div>`;
   const body = {
@@ -4205,6 +4242,15 @@ function decideBg(d, ok, send) {
     openDoc(d.id);
   });
 }
+// v209 (решение Арайлым 12.12.2026): приложить чек к уже внесённому документу; фото добавляются к прежним, утверждение не снимается
+async function docAttach(inp, id) {
+  const fs = [...inp.files].slice(0, 3); inp.value = ''; if (!fs.length) return;
+  toast('Прикладываю чек…');
+  try { const files = []; for (const f of fs) files.push(await prepareFile(f));
+    const d = await api('docAttach', { id, files }); haptic('success'); toast('Чек приложен');
+    const lite = Object.assign({}, d); delete lite.photos; cput(ckey('get', { id }), lite); if (CUR === id) renderDoc(d); }
+  catch (e) { if (e.message !== 'no_access') toast(e.message); }
+}
 function renderDoc(d) {
   const ro = d.canEdit ? '' : 'disabled';
   const opt = (arr, v) => arr.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
@@ -4214,6 +4260,7 @@ function renderDoc(d) {
     <div class="card">
       <div class="photos">${photosHtml(d.photos)}</div>
       <div class="muted" style="margin-top:6px">Загрузил(а) ${esc(d.uploader)}, ${esc(d.uploaded)}${d.reviewer ? ' · проверил(а) ' + esc(d.reviewer) : ''}</div>
+      <label class="chip" style="margin-top:8px;margin-right:6px;cursor:pointer;display:inline-block">📎 Приложить чек<input type="file" accept="image/*,application/pdf" multiple hidden onchange="docAttach(this,'${esc(d.id)}')"></label>
       ${ME.user.admin || (ME.client && ME.client.mode === 'invoices') ? '' : `<button class="chip" style="margin-top:8px" onclick="chatAbout('Документ ${esc(d.id)}${d.counterparty ? ', ' + esc(String(d.counterparty).replace(/['\\]/g, '')) : ''}${d.total ? ', ' + money(d.total) : ''}', '${esc(d.id)}')">💬 Написать финансисту про этот документ</button>`}
     </div>
     <div class="card">
