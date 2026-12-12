@@ -456,7 +456,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ 
 function money(n) { const v = Math.round((Number(n) || 0) * 100) / 100; const [i, f] = Math.abs(v).toFixed(2).split('.'); return (v < 0 ? '-' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (f === '00' ? '' : ',' + f) + ' тг'; }
 function badge(s) { return `<span class="badge ${STATUS_CLASS[s] || 'b-wait'}">${esc(s)}</span>`; }
 function checkClass(c) { return /^Сумма сходится/.test(c || '') && !/не найдены/.test(c || '') ? 'check-ok' : 'check-bad'; }
-function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+function toast(t, ms) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 3500); }
 function haptic(type) { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) {} }
 function loading(text) { $app.innerHTML = `<div class="center"><div class="spin"></div>${esc(text || 'Загрузка…')}</div>`; }
 
@@ -896,7 +896,7 @@ function repRows(kind) {
 async function repExcel(kind) {
   const t = { pl: 'Прибыли и убытки', dds: 'Движение денег', plan: 'План и факт' }[kind];
   toast('Готовлю Excel…');
-  try { b64save(await api('repExport', { title: t, rows: repRows(kind) }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); toast(IN_TG ? 'Если файл не скачался, откройте app.esepdos.kz в браузере' : 'Файл скачан'); }
+  try { b64save(await api('repExport', { title: t, rows: repRows(kind) }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); if (!IN_TG) toast('Файл скачан'); }
   catch (e) { toast('Не получилось: ' + e.message); }
 }
 
@@ -4594,13 +4594,8 @@ async function clientExportDl(code) {
   toast('Готовлю файл, это может занять до минуты…');
   try {
     const j = await api('clientExport', { code: code });
-    const bin = atob(j.data), buf = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    toast(IN_TG ? 'Если файл не скачался, откройте app.esepdos.kz в браузере' : 'Файл скачан');
+    b64save(j, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    if (!IN_TG) toast('Файл скачан');
   } catch (e) { toast('Не получилось: ' + e.message); }
 }
 function clientForm() {
@@ -4679,10 +4674,17 @@ async function renderInvoices() {
   if (TAB !== 'home' || CUR || ME.client.code !== code) return;
   drawInvoices();
 }
-function b64save(j, type) {
+// v207 (решение Арайлым 12.12.2026): в мини-приложении Telegram файл не скачивается, поэтому бот присылает его в чат
+async function b64save(j, type) {
+  if (IN_TG) {
+    toast('Отправляю файл в чат с ботом…');
+    try { await api('fileToChat', { name: j.name, data: j.data, type }); haptic('success'); toast('Файл в чате с ботом: ' + j.name, 6000); }
+    catch (e) { if (e.message !== 'no_access') toast('Не получилось отправить в чат: ' + e.message + '. Откройте app.esepdos.kz в браузере', 8000); }
+    return;
+  }
   const bin = atob(j.data), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type })); a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000); if (IN_TG) toast('Если файл не скачался, откройте app.esepdos.kz в браузере');
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 async function invPdfGet(no) { toast('Готовлю PDF…'); try { b64save(await api('invPdf', { no }), 'application/pdf'); } catch (e) { toast(e.message); } }
 async function invExcel() { toast('Готовлю Excel…'); try { b64save(await api('invExport'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (e) { toast(e.message); } }
@@ -4789,13 +4791,8 @@ async function dataDownload(code) {
   toast('Готовлю файл, это может занять до минуты…');
   try {
     const j = await apiFor(code || CLIENT, 'dataExport');
-    const bin = atob(j.data), buf = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    toast(IN_TG ? 'Если файл не скачался, откройте app.esepdos.kz в браузере' : 'Файл скачан');
+    b64save(j, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    if (!IN_TG) toast('Файл скачан');
   } catch (e) { toast('Не получилось: ' + e.message); }
 }
 function dataEntry() {
@@ -4808,13 +4805,7 @@ async function sheetDownload(sheet) {
   toast('Готовлю файл…');
   try {
     const j = await api('sheetExport', { book: XLS.book, sheet });
-    const bin = atob(j.data), buf = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    if (IN_TG) toast('Если файл не скачался, откройте app.esepdos.kz в браузере');
+    b64save(j, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   } catch (e) { toast(e.message); }
 }
 // v40 «Открыть в Excel» в облаке без скачивания и «Вернуть в приложение»
@@ -6578,9 +6569,7 @@ function finCloseReopen() {
 function finCloseFile() {
   const C = FIN.close;
   apiFor(C.code, 'closeFile', { month: C.month }).then(j => {
-    const bin = atob(j.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
+    b64save(j, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }).catch(e => toast(e.message));
 }
 function finRulesHtml(x) {
