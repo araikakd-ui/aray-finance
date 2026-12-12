@@ -5579,13 +5579,18 @@ function finOpsHtml(d) {
   // v121 направление (как «точка»): выбор вверху показывает операции одного направления, у каждой операции своё поле
   const naps = x.naps || [], shownOps = o.nap ? x.ops.filter(op => (op.nap || '') === (o.nap === '-' ? '' : o.nap)) : x.ops;
   const napF = naps.length ? `<div class="chips" style="margin-bottom:6px"><button class="chip ${!o.nap ? 'on' : ''}" onclick="FIN.ops.nap='';finDraw()">Все направления</button>${naps.map(n => `<button class="chip ${o.nap === n ? 'on' : ''}" onclick="FIN.ops.nap=this.dataset.n;finDraw()" data-n="${esc(n)}">${esc(n)}</button>`).join('')}<button class="chip ${o.nap === '-' ? 'on' : ''}" onclick="FIN.ops.nap='-';finDraw()">Без направления</button></div>` : '';
+  // v217 одинаковые подсказки ИИ (та же статья и тот же магазин) подтверждаются одной кнопкой
+  const aiK = op => op.ai.cat + '|' + String((op.who || '') + ' ' + (op.text || '')).toLowerCase().replace(/[0-9\s.,:;*#№"«»()-]+/g, ' ').trim().slice(0, 70);
+  FIN.ops.aiGrp = []; const aiIx = {}; shownOps.forEach(op => { if (!op.ai || op.st === 'Разнесена') return; const k = aiK(op); if (aiIx[k] == null) { aiIx[k] = FIN.ops.aiGrp.length; FIN.ops.aiGrp.push({ cat: op.ai.cat, ids: [] }); } FIN.ops.aiGrp[aiIx[k]].ids.push(op.id); });
   const rows = shownOps.map(op => `<div class="fin-op"><div class="muted">${esc(op.date)}</div>
     <div><b>${esc(op.who || op.text.slice(0, 60))}</b><div class="muted">${esc([op.who ? op.text : '', op.acc].filter(Boolean).join(' · '))}</div></div>
     <div class="fin-op-s" style="color:${op.sum < 0 ? 'var(--bad)' : 'var(--ok)'}">${op.sum > 0 ? '+' : ''}${money(op.sum)}</div>
-    <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat || (op.bot && op.bot.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? op.bot.cat : ''), `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
+    <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat || (op.bot && op.bot.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? op.bot.cat : '') || (op.ai ? op.ai.cat : ''), `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
     <div class="fin-op-h muted">За какой месяц: ${finPmSel(op)}</div>
     ${naps.length ? `<div class="fin-op-h muted">Направление: ${finNapSel(op, naps)}</div>` : ''}
     ${op.bot ? `<div class="fin-op-h" style="color:var(--gold)">${op.bot.app ? '✍️ В приложении' : '🤖 В боте'} ${esc(op.bot.date.slice(0, 5))} ${esc(op.bot.by)} написал(а): «${esc(op.bot.text)}»${op.bot.personal ? '. Это личный расход: выберите статью «Личное…».' : op.bot.cat && !op.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? '. Статья из бота подставлена, проверьте и нажмите ✓.' : ''}</div>` : ''}
+    ${op.ai ? (() => { const g = FIN.ops.aiGrp[aiIx[aiK(op)]], n = g ? g.ids.length : 1, first = g && g.ids[0] === op.id;
+      return `<div class="fin-op-h" style="color:var(--gold)">🤖 ИИ подставил статью «${esc(op.ai.cat)}» (уверенность ${esc(op.ai.conf)}${op.ai.why ? ', ' + esc(op.ai.why) : ''}). Проверьте и нажмите ✓.${n > 1 && first ? ` <button class="chip on" onclick="finAiOkAll(${aiIx[aiK(op)]})">✓ Верно для всех таких (${n})</button>` : n > 1 ? ' <span class="muted">Таких ещё ' + (n - 1) + ', кнопка у первой.</span>' : ''}</div>`; })() : ''}
     ${op.st === 'Предложена' ? '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>' : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
   const keys = x.ops.length ? `<div class="muted fin-keys">С клавиатуры: выберите статью (можно начать печатать её название), <kbd>Enter</kbd> сохранить и перейти к следующей, <kbd>Ctrl</kbd>+<kbd>↓</kbd> пропустить, <kbd>Ctrl</kbd>+<kbd>↑</kbd> назад.</div>` : '';
@@ -6833,6 +6838,19 @@ function finOpsSave(id) {
   const inp = $app.querySelector(`[data-op="${CSS.escape(id)}"]`), cat = inp ? inp.value.trim() : '', code = FIN.cur;
   if (!cat) { toast('Выберите статью'); return; }
   apiFor(code, 'opsSet', { ids: [id], category: cat, learn: true }).then(r => { toast([r.same ? `Сохранено. Такие же платежи (${r.same}) тоже разнесены` : 'Сохранено', r.also ? `ещё ${r.also} похожим подставлена статья` : ''].filter(Boolean).join(', ')); finOpsLoad(true); })
+    .catch(e => toast('Не сохранилось: ' + e.message));
+}
+// v217 «Верно для всех таких»: все операции группы (та же подсказка, тот же магазин) одной записью
+function finAiOkAll(i) {
+  const g = (FIN.ops.aiGrp || [])[i]; if (!g || !g.ids.length) return;
+  if (!confirm(`Поставить «${g.cat}» всем таким операциям (${g.ids.length})?`)) return;
+  apiFor(FIN.cur, 'opsSet', { ids: g.ids, category: g.cat, learn: true }).then(r => { haptic('success'); toast('Разнесено: ' + g.ids.length + (r.same ? `, ещё ${r.same} таких же` : '')); finOpsLoad(true); })
+    .catch(e => toast('Не сохранилось: ' + e.message));
+}
+// v215 «Верно» у подсказки ИИ: та же запись, что ✓ (статья, правило клиента для таких же платежей)
+function finAiOk(id) {
+  const x = FIN.ops.data, op = x && x.ops ? x.ops.find(o => o.id === id) : null; if (!op || !op.ai) return;
+  apiFor(FIN.cur, 'opsSet', { ids: [id], category: op.ai.cat, learn: true }).then(r => { haptic('success'); toast(r.same ? `Сохранено. Такие же платежи (${r.same}) тоже разнесены` : 'Сохранено'); finOpsLoad(true); })
     .catch(e => toast('Не сохранилось: ' + e.message));
 }
 function finOpsAccept() {
