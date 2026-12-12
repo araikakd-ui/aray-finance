@@ -2711,20 +2711,47 @@ function compCats() {
     <div class="muted" style="padding:0 6px">По выпискам за ${esc(mLabel(S.month))}. Нажмите на статью: увидите, что попадает в неё само. Правила меняет финансист.</div>`;
   bind(); window.scrollTo(0, 0);
 }
+// v210 (решение Арайлым 12.12.2026): «Счета»: счета бизнеса с итогом и касса по пересчёту, ниже личные карты (в бизнес идёт только часть)
+function compAccounts() {
+  const L = COMPDATA.accounts || [], biz = L.filter(a => !a.pers), pers = L.filter(a => a.pers);
+  const row = a => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">${esc(a.name)}<div class="muted" style="font-size:13px">${a.to ? (a.cash ? 'по пересчёту на ' : 'по выписке на ') + esc(a.to) : a.cash ? 'кассу ещё не пересчитывали' : 'нет выписки с остатком'}</div></div>${a.end === null || a.end === undefined ? '' : `<b style="white-space:nowrap">${money(a.end)}</b>`}</div>`;
+  const tot = biz.reduce((t, a) => t + (Number(a.end) || 0), 0);
+  $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" id="cBack">‹ Компания</button></div><h1>💳 Счета</h1>
+    <div class="card" style="padding-top:4px"><div class="row" style="padding:8px 0 6px"><b>Счета бизнеса</b><b>${money(tot)}</b></div>${biz.map(row).join('') || '<div class="muted" style="padding-top:8px">Счета появятся после первой выписки.</div>'}</div>
+    ${pers.length ? `<div class="card" style="padding-top:4px"><div style="padding:8px 0 2px"><b>Личные карты</b><div class="muted" style="font-size:13px">Остаток всей карты, вместе с личными деньгами. В бизнес идёт только часть операций.</div></div>${pers.map(row).join('')}</div>` : ''}
+    <div class="muted" style="padding:0 6px">Остаток на дату последней выписки, а не на сегодня. Свежая выписка обновит его.</div>`;
+  document.getElementById('cBack').onclick = () => { renderMe(); window.scrollTo(0, 0); };
+  window.scrollTo(0, 0);
+}
 // v209 (решение Арайлым 12.12.2026, макет): «Контрагенты» за период: получили / заплатили, главная статья; нажать: операции
-let CPV = { period: '', f: 'all', who: '', name: '' };
+let CPV = { period: '', f: 'all', who: '', name: '', op: null };
 function compPartners() {
   const head = (t, b) => `<div class="chips" style="margin-bottom:10px"><button class="chip" id="cBack">‹ ${b}</button></div><h1>🤝 ${t}</h1>`;
   const lbl = p => p === 'all' ? 'Все годы' : p.length === 4 ? p : mLabel(p);
   const sgn = (v, plus) => v ? (plus ? '+' : '−') + money(v).replace(' тг', '') : '—';
-  const back = () => { document.getElementById('cBack').onclick = () => { if (CPV.who) { CPV.who = ''; draw(); } else { renderMe(); } window.scrollTo(0, 0); }; };
+  const back = () => { document.getElementById('cBack').onclick = () => { if (CPV.op) { CPV.op = null; draw(); } else if (CPV.who) { CPV.who = ''; draw(); } else { renderMe(); } window.scrollTo(0, 0); }; };
   let D = null;
   const draw = () => {
+    if (CPV.who && CPV.op) {   // v210 карточка операции
+      const o = CPV.op, kv = (a, b) => b ? `<div class="kv" style="align-items:flex-start;gap:10px"><span class="muted">${a}</span><span style="text-align:right">${b}</span></div>` : '';
+      $app.innerHTML = head(sgn(Math.abs(o.sum), o.sum > 0), esc(CPV.name)) + `<div class="card">${kv('Дата', esc(o.d))}${kv('Счёт', esc(o.acc))}${kv('Контрагент', esc(o.who0 || CPV.name))}${kv('Статья', esc(o.cat))}${o.pm ? kv('За месяц', esc(mLabel(o.pm))) : ''}${kv('Статус', esc(o.st))}</div>
+        ${o.full ? `<div class="card"><b>Назначение платежа</b><div style="white-space:pre-wrap;margin-top:6px;font-size:14px">${esc(o.full)}</div></div>` : ''}
+        ${o.com ? `<div class="card"><b>Комментарий финансиста</b><div style="margin-top:6px">${esc(o.com)}</div></div>` : ''}
+        ${ME.user.admin && o.id && D.cats ? `<div class="card"><b>Изменить статью</b><select id="cpCat" style="margin-top:8px">${D.cats.filter(c => (o.sum > 0) === (c.dir === 'in') || !c.dir).map(c => `<option ${c.cat === o.cat ? 'selected' : ''}>${esc(c.cat)}</option>`).join('')}</select><button class="btn" id="cpCatGo" style="margin-top:8px">Сохранить статью</button></div>` : ''}
+        ${ME.user.admin ? '' : `<button class="btn sec" id="cpAsk">💬 Спросить финансиста</button>`}`;
+      back();
+      const ask = document.getElementById('cpAsk'); if (ask) ask.onclick = () => chatAbout(`Операция ${o.d}, ${CPV.name}, ${sgn(Math.abs(o.sum), o.sum > 0)} тг, ${o.cat}`);
+      const go = document.getElementById('cpCatGo'); if (go) go.onclick = async () => { const c = document.getElementById('cpCat').value; if (!c || c === o.cat) return toast('Статья та же');
+        go.disabled = true; try { await api('opsSet', { ids: [o.id], category: c }); haptic('success'); toast('Статья: ' + c); o.cat = c; draw(); } catch (e) { if (e.message !== 'no_access') toast(e.message); go.disabled = false; } };
+      return;
+    }
     if (CPV.who) {
       const O = D && D.ops;
       $app.innerHTML = head(esc(CPV.name), 'Контрагенты') + `<div class="muted" style="margin:-4px 0 10px">${esc(lbl(CPV.period))}</div>` + (!O ? '<div class="card muted">Загружаю…</div>'
-        : `<div class="card" style="padding-top:4px">${O.length ? O.map(o => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">${esc(o.desc || o.cat)}<div class="muted" style="font-size:13px">${esc(o.d)} · ${esc(o.cat)} · ${esc(o.acc)}</div></div><b style="white-space:nowrap;${o.sum > 0 ? 'color:#1f9e8a' : ''}">${sgn(Math.abs(o.sum), o.sum > 0)}</b></div>`).join('') : '<div class="muted" style="padding-top:8px">Операций нет</div>'}</div>`);
-      back(); return;
+        : `<div class="card" style="padding-top:4px">${O.length ? O.map((o, i) => `<div class="row" data-cpo="${i}" style="padding:9px 0;border-top:1px solid var(--line);gap:10px;align-items:flex-start;cursor:pointer"><div style="flex:1;min-width:0">${esc(o.desc || o.cat)}<div class="muted" style="font-size:13px">${esc(o.d)} · ${esc(o.cat)} · ${esc(o.acc)}</div></div><b style="white-space:nowrap;${o.sum > 0 ? 'color:#1f9e8a' : ''}">${sgn(Math.abs(o.sum), o.sum > 0)} ›</b></div>`).join('') : '<div class="muted" style="padding-top:8px">Операций нет</div>'}</div>`);
+      back();
+      $app.querySelectorAll('[data-cpo]').forEach(b => b.onclick = () => { const o = O[+b.dataset.cpo]; if (o.doc) { openDoc(o.doc); return; } CPV.op = o; draw(); window.scrollTo(0, 0); });
+      return;
     }
     if (!D) { $app.innerHTML = head('Контрагенты', 'Компания') + '<div class="center"><div class="spin"></div>Считаю…</div>'; back(); return; }
     const ps = [D.years[0]].concat(D.months, D.years.slice(1), ['all']).filter(Boolean);
@@ -2736,20 +2763,21 @@ function compPartners() {
       <div class="card" style="padding-top:2px">${L.length ? L.map((x, i) => `<div data-cpw="${i}" style="padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:600">${esc(x.name)}</b><span class="muted" style="font-size:13px;white-space:nowrap">${x.n} ${plural(x.n, 'оплата', 'оплаты', 'оплат')} ›</span></div>
         <div class="muted" style="font-size:13px;margin:2px 0 6px">${esc(x.cat)}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:15px"><div><small class="muted" style="display:block;font-size:12px">Получили</small><b style="color:#1f9e8a">${sgn(x.in, true)}</b></div><div><small class="muted" style="display:block;font-size:12px">Заплатили</small><b>${sgn(x.out, false)}</b></div></div></div>`).join('') : '<div class="muted" style="padding-top:8px">За этот период никого нет</div>'}</div>
-      <div class="muted" style="font-size:12px;margin:8px 4px">Без переводов между своими счетами, «Не учитывать» и личных трат. Нажмите на строку: откроются операции.${D.more ? ' Показаны первые 300.' : ''}</div>`;
+      <div class="muted" style="font-size:12px;margin:8px 4px">Только контрагенты: без сотрудников, собственника, переводов между своими счетами, «Не учитывать» и личных трат. Нажмите на строку: откроются операции.${D.more ? ' Показаны первые 300.' : ''}</div>`;
     back();
     $app.querySelectorAll('[data-cpp]').forEach(b => b.onclick = () => { CPV.period = b.dataset.cpp; load(); });
     $app.querySelectorAll('[data-cpf]').forEach(b => b.onclick = () => { CPV.f = b.dataset.cpf; draw(); });
     $app.querySelectorAll('[data-cpw]').forEach(b => b.onclick = () => { const x = L[+b.dataset.cpw]; CPV.who = x.key; CPV.name = x.name; const per = D.period; D.ops = null; draw(); window.scrollTo(0, 0);
-      api('partners', { period: per, who: x.key }).then(r => { if (CPV.who !== x.key) return; D.ops = r.ops || []; draw(); }).catch(e => { toast(e.message); CPV.who = ''; draw(); }); });
+      api('partners', { period: per, who: x.key }).then(r => { if (CPV.who !== x.key) return; D.ops = r.ops || []; D.cats = r.cats || null; draw(); }).catch(e => { toast(e.message); CPV.who = ''; draw(); }); });
   };
-  const load = () => { const q = CPV.period ? { period: CPV.period } : {}, k = ckey('partners', q); D = cget(k); CPV.who = ''; draw();
+  const load = () => { const q = CPV.period ? { period: CPV.period } : {}, k = ckey('partners', q); D = cget(k); CPV.who = ''; CPV.op = null; draw();
     api('partners', q).then(r => { cput(k, r); D = r; CPV.period = r.period; if (!CPV.who) draw(); }).catch(e => { if (D) return toast(e.message); $app.innerHTML = head('Контрагенты', 'Компания') + `<div class="card muted">${esc(e.message)}</div>`; back(); }); };
   load(); window.scrollTo(0, 0);
 }
 function compList(k) {
   if (k === 'cats') return compCats();
   if (k === 'partners') return compPartners();   // v209
+  if (k === 'accounts') return compAccounts();   // v210
   const d = COMPDATA, t = COMP_T.find(x => x[0] === k), L = d[k] || [];
   const row = (a, b, c) => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">${a}${b ? `<div class="muted" style="font-size:13px">${b}</div>` : ''}</div>${c ? `<b style="white-space:nowrap">${c}</b>` : ''}</div>`;
   const body = {
