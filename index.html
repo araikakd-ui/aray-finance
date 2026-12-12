@@ -3034,7 +3034,8 @@ function fabOpen() {
   const quick = A ? [['m', '📷', 'Чек', 'фото чека', up], ['m', '✍️', 'Расход', 'без чека', man]]
     : [['m', '💸', 'Расход', 'наличные, Kaspi, Halyk, чек по желанию', () => goFrom('exp')], U ? ['m', '✅', 'Закрыть смену', 'приходы, расходы, касса', () => goFrom('close')] : ['s', '👛', 'Зарплата / аванс', 'начислить, выдать, аванс', () => goFrom('pay')]];   // v200
   const S = [
-    ['Деньги', [A ? null : ['m', '✍️', 'Расход со статьёй', 'для финансиста', man]].filter(() => !U)],   // v200 у сотрудника «Расход» и «Закрыть смену» вверху
+    ['Деньги', [A || U ? null : ['m', '✍️', 'Расход со статьёй', 'для финансиста', man],   // v200 у сотрудника «Расход» и «Закрыть смену» вверху
+      A ? null : ['m', '📋', 'Закрыть день по тетради', 'вставить текст отчёта дня, можно за несколько дней', () => { goFrom('close'); dpOpen(); }]]],   // v204
     ['Сотрудники', [A ? ['s', '🧮', 'Зарплата на согласование', 'расчёт администратора и Altegio рядом', () => goFrom('pay')] : ['s', '🧮', 'Начислить зарплату', 'выручка × %, бонус · сходится с Altegio: выдаёте сразу', () => goFrom('pay')],
       U ? ['s', '👛', 'Выдать аванс', 'из кассы, сразу', () => { goFrom('pay'); let n = 0; const t = setInterval(() => { const e = document.getElementById('advSum'); if (e || ++n > 30) { clearInterval(t); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 300); }] : null,
       A ? ['s', '✅', 'Задача сотруднику', 'увидит в «Сводке», придёт сообщение', () => fabGoTo('ask', 'tkText', 400)] : null]],
@@ -3782,8 +3783,8 @@ function dpParse(text) {
     const dm = l0.match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\.?$/);
     if (dm) { d = null; sec = ''; day().date = iso(dm[1], dm[2], dm[3]); return; }
     const x = day(), lo = l0.toLowerCase();
-    if (/^на начало|^начало дня|^ост(аток)? на начало/.test(lo)) { x.start = dpNum(l0); return; }
-    if (/^на конец|^конец дня|^ост(аток)?(?![а-я])|^в кассе/.test(lo)) { x.end = dpNum(l0); return; }
+    if (/на начало|начало дня/.test(lo)) { x.start = dpNum(l0); return; }
+    if (/на конец|конец дня|^ост(аток)?(?![а-я])|^в кассе/.test(lo)) { x.end = dpNum(l0); return; }
     if (/^приход/.test(lo)) { sec = 'inc'; if (dpNum(l0) === null) return; }
     let l = l0;
     if (/^расход/.test(lo)) { sec = 'exp'; l = l0.replace(/^расходы?\s*:?\s*/i, ''); if (!l) return; }
@@ -3813,16 +3814,19 @@ let DP = null;
 function dpOpen() {
   DP = { text: DP && DP.text || '', files: [] };
   $app.innerHTML = `<div class="chips" style="margin-bottom:10px"><button class="chip" onclick="DP=null;renderClose()">‹ Назад</button></div><h1>Отчёт дня текстом</h1>
-    <div class="muted" style="margin:0 0 8px">Вставьте текст, как в тетради. Можно сразу несколько дней, каждый с даты:</div>
-    <div class="card muted" style="font-size:13px;white-space:pre-line;margin-bottom:8px">10.12
-На начало дня 81500
+    <div class="muted" style="margin:0 0 8px">Вставьте текст из тетради, например так. Можно сразу несколько дней, каждый с даты:</div>
+    <div class="card muted" style="font-size:13px;white-space:pre-line;margin-bottom:8px">05.01
+На начало дня наличными 50000
 Приходы:
-Каспи: 0
-Нал: 57000
-Халык: 57000
-На конец дня 138500
-Расходы: Таргет 470 каспи
-Меруерт забрала 60000 нал</div>
+Каспи 20000
+Нал 30000
+Халык 15000
+На конец дня наличными 68000
+Расходы:
+Вода 2000 нал
+Такси 3000 каспи
+Собственник забрала 10000 нал</div>
+    <div class="muted" style="font-size:12px;margin:-4px 0 8px">На начало и на конец дня пишите, сколько наличных в кассе. В каждом расходе: на что, сумма и чем платили (нал, каспи, халык). Кто забрал деньги из кассы, пишите «забрала».</div>
     <div class="card"><textarea id="dpT" rows="12" style="width:100%;resize:vertical;font-size:15px" placeholder="вставьте текст сюда">${esc(DP.text)}</textarea>
       <label style="display:block;text-align:center;cursor:pointer;padding:10px;border-radius:12px;border:1.5px dashed var(--line);font-weight:600;margin-top:8px">📷 Фото страницы (необязательно)<input id="dpF" type="file" accept="image/*" capture="environment" hidden></label>
       <div id="dpFt" class="muted" style="font-size:12px;margin-top:4px"></div>
