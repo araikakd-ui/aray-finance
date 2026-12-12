@@ -896,7 +896,7 @@ function repRows(kind) {
 async function repExcel(kind) {
   const t = { pl: 'Прибыли и убытки', dds: 'Движение денег', plan: 'План и факт' }[kind];
   toast('Готовлю Excel…');
-  try { b64save(await api('repExport', { title: t, rows: repRows(kind) }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); if (!IN_TG) toast('Файл скачан'); }
+  try { b64save(await api('repExport', { title: t, rows: repRows(kind) }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
   catch (e) { toast('Не получилось: ' + e.message); }
 }
 
@@ -4595,7 +4595,6 @@ async function clientExportDl(code) {
   try {
     const j = await api('clientExport', { code: code });
     b64save(j, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    if (!IN_TG) toast('Файл скачан');
   } catch (e) { toast('Не получилось: ' + e.message); }
 }
 function clientForm() {
@@ -4675,16 +4674,29 @@ async function renderInvoices() {
   drawInvoices();
 }
 // v207 (решение Арайлым 12.12.2026): в мини-приложении Telegram файл не скачивается, поэтому бот присылает его в чат
-async function b64save(j, type) {
-  if (IN_TG) {
+// v208 (решение Арайлым 12.12.2026): «Куда прислать?» и в браузере, и в мини-приложении: в чат Telegram-бота или скачать в браузере (WhatsApp потом)
+function b64save(j, type) {
+  const opts = [['tg', '💬', 'В чат Telegram-бота', 'файл придёт в чат с ботом'],
+    IN_TG ? ['br', '🌐', 'Скачать в браузере', 'откроется app.esepdos.kz, там нажмите кнопку скачивания ещё раз'] : ['dl', '📥', 'Скачать на это устройство', 'файл сохранится в «Загрузки»']];
+  const ov = document.createElement('div'); ov.className = 'fab-ov';
+  ov.innerHTML = `<div class="fab-sh"><div class="grab"></div><div class="row"><b style="font-size:20px">Куда прислать?</b><button class="chip" data-x>Закрыть</button></div>
+    <div class="muted" style="margin:2px 0 0;font-size:13px">${esc(j.name || 'Файл')}</div>
+    <div class="fab-q" style="grid-template-columns:1fr">${opts.map(o => `<button class="fab-qb" data-o="${o[0]}"><span class="fab-ic m">${o[1]}</span><span><b>${o[2]}</b><small>${o[3]}</small></span></button>`).join('')}</div></div>`;
+  document.body.appendChild(ov);
+  ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); };
+  ov.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { ov.remove(); fileSend(b.dataset.o, j, type); });
+}
+async function fileSend(o, j, type) {
+  if (o === 'tg') {
     toast('Отправляю файл в чат с ботом…');
     try { await api('fileToChat', { name: j.name, data: j.data, type }); haptic('success'); toast('Файл в чате с ботом: ' + j.name, 6000); }
-    catch (e) { if (e.message !== 'no_access') toast('Не получилось отправить в чат: ' + e.message + '. Откройте app.esepdos.kz в браузере', 8000); }
+    catch (e) { if (e.message !== 'no_access') toast('Не получилось отправить в чат: ' + e.message, 8000); }
     return;
   }
+  if (o === 'br') { const u = 'https://app.esepdos.kz/'; if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank'); return; }
   const bin = atob(j.data), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type })); a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Файл скачан');
 }
 async function invPdfGet(no) { toast('Готовлю PDF…'); try { b64save(await api('invPdf', { no }), 'application/pdf'); } catch (e) { toast(e.message); } }
 async function invExcel() { toast('Готовлю Excel…'); try { b64save(await api('invExport'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (e) { toast(e.message); } }
@@ -4792,7 +4804,6 @@ async function dataDownload(code) {
   try {
     const j = await apiFor(code || CLIENT, 'dataExport');
     b64save(j, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    if (!IN_TG) toast('Файл скачан');
   } catch (e) { toast('Не получилось: ' + e.message); }
 }
 function dataEntry() {
