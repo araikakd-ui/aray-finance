@@ -7,10 +7,11 @@
 <meta property="og:title" content="EsepDos Приложение: учёт и отчёты">
 <meta name="description" content="Учёт, отчёты и вопросы финансисту">
 <meta property="og:image" content="https://esepdos.kz/og-esepdos-prilozhenie.png">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="theme-color" content="#181818">
+<meta name="theme-color" content="#17181C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EsepDos">
@@ -409,6 +410,77 @@
 .wk-ic.t{background:rgba(29,158,117,.15)}.wk-ic.a{background:rgba(239,159,39,.18)}.wk-ic.p{background:rgba(127,119,221,.18)}.wk-ic.c{background:rgba(55,138,221,.16)}
 .wk-bd{font-size:12px;padding:3px 9px;border-radius:10px;white-space:nowrap;flex:none}
 .wk-bd.g{background:rgba(29,158,117,.16);color:#0F6E56}.wk-bd.r{background:rgba(226,75,74,.15);color:#C03535}.wk-bd.n{background:var(--field);color:var(--hint)}
+
+  /* v223 оформление как на новом сайте esepdos.kz (макет одобрен Арайлым 14.12.2026, «Шпаргалка оформления EsepDos (122026).md»):
+     navy #0F2440 кнопки, coral #E36B4F акцент, песочный #F7F1EA плашки, линии #E9E1D7, шрифты Golos Text и Lora. Смысловые цвета (доход, расход, срочно) не меняются. */
+  :root {
+    --bg: #202227; --bg2: #17181C; --field: #2A2C31; --text: #ECEAE6; --hint: #A8A29C;
+    --accent: #F2A48F; --accent-text: #0F2440; --btn: #E8E2D8; --btn-h: #F4EFE8; --gold: #F4EFE8;
+    --ok: #6FD39A; --warn: #E0B25A; --bad: #F08A7A; --line: #33353B; --radius: 18px; --label: #35D0BA; --coral: #E36B4F;
+    --serif: 'Lora', Georgia, serif; --sans: 'Golos Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  html.light {
+    --bg: #FFFFFF; --bg2: #FAF7F3; --field: #F7F1EA; --text: #1B1B1F; --hint: #6A6460;
+    --accent: #0F2440; --accent-text: #FFFFFF; --btn: #0F2440; --btn-h: #1C3A63; --gold: #0F2440;
+    --ok: #1E8E4E; --warn: #A96800; --bad: #C0392B; --line: #E9E1D7; --label: #14A08F;
+  }
+  html, body { font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+  h1, .row h1 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; font-size: 26px; }
+  h2 { color: var(--label); font-size: 12.5px; letter-spacing: .12em; font-weight: 600; }
+  .big, .kpi .v, .fin-tile b, .fin-k b, .pult-t b, .fin-ccn b, .fin-tnum b, .flow .fv, .stock .big { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; }
+  .big, .kpi .v, .fin-k b, .fin-ccn b, .fin-tnum b { color: var(--gold); }
+  .kpi .up { color: var(--ok); } .kpi .dn, .pult-t.bad b { color: var(--bad); }
+  .pult-t.ok b { color: var(--ok); } .pult-t.warn b { color: var(--gold); }
+  td.n, .fin-op-s, .kv, .lowitem, table { font-variant-numeric: tabular-nums; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; }
+  html.light .card, html.light .kpi .t { box-shadow: none; border: 1px solid var(--line); }
+  .kpi .t { border: 1px solid var(--line); border-radius: 16px; }
+  .kpi .t:hover, html.light .kpi .t:hover, .fin-tile:hover { border-color: var(--line); box-shadow: 0 20px 40px -24px rgba(27, 27, 31, .3); transform: translateY(-2px); }
+  .kpi .t, .fin-tile, .ctile, .pult-t { transition: transform .15s, box-shadow .15s, background .15s; }
+  .ctile { border: 1px solid var(--line); box-shadow: none; border-radius: 16px; }
+  .pult-t, .pult-x { border-radius: 14px; }
+  .pult-t { background: var(--field); border-color: transparent; }
+  .fin-k div, .fin-tnum > div, .fin-ccn > div { border-radius: 14px; }
+  button.btn { border-radius: 14px; padding: 14px 20px; font-family: var(--sans); font-weight: 600; font-size: 16px; }
+  button.btn.sec { background: var(--field); color: var(--text); }
+  .chip { border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-family: var(--sans); }
+  .chip.on { background: var(--btn); color: var(--accent-text); border-color: var(--btn); }
+  .badge, .fb, .wk-bd { border-radius: 999px; }
+  input, select, textarea { border: 1px solid var(--line); border-radius: 12px; font-family: var(--sans); }
+  .hero, html.light .hero { background: #0F2440; color: #FFFFFF; border: 0; }
+  .hero .big, html.light .hero .big, .hero .muted { color: #FFFFFF; } .hero .muted { opacity: .8; }
+  td { border-top-color: var(--line); } .fin-op, .fin-chk, .fin-item, .ag-row, .dk-row, .fin-piv th, .fin-piv td { border-color: var(--line); }
+  .rep tr.g td, .fin-piv tr.t td { background: var(--field); }
+  nav { background: var(--bg); border-top: 1px solid var(--line); }
+  html.light nav { background: #FFFFFF; }
+  nav button { font-family: var(--sans); }
+  nav button.on { color: var(--gold); font-weight: 600; }
+  nav button.navfab span { border-radius: 16px; background: var(--btn); color: var(--accent-text); }
+  .chip.thm { border-radius: 14px; color: var(--gold); }
+  .cab-h .av { background: var(--btn); color: var(--accent-text); border-radius: 14px; }
+  .drop b, .fin-open, .pops-link { color: var(--accent); }
+  html.light .drop b, html.light .fin-open, html.light .pops-link { color: var(--coral); }
+  .fin-sw { border-radius: 14px; } .fin-sw button { border-radius: 11px; } .fin-sw button.on { background: var(--btn); color: var(--accent-text); }
+  .fin-mg button { border-radius: 14px; }
+  /* v223 компьютер: колонка 1140px по центру, меню сверху, как на сайте */
+  @media (min-width: 1000px) {
+    main, #finBack, body.fin main, body.wide-home main, body.wide-home #finBack, body.wide-st main, body.wide-st #finBack { max-width: 1188px; padding-left: 24px; padding-right: 24px; }
+    main { padding-bottom: 40px; }
+    nav { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); justify-content: center; gap: 4px; padding: 0 24px; z-index: 100; }
+    nav button { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; font-size: 15px; padding: 17px 14px; color: var(--hint); }
+    nav button svg { margin: 0; width: 18px; height: 18px; }
+    nav button.on { color: var(--gold); box-shadow: inset 0 -2px 0 var(--coral); }
+    nav .nb { top: 8px; left: auto; right: 0; margin: 0; }
+    nav button.navfab { flex: 0 0 auto; padding: 8px 10px; }
+    nav button.navfab span { width: 38px; height: 38px; margin: 0; border-radius: 12px; }
+    body:has(nav:not([hidden])) { padding-top: 58px; }
+    .refresh { top: 66px; }
+    h1, .row h1 { font-size: 30px; }
+    /* правая колонка сводки пустая (нет Altegio и зарплаты): «Требует внимания» и «Касса» рядом */
+    .home-cols:not(:has(> div:last-child .card)) { grid-template-columns: minmax(0, 1fr); }
+    .home-cols:not(:has(> div:last-child .card)) > div:first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
+    .home-cols:not(:has(> div:last-child .card)) > div:first-child > .dblk > h2 { margin-top: 0; }
+  }
 </style>
 </head>
 <body>
@@ -4465,7 +4537,7 @@ function applyTheme() {
   const light = q ? q === 'light' : p === 'tg' ? (IN_TG ? tg.colorScheme === 'light' : !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) : p === 'light';
   document.documentElement.classList.toggle('light', light);
   document.querySelectorAll('.thm:not(.dots)').forEach(b => { b.outerHTML = thmBtn(); });   // значок день / ночь
-  const bg = light ? '#eef2f7' : '#181818', bar = light ? '#ffffff' : '#262626';
+  const bg = light ? '#FAF7F3' : '#17181C', bar = light ? '#FFFFFF' : '#202227';   // v223 цвета сайта
   if (tg) {
     try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
     try { if (tg.setBottomBarColor) tg.setBottomBarColor(bar); } catch (e) {}
