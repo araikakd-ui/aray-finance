@@ -420,10 +420,14 @@
     --serif: 'Lora', Georgia, serif; --sans: 'Golos Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   }
   html.light {
-    --bg: #FFFFFF; --bg2: #FAF7F3; --field: #F7F1EA; --text: #1B1B1F; --hint: #6A6460;
+    --bg: #FFFFFF; --bg2: #FFFFFF; --field: #FFFFFF; --text: #1B1B1F; --hint: #6A6460;   /* v224 вариант 2 (Арайлым 14.12.2026): всё белое, плашки и кнопки с тонкой рамкой */
     --accent: #0F2440; --accent-text: #FFFFFF; --btn: #0F2440; --btn-h: #1C3A63; --gold: #0F2440;
     --ok: #1E8E4E; --warn: #A96800; --bad: #C0392B; --line: #E9E1D7; --label: #14A08F;
   }
+  html.light .kpi .t, html.light .fin-k div, html.light .fin-tnum > div, html.light .fin-ccn > div, html.light button.btn.sec, html.light .chip,
+  html.light input, html.light select, html.light textarea, html.light .pult-t, html.light .fin-mg button, html.light .dk-row button,
+  html.light .fin-sw, html.light .fin-tk, html.light .fin-kan > div, html.light .monthsw button, html.light .wk-bd.n, html.light .fb.no { border: 1px solid #E9E1D7; }
+  html.light .fin-row.on, html.light .fin-op:focus-within, html.light .fin-tr:hover td, html.light .fin-piv td.c:hover, html.light .pult-t:hover, html.light .ag-day { background: #FAF7F3; }
   html, body { font-family: var(--sans); font-size: 15px; line-height: 1.5; }
   h1, .row h1 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; font-size: 26px; }
   h2 { color: var(--label); font-size: 12.5px; letter-spacing: .12em; font-weight: 600; }
@@ -4537,7 +4541,7 @@ function applyTheme() {
   const light = q ? q === 'light' : p === 'tg' ? (IN_TG ? tg.colorScheme === 'light' : !(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) : p === 'light';
   document.documentElement.classList.toggle('light', light);
   document.querySelectorAll('.thm:not(.dots)').forEach(b => { b.outerHTML = thmBtn(); });   // значок день / ночь
-  const bg = light ? '#FAF7F3' : '#17181C', bar = light ? '#FFFFFF' : '#202227';   // v223 цвета сайта
+  const bg = light ? '#FFFFFF' : '#17181C', bar = light ? '#FFFFFF' : '#202227';   // v223 цвета сайта
   if (tg) {
     try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
     try { if (tg.setBottomBarColor) tg.setBottomBarColor(bar); } catch (e) {}
