@@ -458,7 +458,7 @@ let FIN_MODE = (() => { try { return localStorage.getItem('esepdosMode') || 'bos
 const BOSS = () => IS_BOSS() && FIN_MODE !== 'fin';
 function finModeSet(m) { FIN_MODE = m; try { localStorage.setItem('esepdosMode', m); } catch (e) { /* не критично */ }
   FIN.cur = '*'; FIN.pick = ''; FIN.view = deskFirst(BOSS() ? 'admin' : 'fin'); if (FIN.view === 'agents') finAgLoad(); finDraw(); window.scrollTo(0, 0); }
-const PODO = () => !!(ME && ME.client && ME.client.podo), ALT = () => !!(ME && ME.client && (ME.client.alt || ME.client.podo));
+const PODO = () => !!(ME && ME.client && ME.client.podo), ALT = () => !!(ME && ME.client && (ME.client.alt || ME.client.podo)), OSON = () => !(ME && ME.client && ME.client.os === false);   // v222 «Основные средства» выключены у клиента
 let ME = null, TAB = 'home', DOCFILTER = 'На проверке', MONTH = monthNow(), PENDING_FILES = [], CUR = null;
 let CLIENT = new URLSearchParams(location.search).get('client') || localStorage.getItem('client') || '';
 
@@ -2688,7 +2688,7 @@ const COMP_T = [['accounts', '💳', 'Счета'], ['cats', '🗂', 'Стать
 function compTiles(d) {
   const n = k => k === 'cats' && d.stat && d.stat.items.length ? d.stat.items.length : (d[k] || []).length;
   const w = LASTSUM && LASTSUM.counts ? LASTSUM.counts['На проверке'] || 0 : 0;
-  return COMP_T.filter(([k]) => ALT() || (k !== 'goods' && k !== 'buy')).map(([k, ic, t]) => `<button class="ctile" data-ct="${k}"><span class="ci">${ic}</span><b>${t}</b><span class="cn">${k === 'buy' ? '›' : k === 'docs' ? (w || '›') : d ? n(k) : '…'}</span></button>`).join('');
+  return COMP_T.filter(([k]) => (ALT() || (k !== 'goods' && k !== 'buy')) && (OSON() || k !== 'os')).map(([k, ic, t]) => `<button class="ctile" data-ct="${k}"><span class="ci">${ic}</span><b>${t}</b><span class="cn">${k === 'buy' ? '›' : k === 'docs' ? (w || '›') : d ? n(k) : '…'}</span></button>`).join('');
 }
 function bindTiles() { $app.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { const k = b.dataset.ct; if (k === 'buy') { goFrom('buy'); return; } if (k === 'docs') { DOCFILTER = 'Все'; goFrom('docs'); return; } if (COMPDATA) compList(k); }); }
 // v59 статьи как в ПланФакте: Доходы и Расходы за месяц, сумма, сколько оплат, доля; нажать: что попадает сюда само
@@ -4694,7 +4694,10 @@ function clientForm() {
       <label class="muted" style="display:block;margin-top:10px">Короткий код латиницей, без пробелов. Потом его не поменять</label><input id="cCode" placeholder="например: romashka" autocapitalize="none" autocomplete="off">
       <label class="muted" style="display:block;margin-top:10px">Что нужно клиенту</label><select id="cMode" onchange="document.getElementById('cFull').hidden = this.value === 'invoices'"><option value="full">Полный учёт: чеки, расходы, отчёты, приложение</option><option value="invoices">Только счета на оплату в боте</option></select>
       <div id="cFull"><label class="muted" style="display:block;margin-top:10px">Список статей расходов для начала</label><select id="cTpl">${(d.templates || ['Общий']).map(t => `<option${t === 'Общий' ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
-      <label class="muted" style="display:block;margin-top:10px">Чем занимается (подсказка для распознавания чеков)</label><input id="cAct" placeholder="например: магазин стройматериалов, Алматы"></div>
+      <label class="muted" style="display:block;margin-top:10px">Чем занимается (подсказка для распознавания чеков)</label><input id="cAct" placeholder="например: магазин стройматериалов, Алматы">
+      <label class="muted" style="display:block;margin-top:10px">Что есть у клиента (потом можно поменять в «Справочниках»)</label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:6px"><input type="checkbox" id="cAlt" style="width:auto"> Работает в Altegio</label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:6px"><input type="checkbox" id="cOs" style="width:auto"> Есть основные средства</label></div>
     </div>
     <div class="muted" style="margin:10px 4px">Создам клиенту нужные листы. Для «Только счета» после создания заполните его реквизиты и покупателей в «Таблицы (Excel)»: листы «Счета: реквизиты» и «Покупатели». Сотрудников добавьте кнопкой «Добавить человека».</div>
     <div class="btns"><button class="btn" id="cSave">Создать клиента</button></div>`;
@@ -4704,7 +4707,7 @@ function clientForm() {
     if (!confirm('Создать клиента «' + val('cName') + '» с кодом «' + val('cCode').toLowerCase() + '»?')) return;
     this.disabled = true;
     try {
-      USERS = await api('clientAdd', { name: val('cName'), code: val('cCode'), mode: val('cMode'), template: val('cTpl'), activity: val('cAct') });
+      USERS = await api('clientAdd', { name: val('cName'), code: val('cCode'), mode: val('cMode'), template: val('cTpl'), activity: val('cAct'), feat: { alt: document.getElementById('cAlt').checked, os: document.getElementById('cOs').checked } });   // v222
       if (ME && ME.clients) ME.clients = USERS.clients.slice();   // чтобы новый клиент сразу появился в выборе клиента
       toast(USERS.cloud ? 'Клиент создан, папка в облаке готова' + (USERS.cloud.drop ? ', ссылка для выписок в карточке клиента' : '') : USERS.cloudErr ? 'Клиент создан, но папка в облаке не создалась: ' + USERS.cloudErr : 'Клиент создан'); usersDraw();
     } catch (e) { toast(e.message); this.disabled = false; }
@@ -5146,7 +5149,7 @@ function finDraw() {
       <div class="chips"><button class="chip" onclick="finLeave();openSheets(FIN.cur)">📊 Таблицы клиента (Excel)</button><button class="chip" onclick="dataDownload(FIN.cur)">📥 Скачать все данные (Excel)</button><button class="chip" onclick="finViewOwner()">Как видит собственник</button></div>
       ${finWfHtml()}
       <div class="muted" style="margin-top:8px">ОПиУ и аналитика открываются экраном клиента, назад через «Сводку».</div>${finRepChart()}`;
-    if (FIN.tab === 'ref') body = `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="FIN.tab='ops';FIN.ops.rules=true;finDraw();finOpsLoad()">Правила статей</button><button class="chip" onclick="finGo('sheets')">Все таблицы клиента (Excel)</button></div>
+    if (FIN.tab === 'ref') body = finFeatHtml(d) + `<div class="chips" style="margin-bottom:8px"><button class="chip" onclick="FIN.tab='ops';FIN.ops.rules=true;finDraw();finOpsLoad()">Правила статей</button><button class="chip" onclick="finGo('sheets')">Все таблицы клиента (Excel)</button></div>
       <div class="muted">Статьи, товары, сотрудники и настройки клиента пока правятся через «Таблицы (Excel)»: скачать лист, поправить, загрузить обратно.</div>`;
     if (FIN.tab === 'piv') body = finPivHtml();
     if (FIN.tab === 'rec') body = finRecHtml();
@@ -5237,12 +5240,30 @@ function aiBalSave() {
 async function finMoney() { finLeave(); if (FIN.cur && FIN.cur !== '*' && FIN.cur !== CLIENT) await switchClient(FIN.cur); openMoney(); }
 // v112 без Altegio: шаги чек-листа без Altegio и журнала, ведут в «ДДС по выпискам»; разделы «Сверка», «Товары», «Зарплата мастеров» спрятаны
 const FIN_NOALT_T = { 'w:sv': 'Сверка: банк и касса по выпискам', 'm:rec': 'Сверка сошлась: остатки выписок и банка' };
+// v222 (v113, макет одобрен Арайлым 13.12.2026) «Что есть у клиента»: переключатели в «Справочниках». Выключенное прячет экраны, данные не стираются
+function finFeatHtml(d) {
+  const code = esc(FIN.cur), podo = !!d.podo || FIN.cur === 'podo';
+  const sw = (on, js, lock) => `<button class="chip${on ? ' on' : ''}" ${lock ? 'disabled title="У Podo Altegio выключить нельзя"' : `onclick="${js}"`} style="min-width:64px">${on ? 'вкл' : 'выкл'}</button>`;
+  const row = (t, hint, ctl) => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line);align-items:center"><span>${t}<div class="muted" style="font-size:12px">${hint}</div></span>${ctl}</div>`;
+  const alt = d.alt !== false, os = d.os !== false;
+  return `<div class="card" style="margin-bottom:10px"><b>Что есть у клиента</b><div class="muted" style="font-size:12px;margin:2px 0 4px">Выключенное прячет экраны у финансиста и клиента. Данные не удаляются.</div>
+    ${row('Altegio', 'Закупка, товары, мастера, по дням', sw(alt, `finFeatSet('${code}','alt',${!alt})`, podo))}
+    ${alt ? row('ID филиала Altegio', 'Число из адреса филиала', `<input id="ffLoc" value="${esc(d.altLoc || '')}" inputmode="numeric" style="width:110px" onchange="finFeatSet('${code}','altLoc',this.value.trim())">`) : ''}
+    ${row('Основные средства', 'Раздел «ОС» и амортизация', sw(os, `finFeatSet('${code}','os',${!os})`))}
+    ${row('Налоговый режим', 'Для календаря сроков', `<select onchange="finTaxSet('${code}',this.value)" style="width:auto;padding:4px 8px"><option value="">не выбран</option>${Object.keys(TAX_MODE_T).map(k => `<option value="${k}"${k === String(d.tax || '').split(',')[0] ? ' selected' : ''}>${TAX_MODE_T[k]}</option>`).join('')}</select>`)}
+    ${podo ? '<div class="muted" style="font-size:12px;margin-top:6px">У Podo Altegio выключить нельзя</div>' : ''}</div>`;
+}
+function finFeatSet(code, key, v) {
+  const d = FIN.data[code] || {}, p = key === 'altLoc' ? { key: key, value: v } : { key: key, on: !!v };
+  apiFor(code, 'clientFeat', p).then(r => { if (r && r.feat) Object.assign(d, r.feat); finDraw(); toast('Сохранено'); }).catch(e => toast('Не сохранилось: ' + e.message));
+}
 function finNoAlt(list, d, kind) { return d.alt === false ? list.map(([k, t]) => [k, FIN_NOALT_T[kind + ':' + k] || t]) : list; }
 const FIN_NOALT_HIDE = ['rec', 'stock', 'zp'];
 function finSectHtml(tabs) {
   const name = {}; tabs.forEach(([k, t]) => name[k] = t); name.stock = 'Товары и остатки'; name.rep = 'Отчёты'; name.ref = 'Справочники'; name.pl = 'Обновить отчёт месяца'; name.zp = 'Зарплата мастеров'; name.os = 'Основные средства';
   const noAlt = (FIN.data[FIN.cur] || {}).alt === false;
-  const SECT = noAlt ? FIN_SECT.map(x => [x[0], x[1], x[2] && x[2].filter(k => FIN_NOALT_HIDE.indexOf(k) < 0)]).filter(x => !x[2] || x[2].length) : FIN_SECT;
+  const noOs = (FIN.data[FIN.cur] || {}).os === false;   // v222
+  const SECT = (noAlt ? FIN_SECT.map(x => [x[0], x[1], x[2] && x[2].filter(k => FIN_NOALT_HIDE.indexOf(k) < 0)]).filter(x => !x[2] || x[2].length) : FIN_SECT).filter(x => !noOs || x[0] !== 'os');
   const cur = SECT.find(x => x[2] && x[2].indexOf(FIN.tab) >= 0) || SECT[0];
   const cnt = sec => (sec[2] || []).reduce((a, k) => { const m = String(name[k] || '').match(/\((\d+)\)$/); return a + (m ? +m[1] : 0); }, 0);
   const top = SECT.map(sec => { const n = cnt(sec);
