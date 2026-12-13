@@ -9,8 +9,9 @@
 <meta property="og:image" content="https://esepdos.kz/og-esepdos-prilozhenie.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <meta name="theme-color" content="#17181C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -486,13 +487,17 @@
   .fn-logo, .fn-g, .fn-sect { display: none; }
   nav button[hidden], nav [hidden] { display: none !important; }   /* v226: на компьютере display:flex показывал скрытые пункты меню (ошибка v223) */
   @media (min-width: 1000px) {
-    body.fin:has(#finNav:not([hidden])) { padding-top: 0; padding-left: 236px; }
-    #finNav { top: 0; bottom: 0; left: 0; right: auto; width: 236px; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 1px; padding: 20px 14px; border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+    body.fin:has(#finNav:not([hidden])) { padding-top: 0; padding-left: 320px; }
+    /* v227 (Арайлым 14.12.2026): меню вплотную к содержимому, блок «меню + содержимое» по центру экрана, пустота слева и справа одинаковая */
+    body.fin:has(#finNav:not([hidden])) { --fside: max(0px, calc((100vw - 1544px) / 2)); padding-left: calc(var(--fside) + 320px); padding-right: var(--fside); }
+    body.fin:has(#finNav:not([hidden])) main { max-width: none !important; margin: 0; padding-left: 28px !important; padding-right: 0 !important; }
+    body.fin #finNav { left: var(--fside); }
+    #finNav { top: 0; bottom: 0; left: 0; right: auto; width: 320px; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 2px; padding: 24px 20px; border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
     #finNav .fn-logo { display: block; order: -100; font-weight: 700; font-size: 22px; color: var(--accent); padding: 0 10px 14px; }
     #finNav .fn-logo i { font-style: normal; color: var(--label); }
     #finNav .fn-g { display: block; color: var(--label); font-size: 11.5px; letter-spacing: .12em; font-weight: 600; text-transform: uppercase; padding: 14px 10px 6px; }
     #finNav .fn-g[hidden] { display: none; }
-    #finNav button { padding: 8px 10px; border-radius: 12px; font-size: 15px; color: var(--hint); justify-content: flex-start; text-align: left; box-shadow: none; }
+    #finNav button { padding: 10px 14px; border-radius: 12px; font-size: 16px; color: var(--hint); justify-content: flex-start; text-align: left; box-shadow: none; }
     #finNav button:hover { background: var(--field); }
     #finNav button.on { background: var(--field); color: var(--gold); font-weight: 600; box-shadow: inset 3px 0 0 var(--coral); }
     #finNav .nb { position: static; margin-left: auto; }
