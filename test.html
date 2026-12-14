@@ -2517,7 +2517,7 @@ function drawBuyOrder() {
   $app.querySelectorAll('[data-bwa]').forEach(b => b.onclick = () => { BUYO.note = nt.value; const c = b.dataset.bwa, t = buyOrderText(c).text;
     const u = 'https://wa.me/' + WAof(c) + '?text=' + encodeURIComponent(t);
     if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) Telegram.WebApp.openLink(u); else window.open(u, '_blank'); });
-  $app.querySelectorAll('[data-bph]').forEach(b => b.onclick = e => { e.preventDefault(); const c = b.dataset.bph, v = prompt(c === '*' ? 'WhatsApp для всех заказов (пусто: убрать номер)' : 'Свой WhatsApp поставщика «' + c + '» (пусто: убрать, будет общий номер)', WA[c] ? '+' + WA[c] : '+7 ');
+  $app.querySelectorAll('[data-bph]').forEach(b => b.onclick = async e => { e.preventDefault(); const c = b.dataset.bph, v = await s1AskP(c === '*' ? 'WhatsApp для всех заказов (пусто: убрать номер)' : 'Свой WhatsApp поставщика «' + c + '» (пусто: убрать, будет общий номер)', WA[c] ? '+' + WA[c] : '+7 ');
     if (v === null) return; api('buyWa', { cat: c, phone: v }).then(x => { BUYDATA.wa = x.wa; toast(x.wa[c] ? 'Номер сохранён' : 'Номер убран'); drawBuy(); }).catch(e => toast(e.message)); });
   document.getElementById('boCopy').onclick = async () => { BUYO.note = nt.value; const t = buyOrderText().text;
     try { await navigator.clipboard.writeText(t); toast('Скопировано: вставьте в WhatsApp поставщику'); } catch (e) { toast('Не скопировалось: выделите текст выше и скопируйте'); } };
@@ -3924,7 +3924,7 @@ function dlDayHtml(r, x) {
 async function dlFix(d, row, kind, was, del) {
   let sum = '';
   if (del) { if (!confirm('Удалить запись «' + (kind === 'Остаток' ? 'Пересчёт кассы' : kind) + ' ' + tg0(was) + '» за ' + d.slice(8, 10) + '.' + d.slice(5, 7) + '?')) return; }
-  else { sum = prompt('Новая сумма, тг (было ' + tg0(was) + ')', String(was)); if (sum === null) return; sum = sum.replace(/\s/g, ''); if (sum === '') return; }
+  else { sum = await s1AskP('Новая сумма, тг (было ' + tg0(was) + ')', String(was)); if (sum === null) return; sum = sum.replace(/\s/g, ''); if (sum === '') return; }
   try {
     await api('cashFix', del ? { row, date: d, kind, was, del: 1 } : { row, date: d, kind, was, sum });
     haptic('success'); toast(del ? 'Удалено' : 'Исправлено'); const k = ckey('dayLog', { month: DLOG.month });
@@ -4963,8 +4963,8 @@ async function fileSend(o, j, type) {
 async function invPdfGet(no) { toast('Готовлю PDF…'); try { b64save(await api('invPdf', { no }), 'application/pdf'); } catch (e) { toast(e.message); } }
 async function invExcel() { toast('Готовлю Excel…'); try { b64save(await api('invExport'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (e) { toast(e.message); } }
 async function invPayMark(no, sum) {
-  const v = prompt('Сколько оплачено по счёту №' + no + '? (можно поправить сумму)', String(sum)); if (v === null) return;
-  const d = prompt('Дата оплаты (ДД.ММ.ГГГГ)', new Date().toLocaleDateString('ru-RU')); if (d === null) return;
+  const v = await s1AskP('Сколько оплачено по счёту №' + no + '? (можно поправить сумму)', String(sum)); if (v === null) return;
+  const d = await s1AskP('Дата оплаты (ДД.ММ.ГГГГ)', new Date().toLocaleDateString('ru-RU')); if (d === null) return;
   try { await api('invPay', { no, sum: v, date: d }); toast('Оплата отмечена'); renderInvoices(); } catch (e) { toast(e.message); }
 }
 function invStatementUp(inp) {
@@ -5628,11 +5628,11 @@ FIN.as = { data: null };
 function finAsLoad() { if (!FIN.as.data) finDraw(); apiFor(CLIENT, 'assist').then(r => {
   const el = document.getElementById('astalk'), keep = el ? el.value : '', foc = el && document.activeElement === el;
   FIN.as.data = r; if (FIN.view === 'assist') { finDraw(); const n = document.getElementById('astalk'); if (n && keep) { n.value = keep; if (foc) n.focus(); } } finAsTalkPoll(); }).catch(e => { FIN.as.data = { error: e.message }; if (FIN.view === 'assist') finDraw(); }); }
-function finAsPress(b64) {
+async function finAsPress(b64) {
   let b; try { b = JSON.parse(decodeURIComponent(escape(atob(b64)))); } catch (e) { return; }
   if (b.confirm && !confirm(b.confirm)) return;
   let note = '';
-  if (b.note) { note = prompt('Что поправить? Коротко:'); if (note === null) return; }
+  if (b.note) { note = await s1AskP('Что поправить? Коротко:', '', '', 'Отправить'); if (note === null) return; }
   if (b.inp) { const x = document.getElementById(b.inp); note = (x && x.value || '').trim(); if (!note) { if (x) x.focus(); return; } }
   apiFor(CLIENT, 'assistAct', { data: b.data, note, label: b.label }).then(() => {
     if (b.inp) { const x = document.getElementById(b.inp); if (x) x.value = ''; }
@@ -6789,7 +6789,7 @@ if (SEC1C && S1_WRITE) { const s1ApiFor0 = apiFor; apiFor = function (code, acti
 FIN.s1w = { os: null, st: null, refs: null, card: null, staff: null, sf: null };
 function s1Api(action, data, after, okText) {   // сервер может ответить { warn:[…] }: спрашиваем и повторяем с confirm
   return apiFor(FIN.cur, action, data).then(r => {
-    if (r && r.warn && !data.confirm) { if (confirm((Array.isArray(r.warn) ? r.warn.join('\n') : String(r.warn)) + '\n\nВсё равно сохранить?')) return s1Api(action, Object.assign({}, data, { confirm: true }), after, okText); return null; }
+    if (r && r.warn && !data.confirm) { return s1ConfirmP((Array.isArray(r.warn) ? r.warn.join('\n') : String(r.warn)) + '\n\nВсё равно сохранить?', 'Всё равно сохранить').then(yes => yes ? s1Api(action, Object.assign({}, data, { confirm: true }), after, okText) : null); }
     toast(okText || 'Сохранено'); if (after) after(r); return r; }).catch(e => { toast('Не сохранилось: ' + e.message); });
 }
 const s1V = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; }, s1Num = v => Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')) || 0, s1Mm = v => { const m = String(v || '').match(/(\d{2})\.(\d{4})/); return m ? m[1] + '.' + m[2] : ''; };
@@ -6821,12 +6821,15 @@ function s1StCount(confirmed) { const w = FIN.s1w.st, L = s1StLines('fact'); if 
 function s1StOff() { const w = FIN.s1w.st, L = s1StLines('qty').filter(l => l.n > 0), reason = s1V('stReason'); if (!L.length) return toast('Впишите, сколько списать, хотя бы у одного товара'); if (!reason) return toast('Впишите причину списания');
   w.store = s1V('stStore'); w.reason = reason; s1Api('stockWriteOff', { store: w.store, lines: L.map(l => ({ goodId: l.id, qty: l.n })), reason }, () => { FIN.s1w.st = null; finStockLoad(); }, 'Списано'); }
 // своё окно ввода вместо prompt(): стандартное окошко в Telegram и встроенных браузерах может не открыться
-function s1Ask(text, def, cb, ph, okText) { s1AskClose(); const o = document.createElement('div'); o.id = 's1Ask'; o.style.cssText = 'position:fixed;inset:0;z-index:10010;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
-  o.innerHTML = `<div style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:440px"><div style="font-size:14px;margin-bottom:10px">${esc(text)}</div><input id="s1AskV" value="${esc(def == null ? '' : String(def))}" placeholder="${esc(ph || '')}" style="width:100%;font:inherit;font-size:16px;padding:9px 10px;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:10px"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="s1AskNo" style="font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer">Отмена</button><button type="button" id="s1AskOk" style="font:inherit;padding:8px 14px;border-radius:10px;border:0;background:var(--btn);color:var(--accent-text);font-weight:600;cursor:pointer">${esc(okText || 'Сохранить')}</button></div></div>`;
-  document.body.appendChild(o); const i = document.getElementById('s1AskV'), ok = () => { if (cb(i.value) !== false) s1AskClose(); };   // cb вернул false: окно остаётся открытым
-  document.getElementById('s1AskOk').onclick = ok; document.getElementById('s1AskNo').onclick = s1AskClose; o.onclick = e => { if (e.target === o) s1AskClose(); };
-  i.onkeydown = e => { if (e.key === 'Enter') ok(); else if (e.key === 'Escape') s1AskClose(); }; i.focus(); }
+function s1Ask(text, def, cb, ph, okText, onNo, noInput) { s1AskClose(); const o = document.createElement('div'); o.id = 's1Ask'; o.style.cssText = 'position:fixed;inset:0;z-index:10010;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML = `<div style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto"><div style="font-size:14px;margin-bottom:10px;white-space:pre-wrap">${esc(text)}</div><input id="s1AskV" value="${esc(def == null ? '' : String(def))}" placeholder="${esc(ph || '')}" style="width:100%;font:inherit;font-size:16px;padding:9px 10px;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:10px${noInput ? ';display:none' : ''}"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="s1AskNo" style="font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer">Отмена</button><button type="button" id="s1AskOk" style="font:inherit;padding:8px 14px;border-radius:10px;border:0;background:var(--btn);color:var(--accent-text);font-weight:600;cursor:pointer">${esc(okText || 'Сохранить')}</button></div></div>`;
+  document.body.appendChild(o); const i = document.getElementById('s1AskV'), okB = document.getElementById('s1AskOk'), ok = () => { if (cb(noInput ? '' : i.value) !== false) s1AskClose(); }, no = () => { s1AskClose(); if (onNo) onNo(); };   // cb вернул false: окно остаётся открытым
+  okB.onclick = ok; document.getElementById('s1AskNo').onclick = no; o.onclick = e => { if (e.target === o) no(); };
+  o.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } else if (e.key === 'Escape') no(); }; (noInput ? okB : i).focus(); }
 function s1AskClose() { const o = document.getElementById('s1Ask'); if (o) o.remove(); }
+// то же с ожиданием: текст или null при отмене (замена prompt), да или нет (замена confirm)
+const s1AskP = (text, def, ph, okText) => new Promise(res => s1Ask(text, def, v => { res(v); }, ph, okText, () => res(null)));
+const s1ConfirmP = (text, okText) => new Promise(res => s1Ask(text, '', () => { res(true); }, '', okText || 'Да', () => res(false), 1));
 function s1StMin(id, was) { s1Ask('Минимальный остаток (ниже него товар попадёт в «мало»). Пусто или 0: не следить.', was || '', v => s1Api('stockMin', { goodId: id, min: s1Num(v) }, () => finStockLoad(), 'Минимум сохранён'), 'например 10'); }
 function s1StCard(id) { const code = FIN.cur; FIN.s1w.card = { id, data: null }; finDraw(); window.scrollTo(0, 0);
   apiFor(code, 'stockCard', { goodId: id }).then(r => { if (FIN.s1w.card && FIN.s1w.card.id === id) { FIN.s1w.card.data = r; finDraw(); } }).catch(e => { if (FIN.s1w.card && FIN.s1w.card.id === id) { FIN.s1w.card.data = { error: e.message }; finDraw(); } }); }
@@ -7716,11 +7719,11 @@ function finCloseNotes(quiet) {
   const C = FIN.close, t = document.getElementById('clNotes'); if (!t) return Promise.resolve();
   return apiFor(C.code, 'closeNotes', { month: C.month, text: t.value }).then(() => { if (C.data) C.data.notes = t.value; if (!quiet) toast('Выводы сохранены'); });
 }
-function finCloseSend() {
+async function finCloseSend() {
   const C = FIN.close;
   const again = !!(C.data && C.data.steps && C.data.steps.send);   // v123 месяц уже отправлялся: новая версия файлов с пометкой «Исправлено»
   let fix = '';
-  if (again) { fix = prompt('Этот месяц уже отправлялся. Что исправлено? Клиент получит новую версию файлов с пометкой «Исправлено» (что и на сколько изменилось, приложение допишет само).', ''); if (fix === null) return; fix = fix.trim(); if (!fix) { toast('Напишите, что исправлено'); return; } }
+  if (again) { fix = await s1AskP('Этот месяц уже отправлялся. Что исправлено? Клиент получит новую версию файлов с пометкой «Исправлено» (что и на сколько изменилось, приложение допишет само).', '', '', 'Отправить'); if (fix === null) return; fix = fix.trim(); if (!fix) { toast('Напишите, что исправлено'); return; } }
   else if (!confirm('Отправить собственнику отчёт за месяц с выводами? Он получит сообщение в переписке, уведомление и 3 файла отчёта: ОПиУ, ДДС, Данные. Файлы потом не меняются, исправление уйдёт новой версией.')) return;
   C.busy = 'Отправляю…'; finDraw();
   finCloseNotes(true).then(() => apiFor(C.code, 'closeSend', { month: C.month, fix })).then(r => { C.busy = ''; PACKS = null; toast(r && r.pack ? (r.pack.fix ? 'Исправленный отчёт отправлен, версия ' + r.pack.v : 'Отчёт и 3 файла отправлены клиенту') : 'Отчёт отправлен клиенту'); finCloseLoad(true); apiFor(C.code, 'finDesk').then(d => { FIN.data[C.code] = d; finDraw(); }); })
@@ -7787,9 +7790,9 @@ function catSelect(list, cur, attrs) {
   const o = c => `<option value="${esc(c)}"${c === cur ? ' selected' : ''}>${esc(c)}</option>`;
   return `<select ${attrs} onchange="catNew(this)" style="flex:1;min-width:0;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"><option value="">— статья —</option>${biz.map(o).join('')}${pers.length ? `<optgroup label="Личное собственника">${pers.map(o).join('')}</optgroup>` : ''}<option value="__new">+ своя статья…</option></select>`;
 }
-function catNew(sel) {
+async function catNew(sel) {
   if (sel.value !== '__new') return;
-  const name = (prompt('Название новой статьи') || '').trim();
+  const name = ((await s1AskP('Название новой статьи', '')) || '').trim();
   if (!name) { sel.value = ''; return; }
   const op = document.createElement('option'); op.value = name; op.textContent = name; sel.insertBefore(op, sel.lastElementChild); sel.value = name;
 }
@@ -7883,7 +7886,7 @@ async function finPers() {
   try {
     const r = await apiFor(code, 'opsPersCards', {});
     const list = r.accs.map((a, i) => (i + 1) + '. ' + a.acc + ' (' + a.n + ' строк)' + (a.pers ? ' · личная' : '')).join('\n');
-    const ans = prompt('Счета в «Операциях»:\n' + list + '\n\nНомера личных карт через запятую (пусто = личных нет):', r.accs.map((a, i) => a.pers ? i + 1 : 0).filter(Boolean).join(', '));
+    const ans = await s1AskP('Счета в «Операциях»:\n' + list + '\n\nНомера личных карт через запятую (пусто = личных нет):', r.accs.map((a, i) => a.pers ? i + 1 : 0).filter(Boolean).join(', '));
     if (ans === null) return;
     const pick = ans.split(/[,\s]+/).map(Number).filter(n => n >= 1 && n <= r.accs.length).map(n => r.accs[n - 1].acc);
     const extra = r.pers.filter(p => !r.accs.some(a => a.acc === p));
@@ -7898,10 +7901,10 @@ function finWfMake() {
     .catch(e => { FIN.wf = { code, busy: false, data: null }; finDraw(); toast('Не получилось: ' + e.message); });
 }
 function finWfDl(i) { const f = FIN.wf.data && FIN.wf.data.files[i]; if (f) b64save({ name: f.name, data: f.data }, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
-function finOpsNote(id) {
+async function finOpsNote(id) {
   const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (!op) return;
   const old = (op.comment.split('; ').find(p => /^Комментарий: /.test(p)) || '').replace(/^Комментарий: /, '');
-  const t = prompt('Комментарий к операции (например: на др Нурдоса)', old); if (t === null) return;
+  const t = await s1AskP('Комментарий к операции (например: на др Нурдоса)', old); if (t === null) return;
   apiFor(FIN.cur, 'opsNote', { id, comment: t.trim() }).then(() => { toast('Комментарий сохранён'); finOpsLoad(true); }).catch(e => toast('Не сохранилось: ' + e.message));
 }
 function finNapSel(op, naps) {
@@ -7975,7 +7978,7 @@ function payCmpHtml(x) {
 function payBindOk(after) {
   $app.querySelectorAll('[data-pok],[data-pback]').forEach(b => b.onclick = async () => {
     const ok = !!b.dataset.pok, row = +(b.dataset.pok || b.dataset.pback); let note = '';
-    if (!ok) { note = prompt('Что поправить? Администратор получит это сообщение'); if (!note) return; }
+    if (!ok) { note = await s1AskP('Что поправить? Администратор получит это сообщение', '', '', 'Отправить'); if (!note) return; }
     b.disabled = true;
     try { await api('payOk', { row, ok: ok ? 1 : 0, note }); toast(ok ? 'Утверждено: администратор может выдавать' : 'Вернули администратору'); after(); } catch (e) { toast(e.message); b.disabled = false; }
   });
