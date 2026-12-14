@@ -7301,10 +7301,12 @@ function s1NavHtml() {
 }
 
 function finNavGo(v) {
+  const sel0 = finNavSectCode();   // выбранный клиент до смены экрана
   if (v === 'clients') { FIN.view = 'panel'; FIN.cur = '*'; } else FIN.view = v;
   if (v === 'today' || v === 'boss') FIN.pick = '';   // v120 на «Сегодня» снова все клиенты
   if (v === 'qs') { CHAT.mode = 'fin'; FIN.qs.code = FIN.pick || ''; }
   if (v === 'rep') { FIN.close.month = finPrevMonth().ym; FIN.close.data = null; if (FIN.pick) FIN.close.code = FIN.pick; }
+  if (v === 'close') { if (sel0 && sel0 !== '*') { FIN.close.code = sel0; if (SEC1C) FIN.s1close = { code: sel0, sec: FIN.s1.sec }; } else FIN.s1close = null; }   // «Закрытие месяца» из меню открывает выбранного клиента, а не всех
   if (v === 'close' || v === 'rep') finCloseLoad();   // сначала выбрать клиента и месяц, потом рисовать
   if ((v === 'team' || v === 'boss') && !FIN.team.users) finTeamLoad();
   if (v === 'leads') finLeadsLoad();
