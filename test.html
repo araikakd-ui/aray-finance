@@ -5944,17 +5944,17 @@ function finBalHtml(b) {
   // по порядку: счёт, потом дата; выписка, которую целиком перекрыла более полная, и выписка без операций в учёте не считаются расхождением
   const L = b.slice().sort((p, q) => String(p.acc).localeCompare(String(q.acc), 'ru') || s1k(p.from).localeCompare(s1k(q.from)) || s1k(p.to).localeCompare(s1k(q.to)));
   const isOk = r => r.diff != null && Math.abs(r.diff) < 0.01;
-  const over = r => L.find(q => q !== r && q.acc === r.acc && s1k(q.from) <= s1k(r.from) && s1k(q.to) >= s1k(r.to) && (s1k(q.from) < s1k(r.from) || s1k(q.to) > s1k(r.to)));
-  const empty = r => !r.n && !r.inc && !r.exp && r.diff != null && !isOk(r);
+  const over = r => r.superseded != null ? (r.superseded ? (() => { const p = String(r.coveredBy || '').split('-'); return { from: p[0] || '', to: p[1] || '' }; })() : null) : L.find(q => q !== r && q.acc === r.acc && s1k(q.from) <= s1k(r.from) && s1k(q.to) >= s1k(r.to) && (s1k(q.from) < s1k(r.from) || s1k(q.to) > s1k(r.to)));
+  const empty = r => r.diff != null && !isOk(r) && (r.personal != null ? !!r.personal : (!r.n && !r.inc && !r.exp));   // сервер отдаёт personal и superseded; без них оценка по нулям и датам
   const bad = L.filter(r => r.diff != null && !isOk(r) && !over(r) && !empty(r)), noOps = L.filter(r => empty(r) && !over(r));
   const row = r => { const ok = isOk(r), ov = !ok && over(r), em = !ok && !ov && empty(r);
     const res = r.diff == null ? `<span class="muted">начала нет в выписке, по расчёту ${money(r.impliedOpen)}</span>` : ok ? '<b style="color:var(--ok)">✓ сходится</b>'
-      : ov ? `<span class="muted">неполная выписка: её заменила выписка ${esc(ov.from)} - ${esc(ov.to)}, смотрите ту строку</span>`
-      : em ? `<span style="color:var(--warn)">операций по этому счёту в учёте нет (личная карта или операции не загружены): остаток изменился на ${money(-r.diff)}, сверить нельзя</span>`
+      : ov ? `<span class="muted">неполная выписка: её заменила выписка ${esc(ov.from)}${ov.to ? ' - ' + esc(ov.to) : ''}, смотрите ту строку</span>`
+      : em ? `<span style="color:var(--warn)">${r.personal ? 'личная карта, вне учёта' : 'операций по этому счёту в учёте нет (личная карта или операции не загружены)'}: остаток изменился на ${money(-r.diff)}, здесь не сверяется</span>`
       : `<b style="color:var(--bad)">не сходится на ${money(r.diff)}</b>`;
     const acc = r.n ? `<a class="s1-nc" data-a="${esc(r.acc)}" onclick="s1GoAcc(this.dataset.a)" title="Открыть операции этого счёта">${esc(r.acc)} ›</a>` : esc(r.acc);
     return `<tr${ov ? ' style="opacity:.6"' : ''}><td style="text-align:left;white-space:normal">${acc}<br><span class="muted">${esc(r.from)} - ${esc(r.to)}, ${r.n} опер.</span></td><td>${r.open == null ? '-' : money(r.open)}</td><td style="color:var(--ok)">+${money(r.inc)}</td><td style="color:var(--bad)">${money(r.exp)}</td><td>${r.calc == null ? '-' : money(r.calc)}</td><td>${money(r.close)}</td><td style="text-align:left;white-space:normal;min-width:150px">${res}</td></tr>`; };
-  const sum = `<div class="notes" style="margin:0 2px 8px">${bad.length ? `<b style="color:var(--bad)">Не сходится выписок: ${bad.length}</b> (${esc([...new Set(bad.map(r => r.acc))].join(', '))})` : '<b style="color:var(--ok)">✓ Все выписки с операциями сходятся</b>'}${noOps.length ? `. Без операций в учёте: ${noOps.length} (${esc([...new Set(noOps.map(r => r.acc))].join(', '))}), их сверить нельзя` : ''}. Нажмите счёт, чтобы открыть его операции.</div>`;
+  const sum = `<div class="notes" style="margin:0 2px 8px">${bad.length ? `<b style="color:var(--bad)">Не сходится выписок: ${bad.length}</b> (${esc([...new Set(bad.map(r => r.acc))].join(', '))})` : '<b style="color:var(--ok)">✓ Все выписки с операциями сходятся</b>'}${noOps.length ? `. Вне учёта или без операций: ${noOps.length} (${esc([...new Set(noOps.map(r => r.acc))].join(', '))}), их сверить нельзя` : ''}. Нажмите счёт, чтобы открыть его операции.</div>`;
   return `<h2 style="margin-top:0">Проверка выписок</h2><div class="muted" style="margin-bottom:6px">Остаток на начало + все приходы − все расходы должен быть равен остатку на конец. Остатки взяты из самих выписок, приходы и расходы из загруженных операций.</div>${sum}
     <div class="fin-piv"><table><tr><th style="text-align:left">Счёт</th><th>На начало</th><th>Приходы</th><th>Расходы</th><th>Должно быть</th><th>На конец по выписке</th><th style="text-align:left">Итог</th></tr>${L.map(row).join('')}</table></div>`;
 }
