@@ -6635,7 +6635,9 @@ function s1GlavHtml(d) {
   if (mDone < FIN_M.length) L.push(row(`Закрытие месяца: ${mDone} из ${FIN_M.length} шагов`, 'Срок отчёта 10 число', late ? P('u', 'просрочено') : P('n', 'в работе'), "s1Out('close')"));
   const todo = `<div class="s1-box"><div class="s1-h2">Что сделать</div>${L.join('') || '<div class="muted">Всё сделано ✓</div>'}</div>`;
   s1BalLoad(FIN.cur);
-  const r = FIN.rec, x = r.code === FIN.cur ? r.data : null, b = x && x.balances;
+  const r = FIN.rec, x = r.code === FIN.cur ? r.data : null, dk = t => { t = String(t || ''); return t.slice(6, 10) + t.slice(3, 5) + t.slice(0, 2); };
+  // по каждому счёту одна строка: самая свежая выписка (в сверке строка на каждую загруженную выписку)
+  const b = x && x.balances && Object.values(x.balances.reduce((m, a) => { if (!m[a.acc] || dk(a.to) >= dk(m[a.acc].to)) m[a.acc] = a; return m; }, {}));
   const money0 = v => v == null ? '-' : money(v);
   const bal = !x ? '<div class="muted">Считаю…</div>' : x.error ? `<div class="muted">${esc(x.error)}</div>` : !b || !b.length ? '<div class="muted">Остатки появятся после загрузки выписки.</div>' :
     `<div class="fin-piv"><table><tr><th style="text-align:left">Счёт</th><th>По выписке</th><th>По программе</th><th>Разница</th></tr>${b.map(a => { const df = a.diff == null ? null : a.diff;
