@@ -557,6 +557,9 @@
   .s1-warn { border-left: 3px solid #E36B4F; background: #FFF7F3; padding: 9px 13px; margin: 0 0 12px; border-radius: 0 8px 8px 0; color: #1B1B1F; } .s1-okb { border-left: 3px solid #14A08F; background: #EEF8F5; padding: 9px 13px; margin: 0 0 12px; border-radius: 0 8px 8px 0; color: #1B1B1F; }
   @media (min-width: 1000px) { html.s1c .toast { left: auto; right: 24px; bottom: 24px; max-width: 480px; z-index: 10005; box-shadow: 0 6px 24px rgba(0,0,0,.25); } }   /* сообщение «Сохранено» справа внизу, а не полосой под меню */
   .s1-fl { margin-top: 8px; padding: 6px 9px; border-radius: 8px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: center; } .s1-fl.ok { background: #EEF8F5; color: #0E7C6E; } .s1-fl.bad { background: #FBE3DC; color: #C0392B; font-weight: 600; } .s1-fl span { font-weight: 600; white-space: nowrap; }
+  .s1-per { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; } .s1-per input[type=date] { width: auto; padding: 5px 8px; font: inherit; font-size: 13.5px; }
+  .s1-pp { width: 100%; max-width: 620px; margin: 0; } .s1-ppy { display: flex; justify-content: center; align-items: center; gap: 26px; background: #FBE9A6; color: #1B1B1F; padding: 8px; border-radius: 8px; font-size: 17px; } .s1-ppy button { border: 1px solid #C9C0B5; background: #fff; border-radius: 7px; padding: 4px 16px; cursor: pointer; font: inherit; color: #1B1B1F; }
+  .s1-ppg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; } .s1-ppg button { border: 1px solid #C9C0B5; background: #fff; color: #1B1B1F; border-radius: 7px; padding: 7px 4px; cursor: pointer; font: inherit; font-size: 13.5px; } .s1-ppg button.g { background: #E4DED6; } .s1-ppg button.on { background: #F5C400; border-color: #D9AE00; font-weight: 600; } .s1-ppg button:hover { border-color: #0F2440; }
   .s1-pk-h { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .s1-pk-i b { font-weight: 500; color: var(--hint); }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
@@ -6572,26 +6575,41 @@ if (SEC1C) {
 // s1 после каждой отрисовки: «Поток дел» в меню слева, шапка у «Закрытия месяца», список клиентов спрятан, пока открыт клиент
 if (SEC1C) { const finDraw0 = finDraw; finDraw = function () { finDraw0(); try { s1After(); } catch (e) { console.error(e); } }; }
 // s1 период в «ДДС по выпискам» (Арайлым 14.12.2026 «тут период как выбрать?»): свод рисует общий код по всем месяцам, здесь только прячем лишние столбцы и пересчитываем «Итого» по видимым
-function s1PivN() { const v = localStorage.getItem('esepdosS1PivN'); return v == null ? 6 : +v; }
-function s1PivR() { try { return JSON.parse(localStorage.getItem('esepdosS1PivR') || 'null'); } catch (e) { return null; } }
-function s1PivSet(n) { try { localStorage.setItem('esepdosS1PivN', String(n)); localStorage.removeItem('esepdosS1PivR'); } catch (e) {} finDraw(); }
-function s1PivRange() { const a = document.getElementById('s1PivA'), b = document.getElementById('s1PivB'); if (!a || !b) return; let x = +a.value, y = +b.value; if (x > y) { const t = x; x = y; y = t; }
-  try { localStorage.setItem('esepdosS1PivR', JSON.stringify({ a: a.options[x - 1].text, b: b.options[y - 1].text })); } catch (e) {} finDraw(); }
+// s1 период как в 1С (Арайлым 14.12.2026, скриншот 1С): «Период: дата - дата» и кнопка «…» с окном: год, месяцы, кварталы, полугодие, 9 месяцев, год. Один период на все листы s1, хранится в браузере.
+const s1iso = d => d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+function s1Per() { let v = null; try { v = JSON.parse(localStorage.getItem('esepdosS1Per') || 'null'); } catch (e) {} if (!v) { const t = new Date(); v = { a: t.getFullYear() + '-01-01', b: s1iso(t) }; } return v; }
+function s1PerSet(a, b) { if (a && b && a > b) { const t = a; a = b; b = t; } try { localStorage.setItem('esepdosS1Per', JSON.stringify({ a: a || '', b: b || '' })); } catch (e) {} const o = document.getElementById('s1PerPop'); if (o) o.remove(); finDraw(); }
+function s1PerIn(date, P) { P = P || s1Per(); const k = String(date || ''), d = k.slice(6, 10) + '-' + k.slice(3, 5) + '-' + k.slice(0, 2); return (!P.a || d >= P.a) && (!P.b || d <= P.b); }
+function s1PerPrev() { const P = s1Per(); if (!P.a || !P.b) return null; const a = new Date(P.a + 'T00:00:00'), b = new Date(P.b + 'T00:00:00'), a1 = new Date(a), nx = new Date(b); nx.setDate(nx.getDate() + 1);
+  // целые месяцы сдвигаем на столько же месяцев назад, иначе на столько же дней
+  if (a.getDate() === 1 && nx.getDate() === 1) { const n = (nx.getFullYear() - a.getFullYear()) * 12 + nx.getMonth() - a.getMonth(); return { a: s1iso(new Date(a.getFullYear(), a.getMonth() - n, 1)), b: s1iso(new Date(a.getFullYear(), a.getMonth(), 0)) }; }
+  const days = Math.round((b - a) / 864e5) + 1, pb = new Date(a); pb.setDate(pb.getDate() - 1); a1.setDate(a1.getDate() - days); return { a: s1iso(a1), b: s1iso(pb) }; }
+function s1PerHtml() { const P = s1Per();
+  return `<span class="s1-per"><span class="muted">Период:</span><input type="date" value="${esc(P.a || '')}" onchange="s1PerSet(this.value,s1Per().b)"><span class="muted">-</span><input type="date" value="${esc(P.b || '')}" onchange="s1PerSet(s1Per().a,this.value)"><button class="chip" title="Выбрать месяц, квартал или год" onclick="s1PerOpen()">…</button>${!P.a && !P.b ? '<span class="muted">весь период</span>' : ''}</span>`; }
+function s1PerOpen(y) {
+  const P = s1Per(), Y = y || +(P.b || P.a || s1iso(new Date())).slice(0, 4); let o = document.getElementById('s1PerPop'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 's1PerPop'; o.style.cssText = 'position:fixed;inset:0;z-index:10003;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:110px 12px 12px'; o.onclick = e => { if (e.target === o) o.remove(); };
+  const rng = (m0, m1) => [Y + '-' + ('0' + (m0 + 1)).slice(-2) + '-01', s1iso(new Date(Y, m1 + 1, 0))], bt = (t, r, cls) => `<button class="${cls || ''}${P.a === r[0] && P.b === r[1] ? ' on' : ''}" onclick="s1PerSet('${r[0]}','${r[1]}')">${t}</button>`;
+  const mon = i => bt(MONTHS[i].toLowerCase(), rng(i, i)), today = s1iso(new Date()), side = [bt('сегодня', [today, today], 'g'), bt('полугодие', rng(0, 5), 'g'), bt('9 месяцев', rng(0, 8), 'g'), bt('год', rng(0, 11), 'g')];
+  o.innerHTML = `<div class="card s1-pp"><div class="row" style="margin-bottom:8px"><b>Выбор периода</b><button class="chip" onclick="document.getElementById('s1PerPop').remove()">✕</button></div>
+    <div class="s1-ppy"><button onclick="s1PerOpen(${Y - 1})">&lt;</button><b>${Y} год</b><button onclick="s1PerOpen(${Y + 1})">&gt;</button></div>
+    <div class="s1-ppg">${[0, 1, 2, 3].map(q => mon(q * 3) + mon(q * 3 + 1) + mon(q * 3 + 2) + bt((q + 1) + ' квартал', rng(q * 3, q * 3 + 2), 'g') + side[q]).join('')}</div>
+    <div style="margin-top:10px"><button class="chip${!P.a && !P.b ? ' on' : ''}" onclick="s1PerSet('','')">Весь период</button></div></div>`;
+  document.body.appendChild(o);
+}
+// период в «ДДС по выпискам»: свод рисует общий код по всем месяцам, здесь прячем столбцы вне периода и пересчитываем «Итого»
 function s1PivPeriod() {
   if (FIN.tab !== 'piv' || FIN.view !== 'panel') return; const t = $app.querySelector('.fin-piv table'); if (!t || !t.rows.length || t.rows[0].cells.length < 4 || t.rows[0].cells[0].textContent !== 'Статья') return;
-  const nM = t.rows[0].cells.length - 2, names = [...t.rows[0].cells].slice(1, nM + 1).map(c => c.textContent.trim()), N = s1PivN(), R = s1PivR();
-  // свой период «с месяца по месяц», как в 1С; если его нет, последние N месяцев
-  let from = 1 + nM - (N && N < nM ? N : nM), to = nM, own = false;
-  if (R) { const i = names.indexOf(R.a), j = names.indexOf(R.b); if (i >= 0 && j >= i) { from = i + 1; to = j + 1; own = true; } }
-  const show = to - from + 1, part = show < nM;
+  const nM = t.rows[0].cells.length - 2, P = s1Per(), A = (P.a || '').slice(0, 7), B = (P.b || '').slice(0, 7), ab = MONTHS.map(m => m.slice(0, 3).toLowerCase());
+  const yms = [...t.rows[0].cells].slice(1, nM + 1).map(c => { const x = c.textContent.trim().split(' '), i = ab.indexOf(x[0]); return i < 0 ? '' : '20' + x[1] + '-' + ('0' + (i + 1)).slice(-2); });
+  const vis = yms.map(m => !m || ((!A || m >= A) && (!B || m <= B))), show = vis.filter(Boolean).length, part = show < nM;
   const num = c => { const x = parseFloat(c.textContent.replace(/[^0-9,.\-]/g, '').replace(',', '.')); return isNaN(x) ? 0 : x; };
   [...t.rows].forEach((r, i) => { if (r.cells.length !== nM + 2) { if (r.cells.length === 1) r.cells[0].colSpan = show + 2; return; }
-    let sum = 0; for (let k = 1; k <= nM; k++) { const hide = k < from || k > to; r.cells[k].style.display = hide ? 'none' : ''; if (!hide && i) sum += num(r.cells[k]); }
+    let sum = 0; for (let k = 1; k <= nM; k++) { const hide = !vis[k - 1]; r.cells[k].style.display = hide ? 'none' : ''; if (!hide && i) sum += num(r.cells[k]); }
     if (i && part) r.cells[nM + 1].textContent = money(sum);
     if (!i) r.cells[nM + 1].textContent = part ? 'Итого за период' : 'Итого'; });
-  if (document.getElementById('s1PivP')) return; const box = t.closest('.fin-piv'), opt = sel => names.map((n, i) => `<option value="${i + 1}"${i + 1 === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
-  box.insertAdjacentHTML('beforebegin', `<div id="s1PivP" class="chips" style="margin:6px 0 8px;align-items:center"><span class="muted" style="font-size:13px">Период: с</span><select id="s1PivA" style="width:auto" onchange="s1PivRange()">${opt(from)}</select><span class="muted" style="font-size:13px">по</span><select id="s1PivB" style="width:auto" onchange="s1PivRange()">${opt(to)}</select>` +
-    [[1, 'Месяц'], [3, '3 месяца'], [6, '6 месяцев'], [12, 'Год'], [0, 'Весь период']].filter(x => !x[0] || x[0] < nM).map(([n, tx]) => `<button class="chip ${!own && (N && N < nM ? N : 0) === n ? 'on' : ''}" onclick="s1PivSet(${n})">${tx}</button>`).join('') + `</div>`);
+  if (document.getElementById('s1PivP')) return;
+  t.closest('.fin-piv').insertAdjacentHTML('beforebegin', `<div id="s1PivP" class="chips" style="margin:6px 0 8px;align-items:center">${s1PerHtml()}${!show ? '<span style="color:var(--bad)">за этот период операций нет</span>' : '<span class="muted" style="font-size:13px">свод считает по месяцам: показаны месяцы, которые попали в период</span>'}</div>`);
 }
 function s1After() {
   if (!FIN.on) return;
@@ -6756,7 +6774,7 @@ function s1XHtml() {
   if (X.month && X.month !== '*' && months.indexOf(X.month) < 0) X.month = '';
   const ALL = X.month === '*', nowM = new Date().getFullYear() + '-' + ('0' + (new Date().getMonth() + 1)).slice(-2), M = ALL ? '' : (X.month || (months[0] === nowM && months[1] ? months[1] : months[0]) || ''),   // по умолчанию последний полный месяц, а не начатый
     prevM = M ? months[months.indexOf(M) + 1] || '' : '';
-  const msel = all => `<select onchange="FIN.s1x.month=this.value;finDraw()" style="width:auto">${all ? `<option value="*"${ALL ? ' selected' : ''}>Весь период</option>` : ''}${months.map(m => `<option value="${m}"${M === m ? ' selected' : ''}>${esc(s1mn(m))}</option>`).join('')}</select>`;
+  const msel = () => s1PerHtml(), PP = s1PerPrev(), inP = o => s1PerIn(o.date), inPrev = o => !!PP && s1PerIn(o.date, PP);
   const kp = (t, v, c) => `<div><span class="muted">${t}</span><b${c ? ` style="color:var(--${c})"` : ''}>${v}</b></div>`, kps = a => `<div class="s1-jk">${a.join('')}</div>`;
   const tbl = (head, rows, foot) => `<div style="overflow:auto"><table class="s1-j"><tr>${head.map(h => `<th${h[1] ? ' class="l"' : ''}>${h[0]}</th>`).join('')}</tr>${rows.join('')}${foot || ''}</table></div>`;
   const wlink = w => `<a class="s1-nc" data-w="${esc(w)}" onclick="s1X('who',this.dataset.w)">${esc(w)}</a>`, clink = c => `<a class="s1-nc" data-c="${esc(c)}" onclick="s1X('cat',this.dataset.c)"${c === 'Без статьи' ? ' style="color:var(--bad)"' : ''}>${esc(c)}</a>`;
@@ -6768,18 +6786,18 @@ function s1XHtml() {
   if (X.kind === 'turn' || X.kind === 'acc') {
     if (!O.length) return why + `<div class="muted">Операций пока нет.</div>`;
     const f = o => X.kind === 'acc' ? (o.acc || 'Без счёта') : (o.cat || 'Без статьи'), g = {}, gp = {};
-    O.forEach(o => { const m = s1ym(o.date); if (m === M) { const r = g[f(o)] = g[f(o)] || { n: 0, i: 0, e: 0 }; r.n++; if (o.sum > 0) r.i += o.sum; else r.e -= o.sum; } if (m === prevM) gp[f(o)] = (gp[f(o)] || 0) + Math.abs(o.sum); });
+    O.forEach(o => { if (inP(o)) { const r = g[f(o)] = g[f(o)] || { n: 0, i: 0, e: 0 }; r.n++; if (o.sum > 0) r.i += o.sum; else r.e -= o.sum; } if (inPrev(o)) gp[f(o)] = (gp[f(o)] || 0) + Math.abs(o.sum); });
     const keys = Object.keys(g).sort((a, b) => (g[b].i + g[b].e) - (g[a].i + g[a].e)), T = keys.reduce((t, k) => ({ n: t.n + g[k].n, i: t.i + g[k].i, e: t.e + g[k].e }), { n: 0, i: 0, e: 0 });
-    const ch = (now, was) => { if (!prevM) return ''; if (!was) return '<span class="muted">новое</span>'; const p = Math.round((now - was) / was * 100); return `<span${Math.abs(p) >= 20 ? ' style="color:var(--bad);font-weight:600"' : ''}>${p > 0 ? '+' : ''}${p}%</span>`; };
+    const ch = (now, was) => { if (!PP) return ''; if (!was) return '<span class="muted">новое</span>'; const p = Math.round((now - was) / was * 100); return `<span${Math.abs(p) >= 20 ? ' style="color:var(--bad);font-weight:600"' : ''}>${p > 0 ? '+' : ''}${p}%</span>`; };
     return why + `<div class="chips" style="margin-bottom:10px;align-items:center">${msel()}<button class="chip ${X.kind === 'turn' ? 'on' : ''}" onclick="s1X('turn')">По статьям</button><button class="chip ${X.kind === 'acc' ? 'on' : ''}" onclick="s1X('acc')">По счетам</button></div>` +
-      tbl([[X.kind === 'acc' ? 'Счёт' : 'Статья', 1], ['Операций'], ['Поступления'], ['Списания'], [prevM ? esc(s1mn(prevM)) : ''], ['Изменение']],
+      tbl([[X.kind === 'acc' ? 'Счёт' : 'Статья', 1], ['Операций'], ['Поступления'], ['Списания'], [PP ? 'Прошлый период' : ''], ['Изменение']],
         keys.map(k => `<tr><td class="l">${X.kind === 'turn' ? clink(k) : esc(k)}</td><td>${g[k].n}</td><td style="color:var(--ok)">${g[k].i ? money(g[k].i) : ''}</td><td>${g[k].e ? money(g[k].e) : ''}</td><td class="muted">${gp[k] ? money(gp[k]) : ''}</td><td>${ch(g[k].i + g[k].e, gp[k])}</td></tr>`),
         `<tr class="tot"><td class="l">Итого</td><td>${T.n}</td><td>${money(T.i)}</td><td>${money(T.e)}</td><td></td><td></td></tr>`) +
-      `<div class="muted" style="margin-top:8px">Изменение красным, если оборот вырос или упал на 20% и больше.</div>`;
+      `<div class="muted" style="margin-top:8px">Прошлый период: такой же по длине, сразу перед выбранным. Изменение красным, если оборот вырос или упал на 20% и больше.</div>`;
   }
   if (X.kind === 'cat') {
     if (!X.cat) { const cs = [...new Set(O.map(o => o.cat || 'Без статьи'))].sort(); return why + `<div class="muted" style="margin-bottom:8px">Выберите статью:</div><div class="chips">${cs.map(c => `<button class="chip" data-c="${esc(c)}" onclick="s1X('cat',this.dataset.c)">${esc(c)}</button>`).join('')}</div>`; }
-    const c = X.cat, a = O.filter(o => (o.cat || 'Без статьи') === c && (ALL || s1ym(o.date) === M)).sort(byDate);
+    const c = X.cat, a = O.filter(o => (o.cat || 'Без статьи') === c && inP(o)).sort(byDate);
     return why + `<div class="chips" style="margin-bottom:10px;align-items:center">${back('turn', 'Обороты по статьям')}<button class="chip" onclick="FIN.s1x.cat='';finDraw()">Другая статья</button><b>${esc(c)}</b>${msel(1)}</div>` + (a.length ? tbl(opHead, opRows(a), opFoot(a)) : `<div class="muted">По этой статье за период операций нет.</div>`);
   }
   if (X.kind === 'whos' || (X.kind === 'who' && !X.who)) {
@@ -6790,13 +6808,13 @@ function s1XHtml() {
       tbl([['Контрагент', 1], ['Операций'], ['Получили от него'], ['Заплатили ему'], ['Последняя операция']], keys.slice(0, 300).map(k => `<tr><td class="l">${wlink(k)}</td><td>${g[k].n}</td><td style="color:var(--ok)">${g[k].i ? money(g[k].i) : ''}</td><td>${g[k].e ? money(g[k].e) : ''}</td><td>${esc(g[k].last)}</td></tr>`)) + (keys.length > 300 ? `<div class="muted" style="margin-top:8px">Показаны первые 300. Уточните поиск.</div>` : '');
   }
   if (X.kind === 'who') {
-    const one = X.month && X.month !== '*' ? X.month : '', use = O.filter(o => String(o.who || '').trim() === X.who && (!one || s1ym(o.date) === one)).sort(byDate);
+    const use = O.filter(o => String(o.who || '').trim() === X.who && inP(o)).sort(byDate);
     const e = use.reduce((s, o) => s - (o.sum < 0 ? o.sum : 0), 0), i = use.reduce((s, o) => s + (o.sum > 0 ? o.sum : 0), 0), nm = new Set(use.map(o => s1ym(o.date))).size, cats = {}; use.forEach(o => { cats[o.cat || 'Без статьи'] = (cats[o.cat || 'Без статьи'] || 0) + 1; });
-    return why + `<div class="chips" style="margin-bottom:10px;align-items:center">${back('whos', 'Все контрагенты')}<b>${esc(X.who)}</b><select onchange="FIN.s1x.month=this.value;finDraw()" style="width:auto"><option value="*">Весь период</option>${months.map(m => `<option value="${m}"${one === m ? ' selected' : ''}>${esc(s1mn(m))}</option>`).join('')}</select></div>` +
+    return why + `<div class="chips" style="margin-bottom:10px;align-items:center">${back('whos', 'Все контрагенты')}<b>${esc(X.who)}</b>${msel()}</div>` +
       kps([kp('Заплатили ему', money(e)), kp('Получили от него', money(i), 'ok'), kp('Операций', use.length), kp('В среднем в месяц', money(Math.round((e + i) / (nm || 1)))), kp('Обычная статья', esc(Object.keys(cats).sort((p, q) => cats[q] - cats[p])[0] || '-'))]) + (use.length ? tbl(opHead, opRows(use), opFoot(use)) : `<div class="muted">За этот период операций нет.</div>`);
   }
   if (X.kind === 'unconf') {
-    const qs = d.questions || [], nq = d.qOpen || qs.length, no = O.filter(o => !o.cat || /не подтвержд/i.test(o.cat)), noM = no.filter(o => ALL || !M || s1ym(o.date) === M).sort((p, q) => Math.abs(q.sum) - Math.abs(p.sum));
+    const qs = d.questions || [], nq = d.qOpen || qs.length, no = O.filter(o => !o.cat || /не подтвержд/i.test(o.cat)), noM = no.filter(inP).sort((p, q) => Math.abs(q.sum) - Math.abs(p.sum));
     const qsum = qs.reduce((s, q) => s + Math.abs(Number(q.sum) || 0), 0), old = qs.filter(q => (q.days || 0) >= 3).length, noSum = noM.reduce((s, o) => s + Math.abs(o.sum), 0);
     return why + kps([kp('Вопросов без ответа', nq, nq ? 'bad' : ''), kp('Ждут 3 дня и больше', old, old ? 'bad' : ''), kp('Вопросы на сумму', money(qsum)), kp('Операций без статьи', ops ? no.length : '…', no.length ? 'bad' : ''), kp('На сумму', ops ? money(no.reduce((s, o) => s + Math.abs(o.sum), 0)) : '…')]) +
       `<div class="s1-h">Вопросы клиенту без ответа</div>` + (qs.length ? tbl([['Спросили'], ['Ждём, дней'], ['Вопрос', 1], ['Сумма']], qs.map(q => `<tr><td>${esc(q.date || '')}</td><td${(q.days || 0) >= 3 ? ' style="color:var(--bad);font-weight:600"' : ''}>${q.days || 0}</td><td class="l">${esc(String(q.text || '').slice(0, 200))}</td><td>${q.sum ? money(q.sum) : ''}</td></tr>`)) + (nq > qs.length ? `<div class="muted" style="margin-top:6px">Показаны первые ${qs.length} из ${nq}. Все вопросы: раздел «Главное», лист «Вопросы клиенту».</div>` : '') : `<div class="muted">Все вопросы закрыты.</div>`) +
@@ -6804,7 +6822,7 @@ function s1XHtml() {
       (nq || noM.length ? `<div class="s1-warn" style="margin-top:12px"><b>Пойдёт в начало отчёта:</b> не подтверждено операций на ${money(noSum)}${nq ? ', без ответа вопросов: ' + nq : ''}. Прибыль может измениться после ответов клиента.</div>` : '');
   }
   if (X.kind === 'pers') {
-    const a = O.filter(o => S1X_OWN.test(o.cat || '') && (ALL || s1ym(o.date) === M)).sort(byDate), tk = a.reduce((s, o) => s - (o.sum < 0 ? o.sum : 0), 0), put = a.reduce((s, o) => s + (o.sum > 0 ? o.sum : 0), 0), g = {}; a.forEach(o => { g[o.cat] = (g[o.cat] || 0) + o.sum; });
+    const a = O.filter(o => S1X_OWN.test(o.cat || '') && inP(o)).sort(byDate), tk = a.reduce((s, o) => s - (o.sum < 0 ? o.sum : 0), 0), put = a.reduce((s, o) => s + (o.sum > 0 ? o.sum : 0), 0), g = {}; a.forEach(o => { g[o.cat] = (g[o.cat] || 0) + o.sum; });
     return why + `<div class="chips" style="margin-bottom:10px;align-items:center">${months.length ? msel(1) : ''}</div>` + kps([kp('Взято из бизнеса', money(tk)), kp('Вложено в бизнес', money(put), 'ok'), kp('Итого ушло собственнику', money(tk - put))]) +
       (a.length ? `<div class="s1-h">По статьям</div>` + tbl([['Статья', 1], ['Сумма']], Object.keys(g).map(k => `<tr><td class="l">${clink(k)}</td><td>${money(g[k])}</td></tr>`)) + `<div class="s1-h" style="margin-top:14px">Операции</div>` + tbl(opHead, opRows(a), opFoot(a)) : `<div class="muted">За этот период выплат собственнику и вложений нет. Сюда попадают операции со статьями, где есть слова «собственник», «личное», «дивиденды», «учредитель», «вложение».</div>`);
   }
