@@ -2517,7 +2517,7 @@ function drawBuyOrder() {
   $app.querySelectorAll('[data-bwa]').forEach(b => b.onclick = () => { BUYO.note = nt.value; const c = b.dataset.bwa, t = buyOrderText(c).text;
     const u = 'https://wa.me/' + WAof(c) + '?text=' + encodeURIComponent(t);
     if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) Telegram.WebApp.openLink(u); else window.open(u, '_blank'); });
-  $app.querySelectorAll('[data-bph]').forEach(b => b.onclick = e => { e.preventDefault(); const c = b.dataset.bph, v = prompt(c === '*' ? 'WhatsApp для всех заказов (пусто: убрать номер)' : 'Свой WhatsApp поставщика «' + c + '» (пусто: убрать, будет общий номер)', WA[c] ? '+' + WA[c] : '+7 ');
+  $app.querySelectorAll('[data-bph]').forEach(b => b.onclick = async e => { e.preventDefault(); const c = b.dataset.bph, v = await s1AskP(c === '*' ? 'WhatsApp для всех заказов (пусто: убрать номер)' : 'Свой WhatsApp поставщика «' + c + '» (пусто: убрать, будет общий номер)', WA[c] ? '+' + WA[c] : '+7 ');
     if (v === null) return; api('buyWa', { cat: c, phone: v }).then(x => { BUYDATA.wa = x.wa; toast(x.wa[c] ? 'Номер сохранён' : 'Номер убран'); drawBuy(); }).catch(e => toast(e.message)); });
   document.getElementById('boCopy').onclick = async () => { BUYO.note = nt.value; const t = buyOrderText().text;
     try { await navigator.clipboard.writeText(t); toast('Скопировано: вставьте в WhatsApp поставщику'); } catch (e) { toast('Не скопировалось: выделите текст выше и скопируйте'); } };
@@ -3053,7 +3053,7 @@ function stNewGood(goods, name, cb, price) {
       try { const r = await api('stockNewGood', { title: t, unit: unit, cat: cat, price: stNum(document.getElementById('ngP').value), buy: price || 0 });
         if (!goods.some(g => String(g.id) === String(r.good.id))) goods.push(r.good);
         ov.remove(); toast(r.existed ? 'Такой товар уже есть, выбрала его' : 'Товар создан в Altegio'); cb(r.good);
-      } catch (x) { btn.disabled = false; btn.textContent = 'Создать в Altegio'; alert(x.message); }
+      } catch (x) { btn.disabled = false; btn.textContent = 'Создать в Altegio'; s1Alert(x.message); }
     } };
 }
 // выбор товара: поиск + папки Altegio, cb(g)
@@ -3161,12 +3161,12 @@ async function renderStIn() {
     btn.disabled = true; btn.textContent = 'Отправляю в Altegio…';
     try {
       const r = await api('stockIn', body);
-      if (r.warn) { btn.disabled = false; btn.textContent = 'Провести приход'; if (window.confirm('Проверьте:\n' + r.warn.join('\n') + '\n\nВсё верно, провести?')) send(true); return; }
+      if (r.warn) { btn.disabled = false; btn.textContent = 'Провести приход'; if (await s1ConfirmP('Проверьте:\n' + r.warn.join('\n') + '\n\nВсё верно, провести?')) send(true); return; }
       $app.innerHTML = `<h1>Приход проведён ✅</h1><div class="card"><div class="kv"><span>Документ</span><b>${esc(r.id)}</b></div><div class="kv"><span>Сумма</span><b>${money(r.total)}</b></div>
         <div class="muted" style="margin-top:6px">В Altegio: ${esc(r.altegio)}. Остатки в «Закупке» обновятся в течение часа или по кнопке «Обновить из Altegio».${pay === 'cash' ? ' Расход наличными записан в кассу.' : ''}</div></div>
         <div class="grid2"><button class="btn" onclick="goFrom('stin')">Ещё приход</button><button class="btn sec" onclick="go('home')">На главную</button></div>`;
     } catch (e) { if (/^Приход сохранён/.test(e.message)) { $app.innerHTML = `<h1>Приход сохранён</h1><div class="card">${esc(e.message)}</div><button class="btn sec" onclick="go('home')">На главную</button>`; return; }
-      btn.disabled = false; btn.textContent = 'Провести приход'; alert(e.message); }
+      btn.disabled = false; btn.textContent = 'Провести приход'; s1Alert(e.message); }
   };
   $('siGo').onclick = () => send(false);
 }
@@ -3192,10 +3192,10 @@ async function renderStUse() {
     if (!g) { toast('Выберите товар'); return; } const btn = $('suGo'); btn.disabled = true; btn.textContent = 'Отправляю в Altegio…';
     try {
       const r = await api('stockUse', { store, goodId: g.id, qty: stNum($('suQ').value), note: $('suN').value, confirm: confirm ? 1 : 0 });
-      if (r.warn) { btn.disabled = false; btn.textContent = 'Взять в работу'; if (window.confirm(r.warn.join('\n') + '\n\nВсё равно взять?')) send(true); return; }
+      if (r.warn) { btn.disabled = false; btn.textContent = 'Взять в работу'; if (await s1ConfirmP(r.warn.join('\n') + '\n\nВсё равно взять?')) send(true); return; }
       $app.innerHTML = `<h1>Готово ✅</h1><div class="card"><b>${esc(r.title)}</b>: ${esc(r.qty)} ${esc(r.unit)} взяли в работу${r.sum ? ', ' + money(r.sum) : ''}. В Altegio уже списано.</div>
         <div class="grid2"><button class="btn" onclick="goFrom('stuse')">Ещё товар</button><button class="btn sec" onclick="go('home')">На главную</button></div>`;
-    } catch (e) { btn.disabled = false; btn.textContent = 'Взять в работу'; alert(e.message); }
+    } catch (e) { btn.disabled = false; btn.textContent = 'Взять в работу'; s1Alert(e.message); }
   };
   $('suGo').onclick = () => send(false);
 }
@@ -3228,10 +3228,10 @@ async function renderStMove() {
     if (!g) { toast('Выберите товар'); return; } const btn = $('smGo'); btn.disabled = true; btn.textContent = 'Отправляю в Altegio…';
     try {
       const r = await api('stockMove', { from, to, goodId: g.id, qty: stNum($('smQ').value), note: $('smN').value, confirm: confirm ? 1 : 0 });
-      if (r.warn) { btn.disabled = false; btn.textContent = 'Переместить'; if (window.confirm(r.warn.join('\n') + '\n\nВсё равно переместить?')) send(true); return; }
+      if (r.warn) { btn.disabled = false; btn.textContent = 'Переместить'; if (await s1ConfirmP(r.warn.join('\n') + '\n\nВсё равно переместить?')) send(true); return; }
       $app.innerHTML = `<h1>Перемещено ✅</h1><div class="card"><b>${esc(r.title)}</b>: ${esc(r.qty)} из «${esc(r.from)}» в «${esc(r.to)}». В Altegio уже есть.</div>
         <div class="grid2"><button class="btn" onclick="goFrom('stmove')">Ещё перемещение</button><button class="btn sec" onclick="go('home')">На главную</button></div>`;
-    } catch (e) { btn.disabled = false; btn.textContent = 'Переместить'; alert(e.message); }
+    } catch (e) { btn.disabled = false; btn.textContent = 'Переместить'; s1Alert(e.message); }
   };
   $('smGo').onclick = () => send(false);
 }
@@ -3923,8 +3923,8 @@ function dlDayHtml(r, x) {
 }
 async function dlFix(d, row, kind, was, del) {
   let sum = '';
-  if (del) { if (!confirm('Удалить запись «' + (kind === 'Остаток' ? 'Пересчёт кассы' : kind) + ' ' + tg0(was) + '» за ' + d.slice(8, 10) + '.' + d.slice(5, 7) + '?')) return; }
-  else { sum = prompt('Новая сумма, тг (было ' + tg0(was) + ')', String(was)); if (sum === null) return; sum = sum.replace(/\s/g, ''); if (sum === '') return; }
+  if (del) { if (!await s1ConfirmP('Удалить запись «' + (kind === 'Остаток' ? 'Пересчёт кассы' : kind) + ' ' + tg0(was) + '» за ' + d.slice(8, 10) + '.' + d.slice(5, 7) + '?')) return; }
+  else { sum = await s1AskP('Новая сумма, тг (было ' + tg0(was) + ')', String(was)); if (sum === null) return; sum = sum.replace(/\s/g, ''); if (sum === '') return; }
   try {
     await api('cashFix', del ? { row, date: d, kind, was, del: 1 } : { row, date: d, kind, was, sum });
     haptic('success'); toast(del ? 'Удалено' : 'Исправлено'); const k = ckey('dayLog', { month: DLOG.month });
@@ -4842,7 +4842,7 @@ function clientCloseForm(code) {
 }
 async function clientReopen(code) {
   const c = (USERS.closed || []).find(x => x.code === code);
-  if (!confirm('Вернуть клиента «' + (c ? c.name : code) + '»? Его люди снова смогут войти. Ссылку для выписок финансист выдаст заново кнопкой «Новая ссылка».')) return;
+  if (!await s1ConfirmP('Вернуть клиента «' + (c ? c.name : code) + '»? Его люди снова смогут войти. Ссылку для выписок финансист выдаст заново кнопкой «Новая ссылка».')) return;
   try {
     USERS = await api('clientReopen', { code: code });
     if (ME && ME.clients) ME.clients = USERS.clients.slice();
@@ -4874,7 +4874,7 @@ function clientForm() {
   window.scrollTo(0, 0);
   const val = id => document.getElementById(id).value.trim();
   document.getElementById('cSave').onclick = async function () {
-    if (!confirm('Создать клиента «' + val('cName') + '» с кодом «' + val('cCode').toLowerCase() + '»?')) return;
+    if (!await s1ConfirmP('Создать клиента «' + val('cName') + '» с кодом «' + val('cCode').toLowerCase() + '»?')) return;
     this.disabled = true;
     try {
       USERS = await api('clientAdd', { name: val('cName'), code: val('cCode'), mode: val('cMode'), template: val('cTpl'), activity: val('cAct'), feat: { alt: document.getElementById('cAlt').checked, os: document.getElementById('cOs').checked } });   // v222
@@ -4914,7 +4914,7 @@ function userForm(row) {
   };
   const del = document.getElementById('uDel');
   if (del) del.onclick = async function () {
-    if (!confirm('Убрать доступ у «' + (u.name || u.id) + '»?')) return;
+    if (!await s1ConfirmP('Убрать доступ у «' + (u.name || u.id) + '»?')) return;
     this.disabled = true;
     try { USERS = await api('userDelete', { row: u.row, id: u.id }); toast('Доступ убран'); usersDraw(); }
     catch (e) { toast(e.message); this.disabled = false; }
@@ -4963,8 +4963,8 @@ async function fileSend(o, j, type) {
 async function invPdfGet(no) { toast('Готовлю PDF…'); try { b64save(await api('invPdf', { no }), 'application/pdf'); } catch (e) { toast(e.message); } }
 async function invExcel() { toast('Готовлю Excel…'); try { b64save(await api('invExport'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (e) { toast(e.message); } }
 async function invPayMark(no, sum) {
-  const v = prompt('Сколько оплачено по счёту №' + no + '? (можно поправить сумму)', String(sum)); if (v === null) return;
-  const d = prompt('Дата оплаты (ДД.ММ.ГГГГ)', new Date().toLocaleDateString('ru-RU')); if (d === null) return;
+  const v = await s1AskP('Сколько оплачено по счёту №' + no + '? (можно поправить сумму)', String(sum)); if (v === null) return;
+  const d = await s1AskP('Дата оплаты (ДД.ММ.ГГГГ)', new Date().toLocaleDateString('ru-RU')); if (d === null) return;
   try { await api('invPay', { no, sum: v, date: d }); toast('Оплата отмечена'); renderInvoices(); } catch (e) { toast(e.message); }
 }
 function invStatementUp(inp) {
@@ -5326,7 +5326,7 @@ function finDraw() {
     if (FIN.tab === 'chat') body = chatHtml(FIN.cur);
     if (FIN.tab === 'docs') body = d.waitList.length ? d.waitList.map(x => `<div class="fin-item" style="cursor:pointer" onclick="finGo('', '${esc(x.id)}')"><div class="row"><b>${esc(x.counterparty || x.category || 'Документ')}</b><b>${money(x.total)}</b></div><div class="muted">${esc([x.date, x.category, x.uploader, x.status === 'На проверке' ? '' : x.status].filter(Boolean).join(' · '))}</div></div>`).join('') + `<div class="muted" style="margin-top:8px">Нажмите на документ, чтобы открыть и проверить.</div>` : `<div class="muted">Документов на проверке нет.</div>`;
     if (FIN.tab === 'qs') body = d.questions.length ? d.questions.map(q => `<div class="fin-item"><div>${esc(q.text)}</div><div class="muted">${esc([q.to ? 'кому: ' + q.to : '', q.sum ? money(q.sum) : '', q.date, q.days ? q.days + ' дн. без ответа' : ''].filter(Boolean).join(' · '))}</div></div>`).join('') + (d.qOpen > d.questions.length ? `<div class="muted" style="margin-top:8px">Показаны первые ${d.questions.length} из ${d.qOpen}.</div>` : '') : `<div class="muted">Все вопросы закрыты.</div>`;
-    if (FIN.tab === 'tasks') body = (d.tasks.length ? d.tasks.map(t => `<div class="fin-item"><div class="row"><span>${esc(t.text)}</span>${t.late ? '<span class="fb ls">просрочено</span>' : ''}</div><div class="muted">${esc([t.to, t.due ? 'срок ' + t.due : '', 'от ' + t.by + ' ' + t.at].filter(Boolean).join(' · '))}</div></div>`).join('') : `<div class="muted">Открытых задач нет.</div>`) + `<div class="fin-item" style="margin-top:8px"><b>Поставить задачу</b>
+    if (FIN.tab === 'tasks') body = (d.tasks.length ? d.tasks.map(t => FIN.ftEdit === t.id ? finTaskEditHtml(t) : `<div class="fin-item"><div class="row"><span>${esc(t.text)}</span>${t.late ? '<span class="fb ls">просрочено</span>' : ''}</div><div class="muted">${esc([t.to, t.due ? 'срок ' + t.due : '', 'от ' + t.by + ' ' + t.at].filter(Boolean).join(' · '))}</div><div class="s1-act" style="margin-top:4px;font-size:13px"><a onclick="FIN.ftEdit='${esc(t.id)}';finDraw()">Изменить</a><a onclick="finTaskCancel('${esc(t.id)}')">Отменить задачу</a></div></div>`).join('') : `<div class="muted">Открытых задач нет.</div>`) + `<div class="fin-item" style="margin-top:8px"><b>Поставить задачу</b>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="ftTo" list="ftPeople" placeholder="кому (имя или «все»)" style="flex:1;min-width:160px"><input id="ftDue" type="date" style="width:170px"></div>
         <datalist id="ftPeople">${(ROLE_PEOPLE || []).filter(p => p.client === FIN.cur).map(p => `<option value="${esc(p.name.split(/\s+/)[0])}">`).join('')}<option value="все"></datalist>
         <textarea id="ftText" rows="2" placeholder="что сделать" style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"></textarea>
@@ -5565,8 +5565,8 @@ function screenApply() {
 }
 setTimeout(screenApply, 3000);
 // v137 (05.12.2026): переключатель «Личные финансы» у клиента. Выключение данные не стирает, только прячет вкладку.
-function finPersonalSwitch(on) {
-  if (!on && !confirm('Выключить личные финансы? Вкладка «Личное» у клиента пропадёт, данные сохранятся.')) return;
+async function finPersonalSwitch(on) {
+  if (!on && !await s1ConfirmP('Выключить личные финансы? Вкладка «Личное» у клиента пропадёт, данные сохранятся.')) return;
   const code = FIN.cur;
   apiFor(code, 'personalSwitch', { on }).then(() => { if (FIN.data[code]) FIN.data[code].personal = on; finDraw();
     toast(on ? 'Личные финансы включены. Клиент увидит вкладку «Личное» при следующем входе' : 'Личные финансы выключены');
@@ -5628,11 +5628,11 @@ FIN.as = { data: null };
 function finAsLoad() { if (!FIN.as.data) finDraw(); apiFor(CLIENT, 'assist').then(r => {
   const el = document.getElementById('astalk'), keep = el ? el.value : '', foc = el && document.activeElement === el;
   FIN.as.data = r; if (FIN.view === 'assist') { finDraw(); const n = document.getElementById('astalk'); if (n && keep) { n.value = keep; if (foc) n.focus(); } } finAsTalkPoll(); }).catch(e => { FIN.as.data = { error: e.message }; if (FIN.view === 'assist') finDraw(); }); }
-function finAsPress(b64) {
+async function finAsPress(b64) {
   let b; try { b = JSON.parse(decodeURIComponent(escape(atob(b64)))); } catch (e) { return; }
-  if (b.confirm && !confirm(b.confirm)) return;
+  if (b.confirm && !await s1ConfirmP(b.confirm)) return;
   let note = '';
-  if (b.note) { note = prompt('Что поправить? Коротко:'); if (note === null) return; }
+  if (b.note) { note = await s1AskP('Что поправить? Коротко:', '', '', 'Отправить'); if (note === null) return; }
   if (b.inp) { const x = document.getElementById(b.inp); note = (x && x.value || '').trim(); if (!note) { if (x) x.focus(); return; } }
   apiFor(CLIENT, 'assistAct', { data: b.data, note, label: b.label }).then(() => {
     if (b.inp) { const x = document.getElementById(b.inp); if (x) x.value = ''; }
@@ -6320,6 +6320,15 @@ function finTaskAdd() {
     .then(() => { toast('Задача поставлена'); apiFor(code, 'finDesk').then(d => { FIN.data[code] = d; if (FIN.on) finDraw(); }); })
     .catch(e => toast('Не получилось: ' + e.message));
 }
+// задача финансиста: правка (текст, кому, срок) и отмена; серверные методы taskEdit и taskCancel
+function finTaskEditHtml(t) { const due = /^\d{2}\.\d{2}\.\d{4}$/.test(t.due || '') ? t.due.split('.').reverse().join('-') : '';
+  return `<div class="fin-item"><textarea id="fteText" rows="2" style="width:100%">${esc(t.text)}</textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="fteTo" list="ftPeople" value="${esc(t.to || '')}" placeholder="кому (имя или «все»)" style="flex:1;min-width:160px"><input id="fteDue" type="date" value="${due}" style="width:170px"></div><div class="chips" style="margin-top:8px"><button class="chip on" onclick="finTaskSave('${esc(t.id)}')">Сохранить</button><button class="chip" onclick="FIN.ftEdit='';finDraw()">Не менять</button></div></div>`; }
+function finTaskReload(code) { return apiFor(code, 'finDesk').then(d => { FIN.data[code] = d; if (FIN.on) finDraw(); }); }
+function finTaskSave(id) { const v = i => ((document.getElementById(i) || {}).value || '').trim(), to = v('fteTo'), text = v('fteText'), dv = v('fteDue'), code = FIN.cur;
+  if (!to || !text) { toast('Укажите, кому и что сделать'); return; }
+  apiFor(code, 'taskEdit', { id, to, text, due: dv ? dv.split('-').reverse().join('.') : '' }).then(() => { FIN.ftEdit = ''; toast('Задача изменена'); return finTaskReload(code); }).catch(e => toast('Не получилось: ' + e.message)); }
+function finTaskCancel(id) { const code = FIN.cur;
+  s1Ask('Отменить задачу? Она пропадёт из списка у сотрудника. Причина (можно оставить пустой):', '', note => { apiFor(code, 'taskCancel', { id, note: note.trim() }).then(() => { toast('Задача отменена'); return finTaskReload(code); }).catch(e => toast('Не получилось: ' + e.message)); }, '', 'Отменить задачу'); }
 function finViewOwner() {
   const go = () => { const p = (ROLE_PEOPLE || []).find(x => x.client === FIN.cur && x.role === 'собственник'); if (p) viewAsSet(p); else toast('У этого клиента нет собственника с доступом к приложению'); };
   if (ROLE_PEOPLE) go(); else api('viewAsList').then(r => { ROLE_PEOPLE = r.people; go(); }).catch(e => toast(e.message));
@@ -6390,7 +6399,7 @@ function deskEdit(role) {
   Object.assign(FIN.desk, { role, cfg: { nav: cp(c.nav), blocks: cp(c.blocks), saved: c.saved, at: c.at }, dirty: false });
 }
 function deskOpen() { if (!BOSS()) return; deskEdit(FIN.desk.role); FIN.view = 'desk'; finDraw(); window.scrollTo(0, 0); }
-function deskRole(r) { if (FIN.desk.dirty && !confirm('Изменения не сохранены. Перейти к другой роли без сохранения?')) return; deskEdit(r); finDraw(); }
+async function deskRole(r) { if (FIN.desk.dirty && !await s1ConfirmP('Изменения не сохранены. Перейти к другой роли без сохранения?')) return; deskEdit(r); finDraw(); }
 function deskSet(kind, i, f, v, quiet) {
   const a = FIN.desk.cfg[kind];
   if (f === 'on' && !v && kind === 'nav' && a.filter(x => x.on).length <= 1) { toast('Хотя бы один пункт меню должен остаться'); finDraw(); return; }
@@ -6398,9 +6407,9 @@ function deskSet(kind, i, f, v, quiet) {
   if (!quiet) finDraw();
 }
 function deskMove(kind, i, d) { const a = FIN.desk.cfg[kind], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; FIN.desk.dirty = true; finDraw(); }
-function deskSave(reset) {
+async function deskSave(reset) {
   const D = FIN.desk; if (D.busy) return;
-  if (reset && !confirm('Вернуть стол «' + DESK_ROLES.find(r => r[0] === D.role)[1] + '» к исходному виду?')) return;
+  if (reset && !await s1ConfirmP('Вернуть стол «' + DESK_ROLES.find(r => r[0] === D.role)[1] + '» к исходному виду?')) return;
   const body = reset ? { role: D.role, reset: 1 } : { role: D.role,
     nav: D.cfg.nav.map(x => ({ k: x.k, on: x.on, label: x.label && x.label.trim() && x.label.trim() !== x.def ? x.label.trim() : '' })), blocks: D.cfg.blocks.map(x => ({ k: x.k, on: x.on })) };
   D.busy = 1; finDraw();
@@ -6447,9 +6456,9 @@ function finDropCopy() {
   const d = FIN.data[FIN.cur] || {}, m = document.getElementById('finDropMsg');
   try { navigator.clipboard.writeText(d.drop).then(() => { if (m) m.textContent = 'Скопировано: отправьте клиенту.'; }, () => { if (m) m.textContent = 'Не скопировалось: выделите ссылку и скопируйте вручную.'; }); } catch (e) { if (m) m.textContent = 'Выделите ссылку и скопируйте вручную.'; }
 }
-function finDropRenew() {
+async function finDropRenew() {
   const code = FIN.cur, d = FIN.data[code] || {}, m = document.getElementById('finDropMsg');
-  if (d.drop && !confirm('Сделать новую ссылку? Старая перестанет работать, клиенту нужно будет отправить новую.')) return;
+  if (d.drop && !await s1ConfirmP('Сделать новую ссылку? Старая перестанет работать, клиенту нужно будет отправить новую.')) return;
   if (m) m.textContent = 'Делаю ссылку…';
   apiFor(code, 'cloudDrop').then(r => { if (FIN.data[code]) FIN.data[code].drop = r.drop; finDraw(); toast('Новая ссылка готова'); })
     .catch(e => { const x = document.getElementById('finDropMsg'); if (x) x.textContent = 'Не получилось: ' + e.message; });
@@ -6588,7 +6597,8 @@ function s1Def(d) {
 }
 const s1N = s => s[2].reduce((a, g) => a + g[1].reduce((b, l) => b + (typeof l[2] === 'number' ? l[2] : 0), 0), 0);
 const s1One = sec => { const a = sec[2].reduce((x, g) => x.concat(g[1]), []); return a.length === 1 && !!a[0][1] && a[0][3] !== 'act'; };   // в разделе один готовый лист: открываем его сразу
-function s1Sec(id, code) { FIN.s1h = []; if (code) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; } FIN.s1close = null; FIN.s1 = { sec: id, sheet: '', tab: id === 'glav' ? 'over' : 's1' }; FIN.tab = id === 'glav' ? 'over' : 's1'; finDraw(); window.scrollTo(0, 0);
+function s1Sec(id, code) { if (s1Inv(code || FIN.cur)) id = 'glav';   // клиент «только счета»: листов финансов нет, остаётся карточка «Открыть счета»
+  FIN.s1h = []; if (code) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; } FIN.s1close = null; FIN.s1 = { sec: id, sheet: '', tab: id === 'glav' ? 'over' : 's1' }; FIN.tab = id === 'glav' ? 'over' : 's1'; finDraw(); window.scrollTo(0, 0);
   const sec = s1Def(FIN.data[FIN.cur] || {}).find(s => s[0] === id); if (sec && id !== 'glav' && s1One(sec)) s1Open(0, 0); }
 function s1Go(t, o, label) {
   if (label != null) FIN.s1.sheet = label;
@@ -6707,6 +6717,7 @@ function s1FindGo(id, i, j) { const code = finNavSectCode(); if (!code) return; 
 // s1 «Папка клиента в облаке»: ссылка есть, открываем папку; ссылки нет, открываем лист, где её указать
 function s1Folder() { FIN.tab = FIN.s1.tab = 's1folder'; finDraw(); finFolder(1); window.scrollTo(0, 0); }
 function s1Open(i, j, k) {   // нажали лист в разделе
+  if (s1Inv(FIN.cur)) return;   // у клиента «только счета» листы не открываются ни из меню, ни поиском
   FIN.s1h = [];
   const d = FIN.data[FIN.cur] || {}, sec = s1Def(d).find(s => s[0] === FIN.s1.sec), l = sec && sec[2][i] && sec[2][i][1][j]; if (!l) return;
   if (l[3] === 'act') { new Function(l[1])(); return; }   // действие (скачать, показать как у собственника): лист не меняем
@@ -6772,13 +6783,13 @@ FIN.s1j = { code: '', data: null, kind: 'bank', acc: '', month: '', nocat: false
 const S1_CASH = /касс|налич/i, S1_WRITE = true;   // v228 (Арайлым 14.12.2026): запись в листах финансиста включена, серверные методы на боевом с той же выкладки
 if (SEC1C && S1_WRITE) { const s1ApiFor0 = apiFor; apiFor = function (code, action, data) {   // обёртка: общий экран «Операции» сам про поиск не знает
   if (action === 'opsList' && data && !data.full && 'status' in data) { const k = [code, data.status, data.month, FIN.s1oq || ''].join('|'); if (k !== FIN.s1okey) { FIN.s1okey = k; FIN.s1off = 0; }
-    data = Object.assign({}, data, { q: String(FIN.s1oq || '').trim(), offset: FIN.s1off || 0, limit: 400 }); }
+    data = Object.assign({}, data, { q: String(FIN.s1oq || '').trim(), offset: FIN.s1off || 0, limit: 100 }); }   // по 100 операций на странице: 400 давали 800 списков и 19 тыс. вариантов
   return s1ApiFor0.call(this, code, action, data); }; }
 // ---- s1 рабочие листы (только тестовая база, S1_WRITE): основные средства, склад, сотрудники. Общие функции листов оборачиваются, сами не меняются.
 FIN.s1w = { os: null, st: null, refs: null, card: null, staff: null, sf: null };
 function s1Api(action, data, after, okText) {   // сервер может ответить { warn:[…] }: спрашиваем и повторяем с confirm
   return apiFor(FIN.cur, action, data).then(r => {
-    if (r && r.warn && !data.confirm) { if (confirm((Array.isArray(r.warn) ? r.warn.join('\n') : String(r.warn)) + '\n\nВсё равно сохранить?')) return s1Api(action, Object.assign({}, data, { confirm: true }), after, okText); return null; }
+    if (r && r.warn && !data.confirm) { return s1ConfirmP((Array.isArray(r.warn) ? r.warn.join('\n') : String(r.warn)) + '\n\nВсё равно сохранить?', 'Всё равно сохранить').then(yes => yes ? s1Api(action, Object.assign({}, data, { confirm: true }), after, okText) : null); }
     toast(okText || 'Сохранено'); if (after) after(r); return r; }).catch(e => { toast('Не сохранилось: ' + e.message); });
 }
 const s1V = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; }, s1Num = v => Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')) || 0, s1Mm = v => { const m = String(v || '').match(/(\d{2})\.(\d{4})/); return m ? m[1] + '.' + m[2] : ''; };
@@ -6809,13 +6820,24 @@ function s1StCount(confirmed) { const w = FIN.s1w.st, L = s1StLines('fact'); if 
   d.confirm = true; apiFor(FIN.cur, 'stockCount', d).then(() => { toast('Инвентаризация проведена'); FIN.s1w.st = null; finStockLoad(); }).catch(e => toast('Не провелось: ' + e.message)); }
 function s1StOff() { const w = FIN.s1w.st, L = s1StLines('qty').filter(l => l.n > 0), reason = s1V('stReason'); if (!L.length) return toast('Впишите, сколько списать, хотя бы у одного товара'); if (!reason) return toast('Впишите причину списания');
   w.store = s1V('stStore'); w.reason = reason; s1Api('stockWriteOff', { store: w.store, lines: L.map(l => ({ goodId: l.id, qty: l.n })), reason }, () => { FIN.s1w.st = null; finStockLoad(); }, 'Списано'); }
-function s1StMin(id, was) { const v = prompt('Минимальный остаток (ниже него товар попадёт в «мало»). Пусто или 0: не следить.', was || ''); if (v === null) return; s1Api('stockMin', { goodId: id, min: s1Num(v) }, () => finStockLoad(), 'Минимум сохранён'); }
+// своё окно ввода вместо prompt(): стандартное окошко в Telegram и встроенных браузерах может не открыться
+function s1Ask(text, def, cb, ph, okText, onNo, noInput) { s1AskClose(); const o = document.createElement('div'); o.id = 's1Ask'; o.style.cssText = 'position:fixed;inset:0;z-index:10010;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML = `<div style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto"><div style="font-size:14px;margin-bottom:10px;white-space:pre-wrap">${esc(text)}</div><input id="s1AskV" value="${esc(def == null ? '' : String(def))}" placeholder="${esc(ph || '')}" style="width:100%;font:inherit;font-size:16px;padding:9px 10px;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:10px${noInput ? ';display:none' : ''}"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="s1AskNo" style="font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer">Отмена</button><button type="button" id="s1AskOk" style="font:inherit;padding:8px 14px;border-radius:10px;border:0;background:var(--btn);color:var(--accent-text);font-weight:600;cursor:pointer">${esc(okText || 'Сохранить')}</button></div></div>`;
+  document.body.appendChild(o); const i = document.getElementById('s1AskV'), okB = document.getElementById('s1AskOk'), ok = () => { if (cb(noInput ? '' : i.value) !== false) s1AskClose(); }, no = () => { s1AskClose(); if (onNo) onNo(); };   // cb вернул false: окно остаётся открытым
+  okB.onclick = ok; document.getElementById('s1AskNo').onclick = no; o.onclick = e => { if (e.target === o) no(); };
+  o.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } else if (e.key === 'Escape') no(); }; (noInput ? okB : i).focus(); }
+function s1AskClose() { const o = document.getElementById('s1Ask'); if (o) o.remove(); }
+// то же с ожиданием: текст или null при отмене (замена prompt), да или нет (замена confirm)
+const s1AskP = (text, def, ph, okText) => new Promise(res => s1Ask(text, def, v => { res(v); }, ph, okText, () => res(null)));
+const s1ConfirmP = (text, okText) => new Promise(res => s1Ask(text, '', () => { res(true); }, '', okText || 'Да', () => res(false), 1));
+const s1Alert = text => { s1Ask(String(text == null ? '' : text), '', () => {}, '', 'Понятно', null, 1); const n = document.getElementById('s1AskNo'); if (n) n.style.display = 'none'; };   // сообщение с одной кнопкой (замена alert)
+function s1StMin(id, was) { s1Ask('Минимальный остаток (ниже него товар попадёт в «мало»). Пусто или 0: не следить.', was || '', v => s1Api('stockMin', { goodId: id, min: s1Num(v) }, () => finStockLoad(), 'Минимум сохранён'), 'например 10'); }
 function s1StCard(id) { const code = FIN.cur; FIN.s1w.card = { id, data: null }; finDraw(); window.scrollTo(0, 0);
   apiFor(code, 'stockCard', { goodId: id }).then(r => { if (FIN.s1w.card && FIN.s1w.card.id === id) { FIN.s1w.card.data = r; finDraw(); } }).catch(e => { if (FIN.s1w.card && FIN.s1w.card.id === id) { FIN.s1w.card.data = { error: e.message }; finDraw(); } }); }
 function s1StaffLoad(force) { const code = FIN.cur, S = FIN.s1w.staff; if (!force && S && S.code === code) return; FIN.s1w.staff = { code, data: null };
   apiFor(code, 'staffList').then(r => { if (FIN.cur !== code) return; FIN.s1w.staff = { code, data: r }; if (FIN.tab === 'zp') finDraw(); }).catch(e => { FIN.s1w.staff = { code, data: { error: e.message } }; if (FIN.tab === 'zp') finDraw(); }); }
-function s1StaffSave(fired) { const f = FIN.s1w.sf || {}, d = { name: f.name || s1V('sfN'), role: s1V('sfR'), pct: s1Num(s1V('sfP')), salary: s1Num(s1V('sfS')), centerPct: s1Num(s1V('sfC')), from: s1V('sfF'), note: s1V('sfNote') };
-  if (!d.name) return toast('Впишите имя сотрудника'); if (!/^\d{2}\.\d{4}$/.test(d.from)) return toast('«Действует с» пишется так: 12.2026'); if (fired) { if (!confirm('Отметить «' + d.name + '» уволенным с ' + d.from + '?')) return; d.fired = true; }
+async function s1StaffSave(fired) { const f = FIN.s1w.sf || {}, d = { name: f.name || s1V('sfN'), role: s1V('sfR'), pct: s1Num(s1V('sfP')), salary: s1Num(s1V('sfS')), centerPct: s1Num(s1V('sfC')), from: s1V('sfF'), note: s1V('sfNote') };
+  if (!d.name) return toast('Впишите имя сотрудника'); if (!/^\d{2}\.\d{4}$/.test(d.from)) return toast('«Действует с» пишется так: 12.2026'); if (fired) { if (!await s1ConfirmP('Отметить «' + d.name + '» уволенным с ' + d.from + '?')) return; d.fired = true; }
   s1Api('staffSave', d, () => { FIN.s1w.sf = null; s1StaffLoad(1); }, fired ? 'Отмечен уволенным' : 'Условия сохранены'); }
 if (SEC1C && S1_WRITE) {
   const os0 = finOsHtml; finOsHtml = function () {
@@ -6874,11 +6896,11 @@ const s1Ym2Mm = v => /^\d{4}-\d{2}/.test(String(v || '')) ? String(v).slice(5, 7
 function s1CalLoad(force) { if (!S1_WRITE) return; const C = FIN.s1cal, code = FIN.cur; if (!force && C.code === code) return; C.code = code; C.data = null;
   apiFor(code, 'calGet').then(r => { if (FIN.cur !== code) return; C.data = r || {}; if (FIN.tab === 's1x' || C.redraw) { C.redraw = 0; finDraw(); } }).catch(e => { C.data = { error: e.message }; if (FIN.tab === 's1x' || C.redraw) { C.redraw = 0; finDraw(); } }); }
 function s1CalSet(r) { if (r && (r.loans || r.items || r.notReg)) { FIN.s1cal = { code: FIN.cur, data: r }; finDraw(); } else s1CalLoad(1); }
-function s1RegNot(key, not) { let note = ''; if (not) { note = prompt('Почему этот платёж не регулярный? Можно оставить пустым.', ''); if (note === null) return; } s1Api('regMark', { key, not, note }, s1CalSet, not ? 'Убран из регулярных' : 'Возвращён в регулярные'); }
+function s1RegNot(key, not) { const go = note => s1Api('regMark', { key, not, note }, s1CalSet, not ? 'Убран из регулярных' : 'Возвращён в регулярные'); if (not) s1Ask('Почему этот платёж не регулярный? Можно оставить пустым.', '', go); else go(''); }
 function s1LoanSave() { const f = FIN.s1w.loan || {}, d = { title: s1V('lnT'), sum: s1Num(s1V('lnS')), pay: s1Num(s1V('lnP')), first: s1V('lnF'), count: s1Num(s1V('lnC')), day: s1Num(s1V('lnD')), note: s1V('lnN') };
   if (!d.title) return toast('Впишите название: банк или что куплено'); if (!/^\d{2}\.\d{4}$/.test(d.first)) return toast('Первый платёж пишется так: 01.2027'); if (!d.pay || !d.count) return toast('Впишите платёж в месяц и сколько платежей всего'); if (d.day < 1 || d.day > 31) return toast('День платежа: число от 1 до 31');
   if (f.row) { d.row = f.row; d.name = f.name; } s1Api('loanSave', d, r => { FIN.s1w.loan = null; s1CalSet(r); }); }
-function s1LoanClose(row, closed) { const l = ((FIN.s1cal.data || {}).loans || []).find(q => q.row === row); if (!l) return; if (closed && !confirm('Закрыть «' + l.name + '»? Платежи по нему уйдут из календаря.')) return;
+async function s1LoanClose(row, closed) { const l = ((FIN.s1cal.data || {}).loans || []).find(q => q.row === row); if (!l) return; if (closed && !await s1ConfirmP('Закрыть «' + l.name + '»? Платежи по нему уйдут из календаря.')) return;
   const d = { row: l.row, name: l.name, title: l.name, sum: l.sum, pay: l.pay, first: s1Ym2Mm(l.first), count: l.count, day: l.day, note: l.note || '' }; if (closed) d.closed = true; s1Api('loanSave', d, s1CalSet, closed ? 'Закрыт' : 'Снова открыт'); }
 function s1CalAdd() { const sum = s1Num(s1V('cpS')), d = { date: s1V('cpD'), sum: s1V('cpK') === 'in' ? Math.abs(sum) : -Math.abs(sum), who: s1V('cpW'), what: s1V('cpT'), repeat: s1V('cpR') }, u = s1V('cpU');
   if (!/^\d{2}\.\d{2}\.\d{4}$/.test(d.date)) return toast('Дата пишется так: 25.12.2026'); if (!sum) return toast('Впишите сумму'); if (!d.what && !d.who) return toast('Впишите, кому или за что'); if (u) { if (!/^\d{2}\.\d{2}\.\d{4}$/.test(u)) return toast('«Повторять до» пишется так: 25.06.2027'); d.until = u; }
@@ -6892,8 +6914,8 @@ function s1PayLoad(force) { const code = FIN.cur, P = FIN.s1w.pay; if (!force &&
   apiFor(code, 'pay', { lite: 1 }).then(r => { if (FIN.cur !== code) return; FIN.s1w.pay = { code, data: r || {} }; if (FIN.tab === 'zp' || s1ZpDebtOn()) finDraw(); }).catch(e => { FIN.s1w.pay = { code, data: { error: e.message } }; if (FIN.tab === 'zp' || s1ZpDebtOn()) finDraw(); }); }
 function s1PayMark(row) { const P = FIN.s1w.pay, x = ((P && P.data && P.data.list) || []).find(q => q.row === row); if (!x) return; const who = x.who || x.name || '', Z = FIN.zp.data, m = Z && Z.masters ? Z.masters.find(q => q.name === who) : null;
   const hit = m ? (m.paidBankList || []).filter(p => Math.abs(Math.abs(p.sum) - x.total) < 1) : [], op = hit.length === 1 ? hit[0] : null;
-  const note = prompt(op ? 'В выписке есть платёж ' + op.date + ' на эту же сумму: начисление будет отмечено выданным по нему. Пояснение (можно пусто):' : 'Платежа на эту сумму в выписке нет. Напишите, как выдано, например: наличными из кассы 10.12', ''); if (note === null) return; if (!op && !note.trim()) return toast('Без операции из выписки нужно пояснение');
-  s1Api('payMark', { row, ops: op ? [op.id] : [], note: note.trim() }, () => { s1PayLoad(1); finZpLoad(); }, 'Отмечено: выдано'); }
+  s1Ask(op ? 'В выписке есть платёж ' + op.date + ' на эту же сумму: начисление будет отмечено выданным по нему. Пояснение (можно пусто):' : 'Платежа на эту сумму в выписке нет. Напишите, как выдано, например: наличными из кассы 10.12', '', note => { if (!op && !note.trim()) { toast('Без операции из выписки нужно пояснение'); return false; }
+    s1Api('payMark', { row, ops: op ? [op.id] : [], note: note.trim() }, () => { s1PayLoad(1); finZpLoad(); }, 'Отмечено: выдано'); }); }
 function s1QSheet() { const X = FIN.s1x || {}; return (FIN.tab === 's1x' && S1X_NAME[X.kind]) || (FIN.s1 && FIN.s1.sheet) || 'Главное'; }
 function s1QBtn() { const on = S1_WRITE && FIN.on && FIN.view === 'panel' && !!FIN.cur && S1DESK(), b = document.getElementById('s1QB');
   if (!on) { if (b) b.remove(); return; } if (!b) document.body.insertAdjacentHTML('beforeend', '<button id="s1QB" onclick="s1QOpen()">Вопрос клиенту с этого листа</button>'); }
@@ -6951,7 +6973,7 @@ function s1RuleFind() { const root = document.getElementById('app'), h = root &&
 function s1RuleGo(v) { FIN.s1rq = v || ''; const q = FIN.s1rq.trim().toLowerCase(), i = document.getElementById('s1RQ'), n = document.getElementById('s1RQn'); if (!i) return; let all = 0, hit = 0;
   [...i.closest('.s1-rq').parentNode.querySelectorAll('.fin-item')].forEach(e => { if (!(i.compareDocumentPosition(e) & 4)) return; all++; const ok = !q || e.textContent.toLowerCase().includes(q); e.style.display = ok ? 'flex' : 'none'; if (ok) hit++; });
   if (n) n.textContent = q ? 'найдено ' + hit + ' из ' + all : ''; }
-function s1OpPage(d) { FIN.s1off = Math.max(0, (FIN.s1off || 0) + d * 400); finOpsLoad(true); window.scrollTo(0, 0); }
+function s1OpPage(d) { FIN.s1off = Math.max(0, (FIN.s1off || 0) + d * 100); finOpsLoad(true); window.scrollTo(0, 0); }
 function s1JSave(id) {
   const s = $app.querySelector(`select[data-j="${CSS.escape(id)}"]`), cat = s ? s.value.trim() : '', code = FIN.cur; if (!cat || cat === '__new') { toast('Выберите статью'); return; }
   apiFor(code, 'opsSet', { ids: [id], category: cat, learn: true }).then(r => { toast(r.same ? `Сохранено. Такие же платежи (${r.same}) тоже разнесены` : 'Сохранено'); s1JLoad(1); finDraw(); }).catch(e => toast('Не сохранилось: ' + e.message));
@@ -6997,7 +7019,8 @@ const s1Cp = o => { const w = String(o.who || '').trim(); if (w) return w; const
   const t = m[1].replace(/\[[^\]]*\]?/g, ' ').replace(/[*«»"]+/g, ' ').split(/\s+/).filter(x => x && !/\d/.test(x)).slice(0, 3).join(' ').trim(); return t ? t.toUpperCase() : 'Без контрагента'; };
 function s1Back() { const h = (FIN.s1h || []).pop(); if (!h) return; FIN.s1back = true; FIN.s1.sec = h.sec; FIN.s1x.cat = h.cat || ''; s1X(h.kind, h.kind === 'who' ? h.who : h.kind === 'cat' ? h.cat : ''); FIN.s1back = false; }
 function s1GoAcc(acc) { const cash = S1_CASH.test(acc || ''); FIN.s1 = { sec: 'bank', sheet: cash ? 'Кассовые документы: приход и расход' : 'Банковские выписки: все поступления и списания', tab: cash ? 's1kassa' : 's1bank' }; s1J(cash ? 'kassa' : 'bank'); FIN.s1j.acc = acc; finDraw(); }
-function s1X(kind, arg) { const x = FIN.s1x; if (!FIN.s1back && FIN.tab === 's1x' && FIN.view === 'panel' && x.kind && !(x.kind === kind && (arg || '') === (kind === 'who' ? x.who : kind === 'cat' ? x.cat : ''))) { (FIN.s1h = FIN.s1h || []).push({ sec: FIN.s1.sec, kind: x.kind, who: x.who, cat: x.cat }); if (FIN.s1h.length > 12) FIN.s1h.shift(); } x.lim = 500; x.fq = ''; x.kind = kind; if (kind === 'who') x.who = arg || ''; if (kind === 'cat' && arg) x.cat = arg; if (kind === 'whos') x.q = ''; if (!arg || kind !== 'cat') x.month = ['unconf', 'pers', 'cat'].indexOf(kind) >= 0 ? '*' : (kind === 'who' ? '*' : (x.month === '*' ? '' : x.month));
+function s1X(kind, arg) { const x = FIN.s1x; if (!FIN.s1back && FIN.tab === 's1x' && FIN.view === 'panel' && x.kind && !(x.kind === kind && (arg || '') === (kind === 'who' ? x.who : kind === 'cat' ? x.cat : ''))) { (FIN.s1h = FIN.s1h || []).push({ sec: FIN.s1.sec, kind: x.kind, who: x.who, cat: x.cat }); if (FIN.s1h.length > 12) FIN.s1h.shift(); } x.lim = 500; x.fq = ''; const fromAll = x.kind === 'whos'; x.kind = kind; if (kind === 'who') { x.who = arg || ''; x.wall = fromAll; }   // из списка «Контрагенты» (он за всё время) карточка тоже за всё время
+  if (kind === 'cat' && arg) x.cat = arg; if (kind === 'whos') x.q = ''; if (!arg || kind !== 'cat') x.month = ['unconf', 'pers', 'cat'].indexOf(kind) >= 0 ? '*' : (kind === 'who' ? '*' : (x.month === '*' ? '' : x.month));
   FIN.tab = FIN.s1.tab = 's1x'; FIN.s1.sheet = S1X_NAME[kind === 'who' && !x.who ? 'whos' : kind]; s1JLoad(); s1BalLoad(FIN.cur); finDraw(); window.scrollTo(0, 0); }
 function s1XOps() { const j = FIN.s1j, x = j.code === FIN.cur ? j.data : null; if (!x || x.error) return x; return (x.ops || []).filter(o => !/^удержание из зп/i.test(o.acc || '')); }
 function s1XBal() { const r = FIN.rec, bl = (r.code === FIN.cur && r.data && r.data.balances) || [], last = {}; bl.forEach(b => { if (!last[b.acc] || s1k(b.to) > s1k(last[b.acc].to)) last[b.acc] = b; });
@@ -7111,10 +7134,10 @@ function s1XHtml() {
       tbl([['Контрагент', 1], ['Операций'], ['Получили от него'], ['Заплатили ему'], ['Последняя операция']], keys.slice(0, 300).map(k => `<tr><td class="l">${wlink(k)}</td><td>${g[k].n}</td><td style="color:var(--ok)">${g[k].i ? money(g[k].i) : ''}</td><td>${g[k].e ? money(g[k].e) : ''}</td><td>${esc(g[k].last)}</td></tr>`)) + (keys.length > 300 ? `<div class="muted" style="margin-top:8px">Показаны первые 300. Уточните поиск.</div>` : '');
   }
   if (X.kind === 'who') {
-    const use = O.filter(o => s1Cp(o) === X.who && inP(o)).sort(byDate);
+    const allW = O.filter(o => s1Cp(o) === X.who).sort(byDate), use = X.wall ? allW : allW.filter(inP);
     const e = use.reduce((s, o) => s - (o.sum < 0 ? o.sum : 0), 0), i = use.reduce((s, o) => s + (o.sum > 0 ? o.sum : 0), 0), nm = new Set(use.map(o => s1ym(o.date))).size, cats = {}; use.forEach(o => { cats[o.cat || 'Без статьи'] = (cats[o.cat || 'Без статьи'] || 0) + 1; });
-    return why + `<div class="chips" style="margin-bottom:10px;align-items:center">${back('whos', 'Все контрагенты')}<b>${esc(X.who)}</b>${msel()}</div>` +
-      kps([kp('Заплатили ему', money(e)), kp('Получили от него', money(i), 'ok'), kp('Операций', use.length), kp('В среднем в месяц', money(Math.round((e + i) / (nm || 1)))), kp('Обычная статья', esc(Object.keys(cats).sort((p, q) => cats[q] - cats[p])[0] || '-'))]) + cardBody(use, 'who', 'За этот период операций нет.');
+    return why + `<div class="chips" style="margin-bottom:10px;align-items:center">${back('whos', 'Все контрагенты')}<b>${esc(X.who)}</b>${X.wall ? `<span class="muted">за всё время</span><button class="chip" onclick="FIN.s1x.wall=0;finDraw()">Выбрать период</button>` : msel() + `<button class="chip" onclick="FIN.s1x.wall=1;finDraw()">За всё время</button>`}</div>` +
+      kps([kp('Заплатили ему', money(e)), kp('Получили от него', money(i), 'ok'), kp('Операций', use.length), kp('В среднем в месяц', money(Math.round((e + i) / (nm || 1)))), kp('Обычная статья', esc(Object.keys(cats).sort((p, q) => cats[q] - cats[p])[0] || '-'))]) + cardBody(use, 'who', allW.length ? 'За этот период операций нет. Всего операций с ним: ' + allW.length + ', нажмите «За всё время».' : 'Операций с этим контрагентом нет.');
   }
   if (X.kind === 'unconf') {
     const qs = d.questions || [], nq = d.qOpen || qs.length, no = O.filter(o => !o.cat || /не подтвержд/i.test(o.cat)), noM = no.filter(inP).sort((p, q) => Math.abs(q.sum) - Math.abs(p.sum));
@@ -7697,26 +7720,26 @@ function finCloseNotes(quiet) {
   const C = FIN.close, t = document.getElementById('clNotes'); if (!t) return Promise.resolve();
   return apiFor(C.code, 'closeNotes', { month: C.month, text: t.value }).then(() => { if (C.data) C.data.notes = t.value; if (!quiet) toast('Выводы сохранены'); });
 }
-function finCloseSend() {
+async function finCloseSend() {
   const C = FIN.close;
   const again = !!(C.data && C.data.steps && C.data.steps.send);   // v123 месяц уже отправлялся: новая версия файлов с пометкой «Исправлено»
   let fix = '';
-  if (again) { fix = prompt('Этот месяц уже отправлялся. Что исправлено? Клиент получит новую версию файлов с пометкой «Исправлено» (что и на сколько изменилось, приложение допишет само).', ''); if (fix === null) return; fix = fix.trim(); if (!fix) { toast('Напишите, что исправлено'); return; } }
-  else if (!confirm('Отправить собственнику отчёт за месяц с выводами? Он получит сообщение в переписке, уведомление и 3 файла отчёта: ОПиУ, ДДС, Данные. Файлы потом не меняются, исправление уйдёт новой версией.')) return;
+  if (again) { fix = await s1AskP('Этот месяц уже отправлялся. Что исправлено? Клиент получит новую версию файлов с пометкой «Исправлено» (что и на сколько изменилось, приложение допишет само).', '', '', 'Отправить'); if (fix === null) return; fix = fix.trim(); if (!fix) { toast('Напишите, что исправлено'); return; } }
+  else if (!await s1ConfirmP('Отправить собственнику отчёт за месяц с выводами? Он получит сообщение в переписке, уведомление и 3 файла отчёта: ОПиУ, ДДС, Данные. Файлы потом не меняются, исправление уйдёт новой версией.')) return;
   C.busy = 'Отправляю…'; finDraw();
   finCloseNotes(true).then(() => apiFor(C.code, 'closeSend', { month: C.month, fix })).then(r => { C.busy = ''; PACKS = null; toast(r && r.pack ? (r.pack.fix ? 'Исправленный отчёт отправлен, версия ' + r.pack.v : 'Отчёт и 3 файла отправлены клиенту') : 'Отчёт отправлен клиенту'); finCloseLoad(true); apiFor(C.code, 'finDesk').then(d => { FIN.data[C.code] = d; finDraw(); }); })
     .catch(e => { C.busy = ''; toast('Не отправилось: ' + e.message); finDraw(); });
 }
-function finCloseMonth() {
+async function finCloseMonth() {
   const C = FIN.close;
-  if (!confirm('Закрыть месяц? Операции этого месяца нельзя будет менять, Excel-файл месяца сохранится в архив. Открыть обратно может только руководитель.')) return;
+  if (!await s1ConfirmP('Закрыть месяц? Операции этого месяца нельзя будет менять, Excel-файл месяца сохранится в архив. Открыть обратно может только руководитель.')) return;
   C.busy = 'Закрываю…'; finDraw();
   apiFor(C.code, 'closeMonth', { month: C.month }).then(() => { C.busy = ''; toast('Месяц закрыт, Excel сохранён в архив'); finCloseLoad(true); apiFor(C.code, 'finDesk').then(d => { FIN.data[C.code] = d; finDraw(); }); })
     .catch(e => { C.busy = ''; toast(e.message); finDraw(); });
 }
-function finCloseReopen() {
+async function finCloseReopen() {
   const C = FIN.close;
-  if (!confirm('Открыть закрытый месяц обратно? Запишется, кто и когда открыл.')) return;
+  if (!await s1ConfirmP('Открыть закрытый месяц обратно? Запишется, кто и когда открыл.')) return;
   apiFor(C.code, 'closeReopen', { month: C.month }).then(() => { toast('Месяц открыт'); finCloseLoad(true); apiFor(C.code, 'finDesk').then(d => { FIN.data[C.code] = d; finDraw(); }); }).catch(e => toast(e.message));
 }
 function finCloseFile() {
@@ -7739,8 +7762,8 @@ function finOpsReapply() {
   apiFor(FIN.cur, 'opsReapply').then(r => { FIN.ops.busy = ''; FIN.ops.rules = false; FIN.ops.status = 'sugg'; toast(r.changed ? 'Подставлено: ' + r.changed + '. Проверьте и примите' : 'Новых подсказок нет'); finOpsLoad(); })
     .catch(e => { FIN.ops.busy = ''; toast(e.message); finDraw(); });
 }
-function finRuleDel(key) {
-  if (!confirm('Удалить правило «' + key + '»? Уже разнесённые операции не изменятся.')) return;
+async function finRuleDel(key) {
+  if (!await s1ConfirmP('Удалить правило «' + key + '»? Уже разнесённые операции не изменятся.')) return;
   apiFor(FIN.cur, 'opsRuleDel', { key }).then(() => { toast('Правило удалено'); finOpsLoad(true); }).catch(e => toast(e.message));
 }
 function finOpsAsk(id) {
@@ -7768,9 +7791,9 @@ function catSelect(list, cur, attrs) {
   const o = c => `<option value="${esc(c)}"${c === cur ? ' selected' : ''}>${esc(c)}</option>`;
   return `<select ${attrs} onchange="catNew(this)" style="flex:1;min-width:0;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"><option value="">— статья —</option>${biz.map(o).join('')}${pers.length ? `<optgroup label="Личное собственника">${pers.map(o).join('')}</optgroup>` : ''}<option value="__new">+ своя статья…</option></select>`;
 }
-function catNew(sel) {
+async function catNew(sel) {
   if (sel.value !== '__new') return;
-  const name = (prompt('Название новой статьи') || '').trim();
+  const name = ((await s1AskP('Название новой статьи', '')) || '').trim();
   if (!name) { sel.value = ''; return; }
   const op = document.createElement('option'); op.value = name; op.textContent = name; sel.insertBefore(op, sel.lastElementChild); sel.value = name;
 }
@@ -7850,9 +7873,9 @@ function finOwnHtml() {
     <button class="chip on" onclick="finOwnGo('ownerReport')" ${o.busy ? 'disabled' : ''}>${o.busy === 'ownerReport' && mine ? 'Собираю…' : 'Отчёт собственнику'}</button>
     <button class="chip" onclick="finOwnGo('finrepFull')" ${o.busy ? 'disabled' : ''}>${o.busy === 'finrepFull' && mine ? 'Собираю…' : 'Полная финотчётность'}</button></div>${files}</div>`;
 }
-function finOwnGo(action) {
+async function finOwnGo(action) {
   const code = FIN.cur, o = FIN.own, sel = document.querySelector('select[onchange^="FIN.own"]'), month = sel ? sel.value : o.month;
-  if (action === 'finrepFull' && !confirm('Полная финотчётность за ' + month + ' попадёт в папку клиента «2 Для собственника». Это делается по просьбе клиента или при расторжении. Собрать?')) return;
+  if (action === 'finrepFull' && !await s1ConfirmP('Полная финотчётность за ' + month + ' попадёт в папку клиента «2 Для собственника». Это делается по просьбе клиента или при расторжении. Собрать?')) return;
   FIN.own = { code, busy: action, month, files: o.code === code ? o.files : null }; finDraw();
   apiFor(code, action, { month }).then(r => { FIN.own = { code, busy: '', month, files: r.files || [r] }; finDraw(); toast('Готово'); })
     .catch(e => { FIN.own.busy = ''; finDraw(); toast('Не получилось: ' + e.message); });
@@ -7864,11 +7887,11 @@ async function finPers() {
   try {
     const r = await apiFor(code, 'opsPersCards', {});
     const list = r.accs.map((a, i) => (i + 1) + '. ' + a.acc + ' (' + a.n + ' строк)' + (a.pers ? ' · личная' : '')).join('\n');
-    const ans = prompt('Счета в «Операциях»:\n' + list + '\n\nНомера личных карт через запятую (пусто = личных нет):', r.accs.map((a, i) => a.pers ? i + 1 : 0).filter(Boolean).join(', '));
+    const ans = await s1AskP('Счета в «Операциях»:\n' + list + '\n\nНомера личных карт через запятую (пусто = личных нет):', r.accs.map((a, i) => a.pers ? i + 1 : 0).filter(Boolean).join(', '));
     if (ans === null) return;
     const pick = ans.split(/[,\s]+/).map(Number).filter(n => n >= 1 && n <= r.accs.length).map(n => r.accs[n - 1].acc);
     const extra = r.pers.filter(p => !r.accs.some(a => a.acc === p));
-    const move = pick.length && confirm('Личные карты: ' + pick.join(', ') + '.\nПеренести их строки из «Операций» на лист «Операции: личные карты»? Ничего не удаляется.');
+    const move = pick.length && await s1ConfirmP('Личные карты: ' + pick.join(', ') + '.\nПеренести их строки из «Операций» на лист «Операции: личные карты»? Ничего не удаляется.');
     const x = await apiFor(code, 'opsPersCards', { accs: pick.concat(extra), move: !!move });
     toast(x.moved ? 'Перенесено строк: ' + x.moved : 'Сохранено');
   } catch (e) { toast('Не получилось: ' + e.message); }
@@ -7879,10 +7902,10 @@ function finWfMake() {
     .catch(e => { FIN.wf = { code, busy: false, data: null }; finDraw(); toast('Не получилось: ' + e.message); });
 }
 function finWfDl(i) { const f = FIN.wf.data && FIN.wf.data.files[i]; if (f) b64save({ name: f.name, data: f.data }, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
-function finOpsNote(id) {
+async function finOpsNote(id) {
   const x = FIN.ops.data, op = x && x.ops.find(o => o.id === id); if (!op) return;
   const old = (op.comment.split('; ').find(p => /^Комментарий: /.test(p)) || '').replace(/^Комментарий: /, '');
-  const t = prompt('Комментарий к операции (например: на др Нурдоса)', old); if (t === null) return;
+  const t = await s1AskP('Комментарий к операции (например: на др Нурдоса)', old); if (t === null) return;
   apiFor(FIN.cur, 'opsNote', { id, comment: t.trim() }).then(() => { toast('Комментарий сохранён'); finOpsLoad(true); }).catch(e => toast('Не сохранилось: ' + e.message));
 }
 function finNapSel(op, naps) {
@@ -7903,9 +7926,9 @@ function finOpsSave(id) {
     .catch(e => toast('Не сохранилось: ' + e.message));
 }
 // v217 «Верно для всех таких»: все операции группы (та же подсказка, тот же магазин) одной записью
-function finAiOkAll(i) {
+async function finAiOkAll(i) {
   const g = (FIN.ops.aiGrp || [])[i]; if (!g || !g.ids.length) return;
-  if (!confirm(`Поставить «${g.cat}» всем таким операциям (${g.ids.length})?`)) return;
+  if (!await s1ConfirmP(`Поставить «${g.cat}» всем таким операциям (${g.ids.length})?`)) return;
   apiFor(FIN.cur, 'opsSet', { ids: g.ids, category: g.cat, learn: true }).then(r => { haptic('success'); toast('Разнесено: ' + g.ids.length + (r.same ? `, ещё ${r.same} таких же` : '')); finOpsLoad(true); })
     .catch(e => toast('Не сохранилось: ' + e.message));
 }
@@ -7915,11 +7938,11 @@ function finAiOk(id) {
   apiFor(FIN.cur, 'opsSet', { ids: [id], category: op.ai.cat, learn: true }).then(r => { haptic('success'); toast(r.same ? `Сохранено. Такие же платежи (${r.same}) тоже разнесены` : 'Сохранено'); finOpsLoad(true); })
     .catch(e => toast('Не сохранилось: ' + e.message));
 }
-function finOpsAccept() {
+async function finOpsAccept() {
   // v155 все подсказки клиента сразу (сервер берёт all), ids из списка на экране для старого сервера
   const x = FIN.ops.data, ids = x ? x.ops.filter(op => op.st === 'Предложена').map(op => op.id) : [], n = x && x.counts ? x.counts.sugg : ids.length;
   if (!n) { toast('Подсказок нет'); return; }
-  if (!confirm(`Подтвердить все подсказки (${n})? Статьи станут разнесёнными, закрытые месяцы не меняются.`)) return;
+  if (!await s1ConfirmP(`Подтвердить все подсказки (${n})? Статьи станут разнесёнными, закрытые месяцы не меняются.`)) return;
   apiFor(FIN.cur, 'opsSet', { ids, all: true, accept: true }).then(r => { toast('Подтверждено: ' + r.changed + (r.locked ? ', в закрытых месяцах пропущено: ' + r.locked : '')); finOpsLoad(true); }).catch(e => toast(e.message));
 }
 // ===== v40: «Деньги и мастера» (собственник) и «Что заканчивается» (администратор центра) =====
@@ -7956,7 +7979,7 @@ function payCmpHtml(x) {
 function payBindOk(after) {
   $app.querySelectorAll('[data-pok],[data-pback]').forEach(b => b.onclick = async () => {
     const ok = !!b.dataset.pok, row = +(b.dataset.pok || b.dataset.pback); let note = '';
-    if (!ok) { note = prompt('Что поправить? Администратор получит это сообщение'); if (!note) return; }
+    if (!ok) { note = await s1AskP('Что поправить? Администратор получит это сообщение', '', '', 'Отправить'); if (!note) return; }
     b.disabled = true;
     try { await api('payOk', { row, ok: ok ? 1 : 0, note }); toast(ok ? 'Утверждено: администратор может выдавать' : 'Вернули администратору'); after(); } catch (e) { toast(e.message); b.disabled = false; }
   });
@@ -8055,7 +8078,7 @@ function drawPay() {
   const as = document.getElementById('advSave');
   if (as) as.onclick = async () => { const v = payN(document.getElementById('advSum').value); if (!PAYV.advWho) return toast('Выберите, кому аванс'); if (!v) return toast('Укажите сумму');
     as.disabled = true; try { await api('cashSave', { kind: 'give', sum: v, note: 'Аванс ' + PAYV.advWho }); toast(`Аванс ${PAYV.advWho}: ${tg0(v)}, записан в кассу`); PAYV.advWho = ''; renderPay(); } catch (e) { toast(e.message); as.disabled = false; } };
-  $app.querySelectorAll('[data-pgive]').forEach(b => b.onclick = async () => { if (!confirm(b.textContent.trim() + '?')) return; b.disabled = true;
+  $app.querySelectorAll('[data-pgive]').forEach(b => b.onclick = async () => { if (!await s1ConfirmP(b.textContent.trim() + '?')) return; b.disabled = true;
     try { const r = await api('payGive', { row: +b.dataset.pgive, from: PAYV.from, to: PAYV.to }); toast(`Выдано ${r.saved.who}: ${tg0(r.saved.total)}`); PAYV.data = r; drawPay(); } catch (e) { toast(e.message); b.disabled = false; } });
   const sv = document.getElementById('paySave');
   if (sv) sv.onclick = async () => {
@@ -8063,7 +8086,7 @@ function drawPay() {
     const body = { from: PAYV.data.from, to: PAYV.data.to, who: PAYV.who, rev: f.rev, pct: f.pct, salary: f.salary, bonus: f.bonus, bonusWhy: f.bonusWhy, adv: f.adv, cash: c.cash, bank: c.bank };
     try {
       let r = await api('payAdd', body);
-      if (r.dup) { if (!confirm(`${PAYV.who} за этот период уже начислено ${dm(new Date(r.dup.date + 'T12:00:00'))}: ${tg0(r.dup.total)}. Начислить ещё раз?`)) { sv.disabled = false; return; } r = await api('payAdd', Object.assign(body, { again: 1 })); }
+      if (r.dup) { if (!await s1ConfirmP(`${PAYV.who} за этот период уже начислено ${dm(new Date(r.dup.date + 'T12:00:00'))}: ${tg0(r.dup.total)}. Начислить ещё раз?`)) { sv.disabled = false; return; } r = await api('payAdd', Object.assign(body, { again: 1 })); }
       toast(r.saved.auto ? `Начислено ${r.saved.who}: ${tg0(r.saved.total)}, всё сходится, можно выдавать` : r.saved.st === 'Согласовано' ? `Начислено ${r.saved.who}: ${tg0(r.saved.total)}` : `Отправлено собственнику на согласование: ${r.saved.who}, ${tg0(r.saved.total)}`); PAYV.data = r; PAYV.who = ''; PAYV.f = {}; drawPay(); window.scrollTo(0, document.body.scrollHeight);
     } catch (e) { toast(e.message); sv.disabled = false; }
   };
