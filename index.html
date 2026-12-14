@@ -6665,6 +6665,7 @@ function s1PivPeriod() {
 function s1After() {
   try { s1QBtn(); } catch (e) {}
   try { s1Pages(); } catch (e) {}
+  try { s1RuleFind(); } catch (e) {}
   if (!FIN.on) return;
   try { s1PivPeriod(); } catch (e) {}
   if (FIN.view !== 'close') FIN.s1close = null;
@@ -6883,8 +6884,9 @@ function s1CalAdd() { const sum = s1Num(s1V('cpS')), d = { date: s1V('cpD'), sum
   if (!/^\d{2}\.\d{2}\.\d{4}$/.test(d.date)) return toast('Дата пишется так: 25.12.2026'); if (!sum) return toast('Впишите сумму'); if (!d.what && !d.who) return toast('Впишите, кому или за что'); if (u) { if (!/^\d{2}\.\d{2}\.\d{4}$/.test(u)) return toast('«Повторять до» пишется так: 25.06.2027'); d.until = u; }
   s1Api('calSave', d, r => { FIN.s1w.cp = null; s1CalSet(r); }, 'Добавлено в календарь'); }
 function s1CalSt(id, st) { const q = ((FIN.s1cal.data || {}).items || []).find(x => x.id === id);
-  if (st === 'оплачен' && q && /month|месяц/i.test(q.repeat || '')) { const t0 = s1dt(q.date), dim = new Date(t0.getFullYear(), t0.getMonth() + 2, 0).getDate(), t = new Date(t0.getFullYear(), t0.getMonth() + 1, Math.min(t0.getDate(), dim)), p2 = n => ('0' + n).slice(-2), nd = p2(t.getDate()) + '.' + p2(t.getMonth() + 1) + '.' + t.getFullYear();
-    if (!q.until || t <= s1dt(q.until)) { const d = { id, date: nd, sum: q.sum, who: q.who || '', what: q.what || '', repeat: 'month' }; if (q.until) d.until = q.until; return s1Api('calSave', d, s1CalSet, 'Оплачен: следующий платёж ' + nd); } }
+  if (st === 'оплачен' && q && /month|месяц/i.test(q.repeat || '')) { let dm = {}; try { dm = JSON.parse(localStorage.getItem('esepdosS1CalDay') || '{}'); } catch (e) {}
+    const t0 = s1dt(q.date), eom = t0.getDate() === new Date(t0.getFullYear(), t0.getMonth() + 1, 0).getDate(), day = eom ? Math.max(t0.getDate(), Number(q.day) || 0, Number(dm[id]) || 0) : t0.getDate(), dim = new Date(t0.getFullYear(), t0.getMonth() + 2, 0).getDate(), t = new Date(t0.getFullYear(), t0.getMonth() + 1, Math.min(day, dim)), p2 = n => ('0' + n).slice(-2), nd = p2(t.getDate()) + '.' + p2(t.getMonth() + 1) + '.' + t.getFullYear();
+    if (!q.until || t <= s1dt(q.until)) { const d = { id, date: nd, sum: q.sum, who: q.who || '', what: q.what || '', repeat: 'month', day }; if (q.until) d.until = q.until; if (day > 28) { dm[id] = day; try { localStorage.setItem('esepdosS1CalDay', JSON.stringify(dm)); } catch (e) {} } return s1Api('calSave', d, s1CalSet, 'Оплачен: следующий платёж ' + nd); } }
   s1Api('calSave', { id, only: 'st', st }, s1CalSet, st ? 'Отмечено: ' + st : 'Отметка снята'); }
 function s1PayLoad(force) { const code = FIN.cur, P = FIN.s1w.pay; if (!force && P && P.code === code) return; FIN.s1w.pay = { code, data: null };
   apiFor(code, 'pay', { lite: 1 }).then(r => { if (FIN.cur !== code) return; FIN.s1w.pay = { code, data: r || {} }; if (FIN.tab === 'zp') finDraw(); }).catch(e => { FIN.s1w.pay = { code, data: { error: e.message } }; if (FIN.tab === 'zp') finDraw(); }); }
@@ -6943,6 +6945,12 @@ function s1Pages() { document.querySelectorAll('.s1-pgr').forEach(e => e.remove(
     const k = [FIN.cur, FIN.tab, X.kind || '', i].join('-').replace(/[^\w-]/g, ''), n = Math.ceil(rows.length / N), p = Math.min(n - 1, Math.max(0, FIN.s1pg[k] || 0)); rows.forEach((r, j) => { r.style.display = Math.floor(j / N) === p ? '' : 'none'; });
     const bt = (tx, to, off) => `<button class="chip" ${off ? 'disabled' : ''} onclick="s1PgGo('${k}',${to})">${tx}</button>`;
     (t.closest('.fin-piv') || t.parentNode).insertAdjacentHTML('beforebegin', `<div class="chips s1-pgr" data-s1pg="${k}" style="align-items:center;margin:6px 0">${bt('« Начало', 0, p === 0)}${bt('‹ Назад', p - 1, p === 0)}<span class="muted">строки ${p * N + 1}-${Math.min(rows.length, (p + 1) * N)} из ${rows.length}</span>${bt('Дальше ›', p + 1, p === n - 1)}${bt('Конец »', n - 1, p === n - 1)}</div>`); }); }
+function s1RuleFind() { const root = document.getElementById('app'), h = root && SEC1C && FIN.on ? [...root.querySelectorAll('h2')].find(e => /^Правила клиента \(/.test(e.textContent)) : null; if (!h || document.getElementById('s1RQ')) return;
+  h.insertAdjacentHTML('beforebegin', `<div class="s1-rq" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="s1RQ" type="search" placeholder="Найти правило: слово или статья" style="flex:1;max-width:420px" oninput="s1RuleGo(this.value)"><span id="s1RQn" class="muted"></span></div>`);
+  if (FIN.s1rq) { document.getElementById('s1RQ').value = FIN.s1rq; s1RuleGo(FIN.s1rq); } }
+function s1RuleGo(v) { FIN.s1rq = v || ''; const q = FIN.s1rq.trim().toLowerCase(), i = document.getElementById('s1RQ'), n = document.getElementById('s1RQn'); if (!i) return; let all = 0, hit = 0;
+  [...i.closest('.s1-rq').parentNode.querySelectorAll('.fin-item')].forEach(e => { if (!(i.compareDocumentPosition(e) & 4)) return; all++; const ok = !q || e.textContent.toLowerCase().includes(q); e.style.display = ok ? 'flex' : 'none'; if (ok) hit++; });
+  if (n) n.textContent = q ? 'найдено ' + hit + ' из ' + all : ''; }
 function s1OpPage(d) { FIN.s1off = Math.max(0, (FIN.s1off || 0) + d * 400); finOpsLoad(true); window.scrollTo(0, 0); }
 function s1JSave(id) {
   const s = $app.querySelector(`select[data-j="${CSS.escape(id)}"]`), cat = s ? s.value.trim() : '', code = FIN.cur; if (!cat || cat === '__new') { toast('Выберите статью'); return; }
