@@ -548,6 +548,11 @@
   .s1-m th { background: var(--field); font-weight: 700; } .s1-m th:first-child, .s1-m td:first-child { text-align: left; white-space: normal; } .s1-m td.ok { color: var(--ok); font-weight: 700; } .s1-m td.bad { color: var(--bad); font-weight: 700; }
   .s1-m tr.t td { font-weight: 700; } .s1-m .muted { font-size: 12px; white-space: nowrap; }
   html.s1c span:has(> button[onclick="finModeSet('boss')"]) { display: none !important; }
+  html.s1c button[onclick^="screenToggle"] { display: none !important; }
+  @media (min-width: 1000px) { html.s1c .fin-hd .fin-tabs { display: none !important; } }
+  .s1-g a.s1-off { color: var(--hint); } .s1-jc { display: flex; gap: 6px; align-items: center; min-width: 220px; }
+  #finNav .s1-q { width: calc(100% - 16px); margin: 4px 8px 6px; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; }
+  #s1QR a { display: block; padding: 6px 10px; margin: 0 8px; border-radius: 8px; cursor: pointer; font-size: 13.5px; } #s1QR a:hover { background: var(--field); } #s1QR small { display: block; color: var(--hint); font-size: 11.5px; }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
 </head>
@@ -5303,7 +5308,7 @@ function finDraw() {
         <textarea id="ftText" rows="2" placeholder="что сделать" style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"></textarea>
         <div class="chips" style="margin-top:6px"><button class="chip on" onclick="finTaskAdd()">Поставить</button></div><div class="muted">Сотруднику придёт сообщение в Telegram (если клиент не на паузе).</div></div>`;
     if (SEC1C) { if (FIN.tab === 's1') body = s1PanelHtml(d); if (FIN.tab === 's1new') body = s1NewHtml(); if (FIN.tab === 's1bank' || FIN.tab === 's1kassa') body = s1JourHtml(); if (FIN.tab === 's1folder') body = '<div id="finFolderBox"></div>';
-      if (FIN.tab === 'over' && FIN.s1.sec === 'glav' && !FIN.s1.sheet && S1DESK()) body = s1GlavHtml(d) + body.replace(/^<div class="fin-k">[\s\S]*?<\/div><\/div>/, '') + `<h2>Ещё в разделе «Главное»</h2>` + s1Links(s1Def(d).find(x => x[0] === 'glav'), true); }   // s1 тест
+      if (FIN.tab === 'over' && FIN.s1.sec === 'glav' && !FIN.s1.sheet && S1DESK()) body = s1GlavHtml(d) + body.replace(/^<div class="fin-k">[\s\S]*?<\/div><\/div>/, '').replace(/<div class="chips" style="margin-bottom:6px"><button class="chip" onclick="finFolder\(\)">[\s\S]*?<\/div>/, '') + `<h2>Ещё в разделе «Главное»</h2>` + s1Links(s1Def(d).find(x => x[0] === 'glav'), true); }   // s1 тест
     right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">${esc(d.name)}</b><span style="display:flex;gap:8px;align-items:center"><button class="chip fin-wbtn" onclick="finWide()">${FIN.wide ? 'Показать список клиентов' : 'Во всю ширину'}</button><span class="fb ${st[1]}">${esc(st[0])}</span></span></div>
       ${d.paused ? '<div class="muted" style="margin-bottom:8px">Клиент на паузе: сотрудники сейчас не присылают документы.</div>' : ''}
       ${SEC1C && S1DESK() ? s1Bar(d) : finPultHtml(d) + finSectHtml(tabs)}${body}</div>`;
@@ -6477,7 +6482,7 @@ function s1Def(d) {
   return [
     ['glav', 'Главное', [
       ['Работа по клиенту', [['Что сделать по клиенту', G('over')], ['Закрытие месяца', CLOSE], ['Сроки налогов и отчётов', null]]],
-      ['Связь с клиентом', [['Вопросы клиенту', G('qs'), q], ['Переписка', G('chat'), d.chatNew || 0], ['Задачи', G('tasks'), tk]]],
+      ['Связь с клиентом', [['Вопросы клиенту', G('qs'), q], ['Переписка', G('chat'), d.chatNew || 0], ['Задачи', G('tasks'), tk], ['Как видит собственник', 'finViewOwner()', 0, 'act']]],
       ['Файлы', [['Папка клиента в облаке', FOLD]]]]],
     ['ruk', 'Руководителю', [
       ['Монитор', [['Монитор показателей', null], ['Отчёты клиента: Excel и отчёт собственнику', G('rep')]]],
@@ -6514,28 +6519,57 @@ function s1Def(d) {
     ['adm', 'Настройки клиента', [
       ['Клиент', [['Налоговый режим', null], ['Реквизиты', null]]],
       ['Доступы', [['Пользователи клиента', null]]],
-      ['Сервис', [['Папка клиента в облаке', FOLD], ['Журнал изменений', null]]]]]
+      ['Сервис', [['Папка клиента в облаке', FOLD], ['Скачать все данные клиента', 'dataDownload(FIN.cur)', 0, 'act'], ['Журнал изменений', null]]]]]
   ].filter(s => !(s[3] === 'alt' && d.alt === false) && !(s[3] === 'os' && d.os === false))
    .map(s => [s[0], s[1], s[2].map(g => [g[0], g[1].filter(l => !(d.alt === false && l[1] && FIN_NOALT_HIDE.some(k => l[1].indexOf("s1Go('" + k + "'") >= 0)))]).filter(g => g[1].length)]);
 }
 const s1N = s => s[2].reduce((a, g) => a + g[1].reduce((b, l) => b + (typeof l[2] === 'number' ? l[2] : 0), 0), 0);
-function s1Sec(id, code) { if (code) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; } FIN.s1 = { sec: id, sheet: '', tab: id === 'glav' ? 'over' : 's1' }; FIN.tab = id === 'glav' ? 'over' : 's1'; finDraw(); window.scrollTo(0, 0); }
+const s1One = sec => { const a = sec[2].reduce((x, g) => x.concat(g[1]), []); return a.length === 1 && !!a[0][1] && a[0][3] !== 'act'; };   // в разделе один готовый лист: открываем его сразу
+function s1Sec(id, code) { if (code) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; } FIN.s1close = null; FIN.s1 = { sec: id, sheet: '', tab: id === 'glav' ? 'over' : 's1' }; FIN.tab = id === 'glav' ? 'over' : 's1'; finDraw(); window.scrollTo(0, 0);
+  const sec = s1Def(FIN.data[FIN.cur] || {}).find(s => s[0] === id); if (sec && id !== 'glav' && s1One(sec)) s1Open(0, 0); }
 function s1Go(t, o, label) {
   if (label != null) FIN.s1.sheet = label;
   if (o === 'rules') { FIN.ops.rules = true; t = 'ops'; } else if (o) { FIN.ops.rules = false; FIN.ops.status = o; }
   finTabGo(t); window.scrollTo(0, 0);
 }
-function s1Out(t) { if (t === 'close') { FIN.view = 'close'; FIN.close.code = FIN.cur; finDraw(); finCloseLoad(); return; } FIN.s1ret = { code: FIN.cur, sec: FIN.s1.sec }; finGo(t); }
+function s1Out(t) { if (t === 'close') { FIN.s1close = { code: FIN.cur, sec: FIN.s1.sec }; FIN.view = 'close'; FIN.close.code = FIN.cur; finDraw(); finCloseLoad(); return; } FIN.s1ret = { code: FIN.cur, sec: FIN.s1.sec }; finGo(t); }
 // s1: лист открыл экран клиента вне рабочего места: «‹ Рабочее место» возвращает в тот же раздел того же клиента, а не на «Сегодня»
 if (SEC1C) { const finOpen0 = finOpen; finOpen = function () { const r = FIN.s1ret; FIN.s1ret = null; finOpen0(); if (r && r.code && r.code !== '*' && S1DESK()) s1Sec(r.sec, r.code); }; }
 // s1 (Арайлым 14.12.2026 «Убрать в меню ⋯»): переключатель «Я руководитель / Я финансист» (на компьютере и на телефоне) убран из верхней строки в меню «⋯»
-if (SEC1C) { document.documentElement.classList.add('s1c'); const dots0 = dotsMenu; dotsMenu = function (btn) { dots0(btn); const m = document.getElementById('dotsPop'); if (!m || !FIN.on || !IS_BOSS()) return;
+if (SEC1C) { document.documentElement.classList.add('s1c'); const dots0 = dotsMenu; dotsMenu = function (btn) { dots0(btn); const m = document.getElementById('dotsPop'); if (!m || !FIN.on) return;
   const b = (k, t, on) => `<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px${on ? ';font-weight:700' : ''}" onclick="document.getElementById('dotsPop').remove();finModeSet('${k}')">${on ? '✓ ' : ''}${t}</button>`;
-  m.insertAdjacentHTML('afterbegin', `<div class="muted" style="padding:6px 12px 2px;font-size:12px">Режим</div>` + b('fin', 'Я финансист', !BOSS()) + b('boss', 'Я руководитель', BOSS()) + '<div style="border-top:1px solid var(--line);margin:4px 0"></div>'); }; }
+  const line = '<div style="border-top:1px solid var(--line);margin:4px 0"></div>';
+  m.insertAdjacentHTML('afterbegin', (IS_BOSS() ? `<div class="muted" style="padding:6px 12px 2px;font-size:12px">Режим</div>` + b('fin', 'Я финансист', !BOSS()) + b('boss', 'Я руководитель', BOSS()) + line : '') +
+    `<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="document.getElementById('dotsPop').remove();screenToggle()">${SCREEN ? '🙈 Имена скрыты: показать' : '🙈 Режим для скрина'}</button>` + line); }; }
+// s1 после каждой отрисовки: «Поток дел» в меню слева, шапка у «Закрытия месяца», список клиентов спрятан, пока открыт клиент
+if (SEC1C) { const finDraw0 = finDraw; finDraw = function () { finDraw0(); try { s1After(); } catch (e) { console.error(e); } }; }
+function s1After() {
+  if (!FIN.on) return;
+  if (FIN.view !== 'close') FIN.s1close = null;
+  const desk = S1DESK(), nav = document.getElementById('finNav'), t = nav && nav.querySelector('button[data-fv="today"]');
+  if (t) { let b = document.getElementById('s1Flow');
+    if (!b) { b = document.createElement('button'); b.id = 's1Flow'; b.dataset.fv = 'flow'; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Поток дел'; b.onclick = () => { FIN.view = 'flow'; finDraw(); window.scrollTo(0, 0); }; t.after(b); }
+    b.hidden = t.hidden || finBossMode(); b.style.order = t.style.order; b.classList.toggle('on', FIN.view === 'flow'); if (FIN.view === 'flow') t.classList.remove('on'); }
+  if (desk && FIN.view === 'close' && FIN.s1close && !document.getElementById('s1CloseBar')) { const hd = $app.querySelector('.fin-hd'), c = FIN.s1close, d = FIN.data[c.code] || {}, sec = s1Def(d).find(x => x[0] === c.sec);
+    if (hd && sec) hd.insertAdjacentHTML('afterend', `<div id="s1CloseBar"><div class="s1-bar"><button class="chip" onclick="s1Sec('${sec[0]}','${esc(c.code)}')">‹ ${esc(sec[1])}: все листы</button></div><div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])} › Закрытие месяца</div><div class="s1-what"><b>Что здесь делать.</b> Шаги закрытия месяца: выписки, сверка, статьи, зарплата, отчёт. Нажмите клиента в таблице, ниже откроются его шаги, итоги и выводы.</div></div>`); }
+  const grid = $app.querySelector('.fin-grid'), wb = $app.querySelector('.fin-wbtn');
+  if (desk && grid && wb && FIN.view === 'panel' && FIN.cur !== '*') { grid.classList.toggle('wide', !FIN.s1list); wb.textContent = FIN.s1list ? 'Скрыть список клиентов' : 'Показать список клиентов'; wb.onclick = () => { FIN.s1list = !FIN.s1list; finDraw(); }; }
+  if (FIN.s1q) { const q = document.getElementById('s1Q'); if (q) { s1Find(FIN.s1q); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+}
+// s1 поиск листа по названию (как поиск в 1С): над разделами в меню слева
+function s1Find(v) {
+  FIN.s1q = v; const box = document.getElementById('s1QR'), q = String(v || '').trim().toLowerCase(), code = finNavSectCode(); if (!box) return;
+  if (q.length < 2 || !code) { box.innerHTML = ''; return; }
+  const r = []; s1Def(FIN.data[code] || {}).forEach(s => s[2].forEach((g, i) => g[1].forEach((l, j) => { if (l[0].toLowerCase().indexOf(q) >= 0) r.push([s, i, j, l]); })));
+  box.innerHTML = r.length ? r.slice(0, 12).map(([s, i, j, l]) => `<a onclick="s1FindGo('${s[0]}',${i},${j})"><span>${esc(l[0])}${l[1] ? '' : ' <i class="s1-nw">новое</i>'}</span><small>${esc(s[1])}</small></a>`).join('') : '<div class="muted" style="padding:6px 10px;font-size:13px">Не нашлось</div>';
+}
+function s1FindOff() { const q = document.getElementById('s1Q'), b = document.getElementById('s1QR'); if (q && document.activeElement === q) return; FIN.s1q = ''; if (q) q.value = ''; if (b) b.innerHTML = ''; }   // ушли из поиска: очищаем
+function s1FindGo(id, i, j) { const code = finNavSectCode(); if (!code) return; FIN.s1q = ''; FIN.s1close = null; FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; FIN.s1 = { sec: id, sheet: '', tab: id === 'glav' ? 'over' : 's1' }; FIN.tab = FIN.s1.tab; finDraw(); s1Open(i, j); }
 // s1 «Папка клиента в облаке»: ссылка есть, открываем папку; ссылки нет, открываем лист, где её указать
 function s1Folder() { FIN.tab = FIN.s1.tab = 's1folder'; finDraw(); finFolder(1); window.scrollTo(0, 0); }
 function s1Open(i, j, k) {   // нажали лист в разделе
   const d = FIN.data[FIN.cur] || {}, sec = s1Def(d).find(s => s[0] === FIN.s1.sec), l = sec && sec[2][i] && sec[2][i][1][j]; if (!l) return;
+  if (l[3] === 'act') { new Function(l[1])(); return; }   // действие (скачать, показать как у собственника): лист не меняем
   if (l[1] === 's1Folder()' && d.folder) { finFolder(); return; }   // папка открывается в новой вкладке, лист не меняем
   FIN.s1.sheet = l[0];
   const mt = l[1] && l[1].match(/s1Go\('(\w+)'/); FIN.s1.tab = !l[1] ? 's1new' : mt ? mt[1] : '';
@@ -6543,17 +6577,19 @@ function s1Open(i, j, k) {   // нажали лист в разделе
   if (/^s1Go/.test(l[1])) { const m = l[1].match(/s1Go\('(\w+)'(?:,'(\w+)')?\)/); s1Go(m[1], m[2] || (m[1] === 'ops' ? 'open' : '')); } else new Function(l[1])();
 }
 function s1Links(sec, skipFirst) {
-  return `<div class="s1-grid">` + sec[2].map((g, i) => { const ls = g[1].map((l, j) => [l, j]).filter(([l, j]) => !(skipFirst && i === 0 && j === 0)); if (!ls.length) return '';
-    return `<div class="s1-g"><h3>${esc(g[0])}</h3>` + ls.map(([l, j]) => `<a onclick="s1Open(${i},${j})"><span>${esc(l[0])}${l[1] ? '' : ' <i class="s1-nw">новое</i>'}</span>${l[2] ? `<b>${l[2]}</b>` : ''}</a>`).join('') + `</div>`; }).join('') + `</div>`;
+  return `<div class="s1-grid">` + sec[2].map((g, i) => { const ls = g[1].map((l, j) => [l, j]).filter(([l, j]) => !(skipFirst && i === 0 && j === 0) && !(s1HideNew() && !l[1])).sort((a, b) => (a[0][1] ? 0 : 1) - (b[0][1] ? 0 : 1)); if (!ls.length) return '';
+    return `<div class="s1-g"><h3>${esc(g[0])}</h3>` + ls.map(([l, j]) => `<a class="${l[1] ? '' : 's1-off'}" onclick="s1Open(${i},${j})"><span>${esc(l[0])}${l[1] ? '' : ' <i class="s1-nw">новое</i>'}</span>${l[2] ? `<b>${l[2]}</b>` : ''}</a>`).join('') + `</div>`; }).join('') + `</div>`;
 }
+const s1HideNew = () => { try { return localStorage.getItem('esepdosS1HideNew') === '1'; } catch (e) { return false; } };
+function s1HideToggle() { try { localStorage.setItem('esepdosS1HideNew', s1HideNew() ? '' : '1'); } catch (e) {} finDraw(); }
 function s1PanelHtml(d) {
   const sec = s1Def(d).find(s => s[0] === FIN.s1.sec) || s1Def(d)[0];
-  return `<div style="font-family:var(--serif);font-size:26px;margin:6px 0 4px">${esc(sec[1])}</div><div class="muted" style="margin-bottom:12px">Все листы раздела. Красная цифра: там есть работа. «Новое»: такого листа в приложении пока нет, сделаем следующим шагом.</div>` + s1Links(sec);
+  return `<div style="font-family:var(--serif);font-size:26px;margin:6px 0 4px">${esc(sec[1])}</div><div class="muted" style="margin-bottom:12px">Все листы раздела. Красная цифра: там есть работа. «Новое»: такого листа в приложении пока нет, сделаем следующим шагом. <a href="#" onclick="s1HideToggle();return false">${s1HideNew() ? 'Показать то, чего пока нет' : 'Скрыть то, чего пока нет'}</a></div>` + (s1Links(sec).replace(/<[^>]+>/g, '') ? s1Links(sec) : '<div class="muted">Готовых листов в этом разделе пока нет.</div>');
 }
 function s1NewHtml() { return `<div class="muted" style="margin-top:4px">Скажите, что здесь должно быть, и лист сделаем.</div>`; }
 const S1_WHAT = {
   over: 'С этого листа начинается работа с клиентом. Сверху вниз: что горит, сколько денег на счетах, на каком шаге месяц.',
-  'Банковские выписки: все поступления и списания': 'Все поступления и списания по счетам, как журнал «Банковские выписки» в 1С: остаток на начало, обороты, остаток на конец. Здесь смотрите, статью ставите в разделе «Операции».',
+  'Банковские выписки: все поступления и списания': 'Все поступления и списания по счетам, как журнал «Банковские выписки» в 1С: остаток на начало, обороты, остаток на конец.',
   'Кассовые документы: приход и расход': 'Все приходы и расходы наличных, как журнал «Кассовые документы» в 1С: остаток на начало, обороты, остаток на конец.',
   ops: 'Все деньги клиента одной таблицей. Ставите статью и жмёте ✓. Неясное отправляете вопросом клиенту кнопкой «?».',
   rec: 'Остаток по выписке банка против остатка по программе, по каждому счёту и месяцу. Разница должна быть 0.',
@@ -6576,7 +6612,7 @@ function s1Bar(d) {
   if (FIN.tab === 's1') return `<div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])}</div>`;
   if (FIN.s1.tab !== FIN.tab && FIN.tab !== 's1new' && !glav) FIN.s1.sheet = S1_TABNAME[FIN.tab] || '';   // открыли лист не из меню (плитка, кнопка)
   const t = glav ? 'Главное: что сделать по клиенту' : FIN.s1.sheet, w = S1_WHAT[FIN.s1.sheet] || S1_WHAT[FIN.tab] || '';
-  return (glav ? '' : `<div class="s1-bar"><button class="chip" onclick="s1Sec('${sec[0]}')">‹ ${esc(sec[1])}: все листы</button></div>`) +
+  return (glav || s1One(sec) ? '' : `<div class="s1-bar"><button class="chip" onclick="s1Sec('${sec[0]}')">‹ ${esc(sec[1])}: все листы</button></div>`) +
     `<div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])}${glav ? '' : ' › ' + esc(t)}</div><div class="s1-title">${esc(t)}</div>` +
     (w ? `<div class="s1-what"><b>Что здесь делать.</b> ${esc(w)}</div>` : '');
 }
@@ -6589,7 +6625,11 @@ function s1BalLoad(code) {
 }
 // s1 журналы «Банковские выписки» и «Кассовые документы» как в 1С (макет, листы bank и kassa). Только чтение: opsList и остатки из сверки, в данные клиента ничего не пишет.
 FIN.s1j = { code: '', data: null, kind: 'bank', acc: '', month: '', nocat: false, busy: false };
-const S1_CASH = /касс|налич/i;
+const S1_CASH = /касс|налич/i, S1_WRITE = /test-api/.test(API_URL);   // статью в строке журнала даём ставить только на тестовой базе (/test/), на test.html журнал только показывает
+function s1JSave(id) {
+  const s = $app.querySelector(`select[data-j="${CSS.escape(id)}"]`), cat = s ? s.value.trim() : '', code = FIN.cur; if (!cat || cat === '__new') { toast('Выберите статью'); return; }
+  apiFor(code, 'opsSet', { ids: [id], category: cat, learn: true }).then(r => { toast(r.same ? `Сохранено. Такие же платежи (${r.same}) тоже разнесены` : 'Сохранено'); s1JLoad(1); finDraw(); }).catch(e => toast('Не сохранилось: ' + e.message));
+}
 function s1J(kind) {
   const j = FIN.s1j; if (j.kind !== kind) { j.acc = ''; j.month = ''; j.nocat = false; } j.kind = kind;
   FIN.tab = FIN.s1.tab = kind === 'kassa' ? 's1kassa' : 's1bank'; s1JLoad(); finDraw(); window.scrollTo(0, 0);
@@ -6629,7 +6669,7 @@ function s1JourHtml() {
     (open == null ? `<div class="muted" style="margin:-4px 0 10px">${!acc ? 'Остатки на начало и конец появятся, когда выберете один счёт.' : 'Остатка по этому счёту нет: он берётся из загруженной выписки.'}</div>` : `<div class="muted" style="margin:-4px 0 10px">Остатки посчитаны от остатка в выписке банка и загруженных операций. Сходится ли выписка, видно на листе «Сверка остатков».</div>`);
   let bal = open;
   const tr = rows.slice(0, MAXR).map(o => { if (run) bal += o.sum;
-    return `<tr><td>${esc(o.date)}</td><td style="color:var(--ok)">${o.sum > 0 ? money(o.sum) : ''}</td><td style="color:var(--bad)">${o.sum < 0 ? money(-o.sum) : ''}</td>${run ? `<td>${money(bal)}</td>` : ''}<td class="l"><b>${esc(o.who || '')}</b></td><td class="l">${esc(String(o.text || '').slice(0, 140))}</td>${acc ? '' : `<td class="l">${esc(an(o))}</td>`}<td class="l">${o.cat ? esc(o.cat) : `<a class="s1-nc" onclick="FIN.s1={sec:'oper',sheet:'Без статьи',tab:'ops'};s1Go('ops','fresh')">без статьи ›</a>`}</td></tr>`; }).join('');
+    return `<tr><td>${esc(o.date)}</td><td style="color:var(--ok)">${o.sum > 0 ? money(o.sum) : ''}</td><td style="color:var(--bad)">${o.sum < 0 ? money(-o.sum) : ''}</td>${run ? `<td>${money(bal)}</td>` : ''}<td class="l"><b>${esc(o.who || '')}</b></td><td class="l">${esc(String(o.text || '').slice(0, 140))}</td>${acc ? '' : `<td class="l">${esc(an(o))}</td>`}<td class="l">${S1_WRITE ? `<span class="s1-jc">${catSelect(o.sum > 0 ? (x.catsIn || x.cats) : (x.catsOut || x.cats), o.cat || '', `data-j="${esc(o.id)}"`)}<button class="qa" onclick="s1JSave('${esc(o.id)}')" title="Сохранить">✓</button></span>` : o.cat ? esc(o.cat) : `<a class="s1-nc" onclick="FIN.s1={sec:'oper',sheet:'Без статьи',tab:'ops'};s1Go('ops','fresh')">без статьи ›</a>`}</td></tr>`; }).join('');
   const rs = rows.reduce((a, o) => { if (o.sum > 0) a.i += o.sum; else a.o -= o.sum; return a; }, { i: 0, o: 0 });
   const table = `<div class="fin-piv s1-j"><table><tr><th>Дата</th><th>Поступление</th><th>Списание</th>${run ? '<th>Остаток</th>' : ''}<th class="l">Контрагент</th><th class="l">Назначение</th>${acc ? '' : '<th class="l">Счёт</th>'}<th class="l">Статья</th></tr>${tr || `<tr><td colspan="8" class="l">Здесь пусто.</td></tr>`}
     <tr class="s1-jt"><td>Итого, ${rows.length} опер.</td><td>${money(rs.i)}</td><td>${money(rs.o)}</td>${run ? `<td>${money(close)}</td>` : ''}<td class="l" colspan="4"></td></tr></table></div>`;
@@ -6663,11 +6703,12 @@ function s1GlavHtml(d) {
 }
 function s1NavHtml() {
   const code = finNavSectCode(), d = FIN.data[code] || {}, nm = code ? ((ME.clients || []).find(c => c.code === code) || {}).name || code : '';
-  const open = FIN.view === 'panel' && FIN.cur === code;
-  const head = code ? `<div class="fn-cn" title="${esc(nm)}" onclick="finPickOpen()">🏢 ${esc(nm)} ▾</div>` : `<div class="fn-cn" onclick="finPickOpen()">Выберите клиента ▾</div>`;
+  const open = (FIN.view === 'panel' && FIN.cur === code) || (FIN.view === 'close' && !!FIN.s1close && FIN.s1close.code === code), secOn = FIN.view === 'close' && FIN.s1close ? FIN.s1close.sec : FIN.s1.sec;
+  const head = (code ? `<div class="fn-cn" title="${esc(nm)}" onclick="finPickOpen()">🏢 ${esc(nm)} ▾</div>` : `<div class="fn-cn" onclick="finPickOpen()">Выберите клиента ▾</div>`) +
+    (code ? `<input class="s1-q" id="s1Q" placeholder="Найти лист" autocomplete="off" value="${esc(FIN.s1q || '')}" oninput="s1Find(this.value)" onblur="setTimeout(s1FindOff,250)"><div id="s1QR"></div>` : '');
   const L = s1Def(d);
   return head + L.map((s, i) => { const n = code && !d.error ? s1N(s) : 0;
-    return `${i === L.length - 1 ? '<div class="s1-line"></div>' : ''}<div class="fn-s${!code ? ' off' : ''}${open && FIN.s1.sec === s[0] ? ' on' : ''}" onclick="${code ? `s1Sec('${s[0]}','${esc(code)}')` : 'finPickOpen()'}">${s[1]}${n ? `<span class="s1-n">${n > 99 ? '99+' : n}</span>` : ''}</div>`; }).join('');
+    return `${i === L.length - 1 ? '<div class="s1-line"></div>' : ''}<div class="fn-s${!code ? ' off' : ''}${open && secOn === s[0] ? ' on' : ''}" onclick="${code ? `s1Sec('${s[0]}','${esc(code)}')` : 'finPickOpen()'}">${s[1]}${n ? `<span class="s1-n">${n > 99 ? '99+' : n}</span>` : ''}</div>`; }).join('');
 }
 
 function finNavGo(v) {
