@@ -6477,7 +6477,12 @@ function finNavSectGo(code, tab) { FIN.view = 'panel'; FIN.cur = code; FIN.pick 
 // Работает только на test.html; в index.html выключено. Шаг 1: существующие экраны на новых местах, данные не трогаются; null = листа пока нет («новое»).
 const SEC1C = /test\.html$/.test(location.pathname), S1DESK = () => matchMedia('(min-width:1000px)').matches;
 FIN.s1 = { sec: 'glav', sheet: '' };
+// s1 размер бизнеса (Арайлым 14.12.2026): у малого клиента не показываем листы, нужные только среднему. На тесте выбор хранится в этом браузере; настоящую настройку клиента сделает сессия приложения.
+const S1_MID = ['Подотчёт: выдано и отчитались', 'Акты сверки с покупателями', 'Акты сверки с поставщиками', 'Инвентаризация'];
+function s1Size(code) { try { return (JSON.parse(localStorage.getItem('esepdosS1Size') || '{}')[code]) === 'mid' ? 'mid' : 'small'; } catch (e) { return 'small'; } }
+function s1SizeToggle() { let m = {}; try { m = JSON.parse(localStorage.getItem('esepdosS1Size') || '{}'); } catch (e) {} m[FIN.cur] = s1Size(FIN.cur) === 'mid' ? 'small' : 'mid'; try { localStorage.setItem('esepdosS1Size', JSON.stringify(m)); } catch (e) {} finDraw(); }
 function s1Def(d) {
+  const small = s1Size(d.code || FIN.cur) !== 'mid';
   const nF = Math.max(0, (d.opsNew || 0) - (d.opsSugg || 0)), nS = d.opsSugg || 0, docs = (d.wait || 0) + (d.err || 0), q = d.qOpen || 0, tk = (d.tasksLate || 0), rec = /не сходится/.test(d.recon || '') ? 1 : 0;
   const G = (t, o) => `s1Go('${t}'${o ? `,'${o}'` : ''})`, X = t => `s1Out('${t}')`, CLOSE = "s1Out('close')", FOLD = 's1Folder()', RULES = "s1Go('ops','rules')", J = k => `s1J('${k}')`;
   return [
@@ -6518,11 +6523,12 @@ function s1Def(d) {
       ['План', [['Регулярные платежи', null]]],
       ['Таблицы', [['Все таблицы клиента (Excel)', X('sheets')]]]]],
     ['adm', 'Настройки клиента', [
-      ['Клиент', [['Налоговый режим', null], ['Реквизиты', null]]],
+      ['Клиент', [['Размер бизнеса: ' + (small ? 'малый' : 'средний') + ' (нажмите, чтобы сменить)', 's1SizeToggle()', 0, 'act'], ['Налоговый режим', null], ['Реквизиты', null]]],
       ['Доступы', [['Пользователи клиента', null]]],
-      ['Сервис', [['Папка клиента в облаке', FOLD], ['Скачать все данные клиента', 'dataDownload(FIN.cur)', 0, 'act'], ['Журнал изменений', null]]]]]
+      ['Сервис', [['Папка клиента в облаке', FOLD], ['Скачать все данные клиента', 'dataDownload(FIN.cur)', 0, 'act']]]]]
   ].filter(s => !(s[3] === 'alt' && d.alt === false) && !(s[3] === 'os' && d.os === false))
-   .map(s => [s[0], s[1], s[2].map(g => [g[0], g[1].filter(l => !(d.alt === false && l[1] && FIN_NOALT_HIDE.some(k => l[1].indexOf("s1Go('" + k + "'") >= 0)))]).filter(g => g[1].length)]);
+   .map(s => [s[0], s[1], s[2].map(g => [g[0], g[1].filter(l => !(small && S1_MID.indexOf(l[0]) >= 0) && !(d.alt === false && l[1] && FIN_NOALT_HIDE.some(k => l[1].indexOf("s1Go('" + k + "'") >= 0)))]).filter(g => g[1].length)])
+   .filter(s => s[2].length);   // пустой раздел не показываем
 }
 const s1N = s => s[2].reduce((a, g) => a + g[1].reduce((b, l) => b + (typeof l[2] === 'number' ? l[2] : 0), 0), 0);
 const s1One = sec => { const a = sec[2].reduce((x, g) => x.concat(g[1]), []); return a.length === 1 && !!a[0][1] && a[0][3] !== 'act'; };   // в разделе один готовый лист: открываем его сразу
