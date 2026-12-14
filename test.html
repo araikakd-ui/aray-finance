@@ -6518,8 +6518,7 @@ function s1OpFilter(v) { FIN.s1oq = v; const q = String(v || '').trim().toLowerC
   const e = document.getElementById('s1OpN'); if (e) e.textContent = q ? 'найдено ' + n + ' из ' + all.length + ' показанных' : 'ищет среди показанных на странице: ' + all.length; }
 function s1ExtraOn(id, d) { const code = d.code || FIN.cur; let m = {}; try { m = JSON.parse(localStorage.getItem('esepdosS1Extra') || '{}')[code] || {}; } catch (e) {}
   if (typeof m[id] === 'boolean') return m[id];
-  if (id === 'pay') { const O = code === FIN.cur ? s1XOps() : null; return !!(O && O.some(o => /^(зп|зарплат)/i.test(o.cat || ''))); }   // зарплата: показываем, если в операциях есть статьи зарплаты
-  return true; }   // склад, ОС и личное сервер уже отдаёт только тем, у кого они есть
+  return true; }   // по умолчанию показаны: склад, ОС и личное сервер отдаёт только тем, у кого они есть; зарплату скрывают вручную
 function s1ExtraToggle(id) { const d = FIN.data[FIN.cur] || {}; let m = {}; try { m = JSON.parse(localStorage.getItem('esepdosS1Extra') || '{}'); } catch (e) {} const c = m[FIN.cur] = m[FIN.cur] || {}; c[id] = !s1ExtraOn(id, d); try { localStorage.setItem('esepdosS1Extra', JSON.stringify(m)); } catch (e) {} finDraw(); }
 function s1Def(d) {
   const small = s1Size(d.code || FIN.cur) !== 'mid';
