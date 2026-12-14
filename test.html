@@ -544,6 +544,9 @@
   .s1-j tr.s1-jt td { font-weight: 700; border-top: 2px solid var(--line); } .s1-nc { color: var(--coral); cursor: pointer; white-space: nowrap; }
   .s1-jk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 12px; } .s1-jk > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
   .s1-jk span { display: block; font-size: 12.5px; } .s1-jk b { font-size: 18px; }
+  .s1-m { width: 100%; border-collapse: collapse; font-size: 14px; } .s1-m th, .s1-m td { border: 1px solid var(--line); padding: 8px 10px; text-align: right; white-space: nowrap; }
+  .s1-m th { background: var(--field); font-weight: 700; } .s1-m th:first-child, .s1-m td:first-child { text-align: left; white-space: normal; } .s1-m td.ok { color: var(--ok); font-weight: 700; } .s1-m td.bad { color: var(--bad); font-weight: 700; }
+  .s1-m tr.t td { font-weight: 700; } .s1-m .muted { font-size: 12px; white-space: nowrap; }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
 </head>
@@ -6638,10 +6641,11 @@ function s1GlavHtml(d) {
   const r = FIN.rec, x = r.code === FIN.cur ? r.data : null, dk = t => { t = String(t || ''); return t.slice(6, 10) + t.slice(3, 5) + t.slice(0, 2); };
   // по каждому счёту одна строка: самая свежая выписка (в сверке строка на каждую загруженную выписку)
   const b = x && x.balances && Object.values(x.balances.reduce((m, a) => { if (!m[a.acc] || dk(a.to) >= dk(m[a.acc].to)) m[a.acc] = a; return m; }, {}));
-  const money0 = v => v == null ? '-' : money(v);
+  // как в макете: целые суммы без «тг», одна строка на счёт, 0 зелёным, разница красным, внизу «Всего»
+  const n0 = v => v == null ? '-' : Math.round(v).toLocaleString('ru-RU').replace(/,/g, ' '), dc = v => v == null ? '' : Math.abs(v) < 0.5 ? ' class="ok"' : ' class="bad"';
+  const tS = b ? b.reduce((s, a) => s + (a.close || 0), 0) : 0, tC = b ? b.reduce((s, a) => s + (a.calc == null ? a.close || 0 : a.calc), 0) : 0, tD = b ? b.reduce((s, a) => s + (a.diff || 0), 0) : 0;
   const bal = !x ? '<div class="muted">Считаю…</div>' : x.error ? `<div class="muted">${esc(x.error)}</div>` : !b || !b.length ? '<div class="muted">Остатки появятся после загрузки выписки.</div>' :
-    `<div class="fin-piv"><table><tr><th style="text-align:left">Счёт</th><th>По выписке</th><th>По программе</th><th>Разница</th></tr>${b.map(a => { const df = a.diff == null ? null : a.diff;
-      return `<tr><td style="text-align:left;white-space:normal">${esc(a.acc)}<br><span class="muted">по ${esc(a.to || '')}</span></td><td>${money0(a.close)}</td><td>${money0(a.calc)}</td><td style="color:${df == null ? 'inherit' : Math.abs(df) < 0.01 ? 'var(--ok)' : 'var(--bad)'}">${df == null ? '-' : money(df)}</td></tr>`; }).join('')}${b.length > 1 ? `<tr><td style="text-align:left"><b>Всего</b></td><td><b>${money(b.reduce((s, a) => s + (a.close || 0), 0))}</b></td><td><b>${money(b.reduce((s, a) => s + (a.calc == null ? a.close || 0 : a.calc), 0))}</b></td><td></td></tr>` : ''}</table></div>`;
+    `<table class="s1-m"><tr><th>Счёт</th><th>По выписке</th><th>По программе</th><th>Разница</th></tr>${b.map(a => `<tr><td>${esc(a.acc)}${a.to ? ` <span class="muted">по ${esc(String(a.to).slice(0, 5))}</span>` : ''}</td><td>${n0(a.close)}</td><td>${n0(a.calc)}</td><td${dc(a.diff)}>${n0(a.diff)}</td></tr>`).join('')}<tr class="t"><td>Всего</td><td>${n0(tS)}</td><td>${n0(tC)}</td><td${dc(tD)}>${n0(tD)}</td></tr></table>`;
   const at = d.xlsAt || '', mm = d.month ? MONTHS[Number(d.month.split('-')[1]) - 1] : '';
   const mon = `<div class="s1-box"><div class="s1-h2">${esc(mm)} коротко</div><div class="row"><span>Закрытие месяца</span><b>${mDone} из ${FIN_M.length}</b></div><div class="row"><span>Без статьи</span><b>${d.opsNew || 0}</b></div><div class="row"><span>Документы на проверке</span><b>${docs}</b></div><div class="row"><span>Последняя операция</span><b>${esc(String(d.lastOp || 'нет').slice(0, 10))}</b></div><div class="row"><span>Excel собран</span><b>${esc(at || 'ещё нет')}</b></div></div>`;
   return `<div class="s1-two">${todo}<div><div class="s1-box" style="margin-bottom:12px"><div class="s1-h2">Деньги на счетах</div>${bal}</div>${mon}</div></div>`;
