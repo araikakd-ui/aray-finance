@@ -6593,7 +6593,7 @@ function s1JourHtml() {
   s1BalLoad(FIN.cur);
   const key = s => { s = String(s || ''); return s.slice(6, 10) + s.slice(3, 5) + s.slice(0, 2); }, ym = s => String(s || '').slice(6, 10) + '-' + String(s || '').slice(3, 5), an = o => o.acc || 'Без счёта';
   const old = cash ? `<div class="muted" style="margin-top:10px">Записи сотрудников из бота лежат отдельно: <a href="#" onclick="s1Out('daylog');return false">журнал операций клиента</a>.</div>` : '';
-  const all = (x.ops || []).filter(o => S1_CASH.test(o.acc || '') === cash);
+  const all = (x.ops || []).filter(o => S1_CASH.test(o.acc || '') === cash && !/^удержание из зп/i.test(o.acc || ''));   // «Удержание из ЗП» не счёт денег, сервер тоже не берёт его в сверку
   if (!all.length) return `<div class="muted">${cash ? 'Операций по кассе пока нет: в загруженных операциях нет счёта кассы (наличных).' : 'Операций пока нет. Загрузите выписку: раздел «Банк и касса», лист «Загрузить выписку и загруженные файлы».'}</div>` + old;
   const accs = [...new Set(all.map(an))].sort(), months = [...new Set(all.map(o => ym(o.date)))].sort().reverse();
   if (j.acc && accs.indexOf(j.acc) < 0) j.acc = ''; if (j.month && months.indexOf(j.month) < 0) j.month = '';
