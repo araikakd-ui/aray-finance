@@ -553,6 +553,7 @@
   .s1-g a.s1-off { color: var(--hint); } .s1-jc { display: flex; gap: 6px; align-items: center; min-width: 220px; }
   #finNav .s1-q { width: calc(100% - 16px); margin: 4px 8px 6px; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; }
   #s1QR a { display: block; padding: 6px 10px; margin: 0 8px; border-radius: 8px; cursor: pointer; font-size: 13.5px; } #s1QR a:hover { background: var(--field); } #s1QR small { display: block; color: var(--hint); font-size: 11.5px; }
+  .s1-pk-h { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .s1-pk-i b { font-weight: 500; color: var(--hint); }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
 </head>
@@ -6542,17 +6543,37 @@ if (SEC1C) { document.documentElement.classList.add('s1c'); const dots0 = dotsMe
   const line = '<div style="border-top:1px solid var(--line);margin:4px 0"></div>';
   m.insertAdjacentHTML('afterbegin', (IS_BOSS() ? `<div class="muted" style="padding:6px 12px 2px;font-size:12px">Режим</div>` + b('fin', 'Я финансист', !BOSS()) + b('boss', 'Я руководитель', BOSS()) + line : '') +
     `<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="document.getElementById('dotsPop').remove();screenToggle()">${SCREEN ? '🙈 Имена скрыты: показать' : '🙈 Режим для скрина'}</button>` + line); }; }
+// s1 выбор клиента (Арайлым 14.12.2026): клиентов «только счета» финансист не видит, у руководителя они внизу списка отдельной группой; у них нет учёта, поэтому разделы не показываем, сразу карточка «Открыть счета».
+// Обычный клиент открывается в том же разделе списком листов, а не на листе прежнего клиента.
+const s1Inv = code => { const x = FIN.data[code]; return !!(x && !x.error && x.mode === 'invoices'); };
+function s1PickSort() {
+  const L = document.getElementById('finPickL'); if (!L) return; const old = L.querySelector('.s1-pk-h'); if (old) old.remove();
+  const inv = [...L.querySelectorAll('[data-pk]')].filter(r => r.dataset.pk && s1Inv(r.dataset.pk)); if (!inv.length) return;
+  if (!BOSS()) { inv.forEach(r => r.remove()); return; }   // Арайлым 14.12.2026: клиенты «только счета» финансисту не нужны, это бухгалтеру; в режиме руководителя они внизу отдельной группой
+  L.insertAdjacentHTML('beforeend', '<div class="s1-pk-h">Только счета, учёта нет</div>'); inv.forEach(r => { r.classList.add('s1-pk-i'); L.appendChild(r); });
+}
+if (SEC1C) {
+  const pick0 = finPickOpen; finPickOpen = function () { pick0(); s1PickSort(); const q = document.getElementById('finPickQ'); if (q) q.addEventListener('input', s1PickSort); };
+  const set0 = finPickSet; finPickSet = function (code) {
+    if (code && S1DESK() && !finBossMode() && s1Inv(code)) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; FIN.tab = 'over'; FIN.s1 = { sec: 'glav', sheet: '', tab: 'over' }; FIN.s1close = null; finDraw(); window.scrollTo(0, 0); return; }
+    if (code && S1DESK() && !finBossMode() && FIN.view === 'panel') return s1Sec(FIN.s1.sec || 'glav', code);
+    if (code && S1DESK() && !finBossMode() && ['today', 'flow', 'checks'].indexOf(FIN.view) >= 0) return s1Sec('glav', code);
+    set0(code); };
+}
 // s1 после каждой отрисовки: «Поток дел» в меню слева, шапка у «Закрытия месяца», список клиентов спрятан, пока открыт клиент
 if (SEC1C) { const finDraw0 = finDraw; finDraw = function () { finDraw0(); try { s1After(); } catch (e) { console.error(e); } }; }
 function s1After() {
   if (!FIN.on) return;
   if (FIN.view !== 'close') FIN.s1close = null;
+  // клиента открыли не из меню (строка на «Сегодня», список клиентов): раздел в меню должен совпасть с тем, что на экране
+  if (FIN.view === 'panel' && FIN.cur !== '*' && FIN.s1code !== FIN.cur) { FIN.s1code = FIN.cur; if (FIN.tab === 'over' && (FIN.s1.sec !== 'glav' || FIN.s1.sheet)) { FIN.s1 = { sec: 'glav', sheet: '', tab: 'over' }; return finDraw(); } }
   const desk = S1DESK(), nav = document.getElementById('finNav'), t = nav && nav.querySelector('button[data-fv="today"]');
   if (t) { let b = document.getElementById('s1Flow');
     if (!b) { b = document.createElement('button'); b.id = 's1Flow'; b.dataset.fv = 'flow'; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Поток дел'; b.onclick = () => { FIN.view = 'flow'; finDraw(); window.scrollTo(0, 0); }; t.after(b); }
     b.hidden = t.hidden || finBossMode(); b.style.order = t.style.order; b.classList.toggle('on', FIN.view === 'flow'); if (FIN.view === 'flow') t.classList.remove('on'); }
   if (desk && FIN.view === 'close' && FIN.s1close && !document.getElementById('s1CloseBar')) { const hd = $app.querySelector('.fin-hd'), c = FIN.s1close, d = FIN.data[c.code] || {}, sec = s1Def(d).find(x => x[0] === c.sec);
     if (hd && sec) hd.insertAdjacentHTML('afterend', `<div id="s1CloseBar"><div class="s1-bar"><button class="chip" onclick="s1Sec('${sec[0]}','${esc(c.code)}')">‹ ${esc(sec[1])}: все листы</button></div><div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])} › Закрытие месяца</div><div class="s1-what"><b>Что здесь делать.</b> Шаги закрытия месяца: выписки, сверка, статьи, зарплата, отчёт. Нажмите клиента в таблице, ниже откроются его шаги, итоги и выводы.</div></div>`); }
+  if (!BOSS()) $app.querySelectorAll('.fin-row, tr').forEach(r => { const f = r.querySelector('.fb'); if (f && f.textContent.trim() === 'только счета') r.remove(); });   // в списках клиентов финансиста тоже без «только счета»
   const grid = $app.querySelector('.fin-grid'), wb = $app.querySelector('.fin-wbtn');
   if (desk && grid && wb && FIN.view === 'panel' && FIN.cur !== '*') { grid.classList.toggle('wide', !FIN.s1list); wb.textContent = FIN.s1list ? 'Скрыть список клиентов' : 'Показать список клиентов'; wb.onclick = () => { FIN.s1list = !FIN.s1list; finDraw(); }; }
   if (FIN.s1q) { const q = document.getElementById('s1Q'); if (q) { s1Find(FIN.s1q); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
@@ -6707,6 +6728,7 @@ function s1NavHtml() {
   const open = (FIN.view === 'panel' && FIN.cur === code) || (FIN.view === 'close' && !!FIN.s1close && FIN.s1close.code === code), secOn = FIN.view === 'close' && FIN.s1close ? FIN.s1close.sec : FIN.s1.sec;
   const head = (code ? `<div class="fn-cn" title="${esc(nm)}" onclick="finPickOpen()">🏢 ${esc(nm)} ▾</div>` : `<div class="fn-cn" onclick="finPickOpen()">Выберите клиента ▾</div>`) +
     (code ? `<input class="s1-q" id="s1Q" placeholder="Найти лист" autocomplete="off" value="${esc(FIN.s1q || '')}" oninput="s1Find(this.value)" onblur="setTimeout(s1FindOff,250)"><div id="s1QR"></div>` : '');
+  if (code && s1Inv(code)) return head.replace(/<input class="s1-q"[\s\S]*$/, '') + `<div class="muted" style="padding:6px 12px;font-size:13px">Клиент «только счета»: учёта и разделов нет.</div><div class="fn-s" onclick="finGo('home')">Открыть счета</div>`;
   const L = s1Def(d);
   return head + L.map((s, i) => { const n = code && !d.error ? s1N(s) : 0;
     return `${i === L.length - 1 ? '<div class="s1-line"></div>' : ''}<div class="fn-s${!code ? ' off' : ''}${open && secOn === s[0] ? ' on' : ''}" onclick="${code ? `s1Sec('${s[0]}','${esc(code)}')` : 'finPickOpen()'}">${s[1]}${n ? `<span class="s1-n">${n > 99 ? '99+' : n}</span>` : ''}</div>`; }).join('');
