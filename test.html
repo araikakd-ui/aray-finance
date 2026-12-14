@@ -6513,6 +6513,9 @@ function s1NavInit() { if (!SEC1C || document.getElementById('s1Rz')) return;
     h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); });
   h.addEventListener('dblclick', () => { w0 = set(DEF); save(DEF); }); }
 if (SEC1C) { if (document.body) s1NavInit(); else document.addEventListener('DOMContentLoaded', s1NavInit); }
+function s1OpFilter(v) { FIN.s1oq = v; const q = String(v || '').trim().toLowerCase(), qn = q.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'), num = /^\d+(\.\d+)?$/.test(qn), all = document.querySelectorAll('#app .fin-op'); let n = 0;
+  all.forEach(c => { const t = (c.innerText || '').toLowerCase(), hit = !q || t.indexOf(q) >= 0 || (num && t.replace(/[\s\u00a0\u202f]/g, '').indexOf(qn) >= 0); c.style.display = hit ? '' : 'none'; if (hit) n++; });
+  const e = document.getElementById('s1OpN'); if (e) e.textContent = q ? 'найдено ' + n + ' из ' + all.length + ' показанных' : 'ищет среди показанных на странице: ' + all.length; }
 function s1ExtraOn(id, d) { const code = d.code || FIN.cur; let m = {}; try { m = JSON.parse(localStorage.getItem('esepdosS1Extra') || '{}')[code] || {}; } catch (e) {}
   if (typeof m[id] === 'boolean') return m[id];
   if (id === 'pay') { const O = code === FIN.cur ? s1XOps() : null; return !!(O && O.some(o => /^(зп|зарплат)/i.test(o.cat || ''))); }   // зарплата: показываем, если в операциях есть статьи зарплаты
@@ -6573,6 +6576,9 @@ function s1Def(d) {
   const rp = sec('rep'), op = sec('oper'), adm = sec('adm');
   if (rp) { rp[2] = grp('ruk').concat(rp[2]); const sl = flat('sales').filter(l => !/^Счета и акты/.test(l[0])); if (sl.length) rp[2].push(['Продажи', sl]); }
   if (op) { const dl = flat('buy').concat(flat('sales').filter(l => /^Счета и акты/.test(l[0]))); if (dl.length) op[2].splice(1, 0, ['Документы и расчёты', dl]); }
+  // лишние пункты (Арайлым 14.12.2026 «да, делай»): вкладки одного экрана, повторы и кнопки не стоят отдельными листами
+  const DROP = ['Не разнесены', 'Разнесены', 'Все операции', 'Обороты по счетам', 'Карточка статьи', 'Остатки денег по счетам', 'Обновить отчёт месяца из журнала', 'Папка клиента в облаке'];
+  L.forEach(s => { s[2] = s[2].map(g => [g[0], g[1].filter(l => DROP.indexOf(l[0]) < 0)]).filter(g => g[1].length); });
   const has = S1_EXTRA.filter(e => sec(e[0]));
   if (adm && has.length) adm[2].splice(1, 0, ['Разделы в меню: что есть у клиента', has.map(e => [e[1] + ': ' + (s1ExtraOn(e[0], d) ? 'показан (нажмите, чтобы скрыть)' : 'скрыт (нажмите, чтобы показать)'), "s1ExtraToggle('" + e[0] + "')", 0, 'act'])]);
   L = L.filter(s => ['ruk', 'sales', 'buy'].indexOf(s[0]) < 0 && !(S1_EXTRA.some(e => e[0] === s[0]) && !s1ExtraOn(s[0], d)));
@@ -6667,6 +6673,9 @@ function s1After() {
     b.hidden = t.hidden || finBossMode(); b.style.order = t.style.order; b.classList.toggle('on', FIN.view === 'flow'); if (FIN.view === 'flow') t.classList.remove('on'); }
   if (desk && FIN.view === 'close' && FIN.s1close && !document.getElementById('s1CloseBar')) { const hd = $app.querySelector('.fin-hd'), c = FIN.s1close, d = FIN.data[c.code] || {}, sec = s1Def(d).find(x => x[0] === c.sec);
     if (hd && sec) hd.insertAdjacentHTML('afterend', `<div id="s1CloseBar"><div class="s1-bar"><button class="chip" onclick="s1Sec('${sec[0]}','${esc(c.code)}')">‹ ${esc(sec[1])}: все листы</button></div><div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])} › Закрытие месяца</div><div class="s1-what"><b>Что здесь делать.</b> Шаги закрытия месяца: выписки, сверка, статьи, зарплата, отчёт. Нажмите клиента в таблице, ниже откроются его шаги, итоги и выводы.</div></div>`); }
+  // поиск в «Операциях» (разноска): общий код не трогаем, прячем лишние карточки на странице; ищет среди показанных операций
+  if (desk && FIN.view === 'panel' && FIN.tab === 'ops' && !document.getElementById('s1OpQ')) { const first = $app.querySelector('.fin-op');
+    if (first) { first.insertAdjacentHTML('beforebegin', `<div id="s1OpQ" class="chips" style="margin:8px 0;align-items:center"><input placeholder="Найти: сумма, слово из назначения, контрагент" value="${esc(FIN.s1oq || '')}" style="width:360px" oninput="s1OpFilter(this.value)"><span class="muted" id="s1OpN"></span></div>`); s1OpFilter(FIN.s1oq || ''); } }
   if (!BOSS()) $app.querySelectorAll('.fin-row, tr').forEach(r => { const f = r.querySelector('.fb'); if (f && f.textContent.trim() === 'только счета') r.remove(); });   // в списках клиентов финансиста тоже без «только счета»
   // сводки по всем клиентам (банк, операции, вопросы, отчёты) ушли из меню: открываются вкладками на листе «Клиенты»
   const allV = FIN.view === 'panel' && FIN.cur === '*' ? 'clients' : ['bank', 'ops', 'qs', 'rep'].indexOf(FIN.view) >= 0 ? FIN.view : '';
