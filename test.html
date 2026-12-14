@@ -3053,7 +3053,7 @@ function stNewGood(goods, name, cb, price) {
       try { const r = await api('stockNewGood', { title: t, unit: unit, cat: cat, price: stNum(document.getElementById('ngP').value), buy: price || 0 });
         if (!goods.some(g => String(g.id) === String(r.good.id))) goods.push(r.good);
         ov.remove(); toast(r.existed ? 'Такой товар уже есть, выбрала его' : 'Товар создан в Altegio'); cb(r.good);
-      } catch (x) { btn.disabled = false; btn.textContent = 'Создать в Altegio'; alert(x.message); }
+      } catch (x) { btn.disabled = false; btn.textContent = 'Создать в Altegio'; s1Alert(x.message); }
     } };
 }
 // выбор товара: поиск + папки Altegio, cb(g)
@@ -3166,7 +3166,7 @@ async function renderStIn() {
         <div class="muted" style="margin-top:6px">В Altegio: ${esc(r.altegio)}. Остатки в «Закупке» обновятся в течение часа или по кнопке «Обновить из Altegio».${pay === 'cash' ? ' Расход наличными записан в кассу.' : ''}</div></div>
         <div class="grid2"><button class="btn" onclick="goFrom('stin')">Ещё приход</button><button class="btn sec" onclick="go('home')">На главную</button></div>`;
     } catch (e) { if (/^Приход сохранён/.test(e.message)) { $app.innerHTML = `<h1>Приход сохранён</h1><div class="card">${esc(e.message)}</div><button class="btn sec" onclick="go('home')">На главную</button>`; return; }
-      btn.disabled = false; btn.textContent = 'Провести приход'; alert(e.message); }
+      btn.disabled = false; btn.textContent = 'Провести приход'; s1Alert(e.message); }
   };
   $('siGo').onclick = () => send(false);
 }
@@ -3195,7 +3195,7 @@ async function renderStUse() {
       if (r.warn) { btn.disabled = false; btn.textContent = 'Взять в работу'; if (await s1ConfirmP(r.warn.join('\n') + '\n\nВсё равно взять?')) send(true); return; }
       $app.innerHTML = `<h1>Готово ✅</h1><div class="card"><b>${esc(r.title)}</b>: ${esc(r.qty)} ${esc(r.unit)} взяли в работу${r.sum ? ', ' + money(r.sum) : ''}. В Altegio уже списано.</div>
         <div class="grid2"><button class="btn" onclick="goFrom('stuse')">Ещё товар</button><button class="btn sec" onclick="go('home')">На главную</button></div>`;
-    } catch (e) { btn.disabled = false; btn.textContent = 'Взять в работу'; alert(e.message); }
+    } catch (e) { btn.disabled = false; btn.textContent = 'Взять в работу'; s1Alert(e.message); }
   };
   $('suGo').onclick = () => send(false);
 }
@@ -3231,7 +3231,7 @@ async function renderStMove() {
       if (r.warn) { btn.disabled = false; btn.textContent = 'Переместить'; if (await s1ConfirmP(r.warn.join('\n') + '\n\nВсё равно переместить?')) send(true); return; }
       $app.innerHTML = `<h1>Перемещено ✅</h1><div class="card"><b>${esc(r.title)}</b>: ${esc(r.qty)} из «${esc(r.from)}» в «${esc(r.to)}». В Altegio уже есть.</div>
         <div class="grid2"><button class="btn" onclick="goFrom('stmove')">Ещё перемещение</button><button class="btn sec" onclick="go('home')">На главную</button></div>`;
-    } catch (e) { btn.disabled = false; btn.textContent = 'Переместить'; alert(e.message); }
+    } catch (e) { btn.disabled = false; btn.textContent = 'Переместить'; s1Alert(e.message); }
   };
   $('smGo').onclick = () => send(false);
 }
@@ -6830,6 +6830,7 @@ function s1AskClose() { const o = document.getElementById('s1Ask'); if (o) o.rem
 // то же с ожиданием: текст или null при отмене (замена prompt), да или нет (замена confirm)
 const s1AskP = (text, def, ph, okText) => new Promise(res => s1Ask(text, def, v => { res(v); }, ph, okText, () => res(null)));
 const s1ConfirmP = (text, okText) => new Promise(res => s1Ask(text, '', () => { res(true); }, '', okText || 'Да', () => res(false), 1));
+const s1Alert = text => { s1Ask(String(text == null ? '' : text), '', () => {}, '', 'Понятно', null, 1); const n = document.getElementById('s1AskNo'); if (n) n.style.display = 'none'; };   // сообщение с одной кнопкой (замена alert)
 function s1StMin(id, was) { s1Ask('Минимальный остаток (ниже него товар попадёт в «мало»). Пусто или 0: не следить.', was || '', v => s1Api('stockMin', { goodId: id, min: s1Num(v) }, () => finStockLoad(), 'Минимум сохранён'), 'например 10'); }
 function s1StCard(id) { const code = FIN.cur; FIN.s1w.card = { id, data: null }; finDraw(); window.scrollTo(0, 0);
   apiFor(code, 'stockCard', { goodId: id }).then(r => { if (FIN.s1w.card && FIN.s1w.card.id === id) { FIN.s1w.card.data = r; finDraw(); } }).catch(e => { if (FIN.s1w.card && FIN.s1w.card.id === id) { FIN.s1w.card.data = { error: e.message }; finDraw(); } }); }
