@@ -6871,7 +6871,7 @@ if (SEC1C && S1_WRITE) {
 FIN.s1cal = { code: '', data: null }; FIN.s1cfg = {};
 const s1Ym2Mm = v => /^\d{4}-\d{2}/.test(String(v || '')) ? String(v).slice(5, 7) + '.' + String(v).slice(0, 4) : s1Mm(v);
 function s1CalLoad(force) { if (!S1_WRITE) return; const C = FIN.s1cal, code = FIN.cur; if (!force && C.code === code) return; C.code = code; C.data = null;
-  apiFor(code, 'calGet').then(r => { if (FIN.cur !== code) return; C.data = r || {}; if (FIN.tab === 's1x') finDraw(); }).catch(e => { C.data = { error: e.message }; if (FIN.tab === 's1x') finDraw(); }); }
+  apiFor(code, 'calGet').then(r => { if (FIN.cur !== code) return; C.data = r || {}; if (FIN.tab === 's1x' || C.redraw) { C.redraw = 0; finDraw(); } }).catch(e => { C.data = { error: e.message }; if (FIN.tab === 's1x' || C.redraw) { C.redraw = 0; finDraw(); } }); }
 function s1CalSet(r) { if (r && (r.loans || r.items || r.notReg)) { FIN.s1cal = { code: FIN.cur, data: r }; finDraw(); } else s1CalLoad(1); }
 function s1RegNot(key, not) { let note = ''; if (not) { note = prompt('Почему этот платёж не регулярный? Можно оставить пустым.', ''); if (note === null) return; } s1Api('regMark', { key, not, note }, s1CalSet, not ? 'Убран из регулярных' : 'Возвращён в регулярные'); }
 function s1LoanSave() { const f = FIN.s1w.loan || {}, d = { title: s1V('lnT'), sum: s1Num(s1V('lnS')), pay: s1Num(s1V('lnP')), first: s1V('lnF'), count: s1Num(s1V('lnC')), day: s1Num(s1V('lnD')), note: s1V('lnN') };
@@ -7008,7 +7008,9 @@ function s1XReg(ops) {
 }
 function s1XManual(a, b) { const C = FIN.s1cal || {}, c = S1_WRITE && C.code === FIN.cur ? C.data : null, out = []; if (!c || c.error) return out;
   const inR = t => t >= a && t < b;
-  (c.loans || []).filter(l => !l.closed).forEach(l => (l.schedule || []).forEach(q => { const t = s1dt(q.date); if (inR(t)) out.push({ d: t, who: l.name || 'Кредит', what: 'кредит, внесён вручную', key: '', cat: 'Кредиты', sum: Math.abs(Number(q.sum) || 0), man: 1 }); }));
+  (c.loans || []).filter(l => !l.closed).forEach(l => { let sch = l.schedule || []; const fm = /^(\d{4})-(\d{2})/.exec(l.first || '');
+    if (!sch.length && fm && Number(l.count) > 0 && Number(l.pay) > 0) { sch = []; for (let i = 0; i < Math.min(Number(l.count), 120); i++) { const y = +fm[1], m = +fm[2] - 1 + i, dim = new Date(y, m + 1, 0).getDate(); sch.push({ t: new Date(y, m, Math.min(Number(l.day) || 1, dim)), sum: l.pay }); } }
+    sch.forEach(q => { const t = q.t || s1dt(q.date); if (inR(t)) out.push({ d: t, who: l.name || 'Кредит', what: 'кредит, внесён вручную', key: '', cat: 'Кредиты', sum: Math.abs(Number(q.sum) || 0), man: 1 }); }); });
   (c.items || []).forEach(q => { if (q.st === 'отменён') return; const t0 = s1dt(q.date), rep = /month|месяц/i.test(q.repeat || ''), un = q.until ? s1dt(q.until) : null;
     const add = (t, first) => { if (!inR(t) || (q.st === 'оплачен' && first)) return; out.push({ d: t, who: q.who || 'Без контрагента', what: q.what || '', key: '', cat: q.sum > 0 ? 'поступление, внесено вручную' : 'платёж, внесён вручную', sum: -(Number(q.sum) || 0), man: 1 }); };
     if (!rep) return add(t0, true);
@@ -7016,12 +7018,14 @@ function s1XManual(a, b) { const C = FIN.s1cal || {}, c = S1_WRITE && C.code ===
   return out; }
 function s1XForeMin(O) {
   const bal = s1XBal(); if (!bal || !O || !O.length) return null;
+  if (S1_WRITE && FIN.cur && FIN.cur !== '*' && FIN.s1cal.code !== FIN.cur) { s1CalLoad(); FIN.s1cal.redraw = 1; }
   const reg = s1XReg(O), sorted = O.map(o => o.date).sort((p, q) => s1k(p) < s1k(q) ? -1 : 1), end = s1dt(sorted[sorted.length - 1]), from = new Date(end); from.setDate(from.getDate() - 90);
   const span = Math.max(7, Math.min(90, Math.round((end - s1dt(sorted[0])) / 864e5) + 1)), weeks = span / 7, w = O.filter(o => { const t = s1dt(o.date); return t > from && t <= end && !S1X_TR.test(o.cat || ''); });
   const incW = w.reduce((s, o) => s + (o.sum > 0 ? o.sum : 0), 0) / weeks, expAll = w.reduce((s, o) => s - (o.sum < 0 ? o.sum : 0), 0), regM = reg.reduce((s, r) => s + r.sum, 0), otherW = Math.max(0, (expAll - regM * (span / 30.4)) / weeks);
   const today = new Date(); today.setHours(0, 0, 0, 0); let b = bal.sum, min = b, minW = '';
   for (let i = 0; i < 5; i++) { const a = new Date(today); a.setDate(a.getDate() + i * 7); const z = new Date(a); z.setDate(z.getDate() + 7); const z1 = new Date(z); z1.setDate(z1.getDate() - 1); let pay = otherW;
     reg.forEach(r => { if (r.per > 1) { pay += r.sum * 7 / 30.4; return; } for (let t = new Date(a); t < z; t.setDate(t.getDate() + 1)) { const dim = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); if (t.getDate() === Math.min(r.day, dim)) pay += r.sum; } });
+    s1XManual(a, z).forEach(x => { pay += x.sum; });
     b = b + incW - pay; if (b < min) { min = b; minW = s1dd(a) + ' - ' + s1dd(z1); } }
   return { min, minW };
 }
