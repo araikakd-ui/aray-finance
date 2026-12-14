@@ -547,6 +547,7 @@
   .s1-m { width: 100%; border-collapse: collapse; font-size: 14px; } .s1-m th, .s1-m td { border: 1px solid var(--line); padding: 8px 10px; text-align: right; white-space: nowrap; }
   .s1-m th { background: var(--field); font-weight: 700; } .s1-m th:first-child, .s1-m td:first-child { text-align: left; white-space: normal; } .s1-m td.ok { color: var(--ok); font-weight: 700; } .s1-m td.bad { color: var(--bad); font-weight: 700; }
   .s1-m tr.t td { font-weight: 700; } .s1-m .muted { font-size: 12px; white-space: nowrap; }
+  @media (min-width: 1000px) { html.s1c span:has(> button[onclick="finModeSet('boss')"]) { display: none !important; } }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
 </head>
@@ -6527,6 +6528,10 @@ function s1Go(t, o, label) {
 function s1Out(t) { if (t === 'close') { FIN.view = 'close'; FIN.close.code = FIN.cur; finDraw(); finCloseLoad(); return; } FIN.s1ret = { code: FIN.cur, sec: FIN.s1.sec }; finGo(t); }
 // s1: лист открыл экран клиента вне рабочего места: «‹ Рабочее место» возвращает в тот же раздел того же клиента, а не на «Сегодня»
 if (SEC1C) { const finOpen0 = finOpen; finOpen = function () { const r = FIN.s1ret; FIN.s1ret = null; finOpen0(); if (r && r.code && r.code !== '*' && S1DESK()) s1Sec(r.sec, r.code); }; }
+// s1 (Арайлым 14.12.2026 «Убрать в меню ⋯»): переключатель «Я руководитель / Я финансист» на компьютере убран из верхней строки в меню «⋯»
+if (SEC1C) { document.documentElement.classList.add('s1c'); const dots0 = dotsMenu; dotsMenu = function (btn) { dots0(btn); const m = document.getElementById('dotsPop'); if (!m || !S1DESK() || !FIN.on || !IS_BOSS()) return;
+  const b = (k, t, on) => `<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px${on ? ';font-weight:700' : ''}" onclick="document.getElementById('dotsPop').remove();finModeSet('${k}')">${on ? '✓ ' : ''}${t}</button>`;
+  m.insertAdjacentHTML('afterbegin', `<div class="muted" style="padding:6px 12px 2px;font-size:12px">Режим</div>` + b('fin', 'Я финансист', !BOSS()) + b('boss', 'Я руководитель', BOSS()) + '<div style="border-top:1px solid var(--line);margin:4px 0"></div>'); }; }
 // s1 «Папка клиента в облаке»: ссылка есть, открываем папку; ссылки нет, открываем лист, где её указать
 function s1Folder() { FIN.tab = FIN.s1.tab = 's1folder'; finDraw(); finFolder(1); window.scrollTo(0, 0); }
 function s1Open(i, j, k) {   // нажали лист в разделе
