@@ -6536,7 +6536,8 @@ function s1Out(t) { if (t === 'close') { FIN.s1close = { code: FIN.cur, sec: FIN
 // s1: лист открыл экран клиента вне рабочего места: «‹ Рабочее место» возвращает в тот же раздел того же клиента, а не на «Сегодня»
 if (SEC1C) { const finOpen0 = finOpen; finOpen = function () { const r = FIN.s1ret; FIN.s1ret = null; finOpen0(); if (r && r.code && r.code !== '*' && S1DESK()) s1Sec(r.sec, r.code); }; }
 // s1 (Арайлым 14.12.2026 «Убрать в меню ⋯»): переключатель «Я руководитель / Я финансист» (на компьютере и на телефоне) убран из верхней строки в меню «⋯»
-if (SEC1C) { document.documentElement.classList.add('s1c'); const dots0 = dotsMenu; dotsMenu = function (btn) { dots0(btn); const m = document.getElementById('dotsPop'); if (!m || !FIN.on) return;
+if (SEC1C) { document.documentElement.classList.add('s1c'); const dots0 = dotsMenu; dotsMenu = function (btn) { dots0(btn); const m = document.getElementById('dotsPop'); if (!m) return; m.style.background = document.documentElement.classList.contains('light') ? '#fff' : '#22242b';   // непрозрачный фон: сквозь меню не должен просвечивать экран
+  if (!FIN.on) return;
   const b = (k, t, on) => `<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px${on ? ';font-weight:700' : ''}" onclick="document.getElementById('dotsPop').remove();finModeSet('${k}')">${on ? '✓ ' : ''}${t}</button>`;
   const line = '<div style="border-top:1px solid var(--line);margin:4px 0"></div>';
   m.insertAdjacentHTML('afterbegin', (IS_BOSS() ? `<div class="muted" style="padding:6px 12px 2px;font-size:12px">Режим</div>` + b('fin', 'Я финансист', !BOSS()) + b('boss', 'Я руководитель', BOSS()) + line : '') +
