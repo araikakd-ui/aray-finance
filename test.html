@@ -540,6 +540,10 @@
   .s1-row > div { flex: 1; } .s1-row small { display: block; color: var(--hint); font-size: 12.5px; margin-top: 2px; }
   .s1-go { color: var(--coral); font-weight: 600; white-space: nowrap; font-size: 14px; }
   .s1-p { font-size: 11.5px; border-radius: 8px; padding: 2px 8px; white-space: nowrap; font-weight: 600; }
+  .s1-j th.l, .s1-j td.l { text-align: left; white-space: normal; } .s1-j td:first-child, .s1-j th:first-child { min-width: 0; white-space: nowrap; }
+  .s1-j tr.s1-jt td { font-weight: 700; border-top: 2px solid var(--line); } .s1-nc { color: var(--coral); cursor: pointer; white-space: nowrap; }
+  .s1-jk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 12px; } .s1-jk > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .s1-jk span { display: block; font-size: 12.5px; } .s1-jk b { font-size: 18px; }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
 </head>
@@ -5294,7 +5298,7 @@ function finDraw() {
         <datalist id="ftPeople">${(ROLE_PEOPLE || []).filter(p => p.client === FIN.cur).map(p => `<option value="${esc(p.name.split(/\s+/)[0])}">`).join('')}<option value="все"></datalist>
         <textarea id="ftText" rows="2" placeholder="что сделать" style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"></textarea>
         <div class="chips" style="margin-top:6px"><button class="chip on" onclick="finTaskAdd()">Поставить</button></div><div class="muted">Сотруднику придёт сообщение в Telegram (если клиент не на паузе).</div></div>`;
-    if (SEC1C) { if (FIN.tab === 's1') body = s1PanelHtml(d); if (FIN.tab === 's1new') body = s1NewHtml();
+    if (SEC1C) { if (FIN.tab === 's1') body = s1PanelHtml(d); if (FIN.tab === 's1new') body = s1NewHtml(); if (FIN.tab === 's1bank' || FIN.tab === 's1kassa') body = s1JourHtml();
       if (FIN.tab === 'over' && FIN.s1.sec === 'glav' && !FIN.s1.sheet && S1DESK()) body = s1GlavHtml(d) + body.replace(/^<div class="fin-k">[\s\S]*?<\/div><\/div>/, '') + `<h2>Ещё в разделе «Главное»</h2>` + s1Links(s1Def(d).find(x => x[0] === 'glav'), true); }   // s1 тест
     right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">${esc(d.name)}</b><span style="display:flex;gap:8px;align-items:center"><button class="chip fin-wbtn" onclick="finWide()">${FIN.wide ? 'Показать список клиентов' : 'Во всю ширину'}</button><span class="fb ${st[1]}">${esc(st[0])}</span></span></div>
       ${d.paused ? '<div class="muted" style="margin-bottom:8px">Клиент на паузе: сотрудники сейчас не присылают документы.</div>' : ''}
@@ -6465,7 +6469,7 @@ const SEC1C = /test\.html$/.test(location.pathname), S1DESK = () => matchMedia('
 FIN.s1 = { sec: 'glav', sheet: '' };
 function s1Def(d) {
   const nF = Math.max(0, (d.opsNew || 0) - (d.opsSugg || 0)), nS = d.opsSugg || 0, docs = (d.wait || 0) + (d.err || 0), q = d.qOpen || 0, tk = (d.tasksLate || 0), rec = /не сходится/.test(d.recon || '') ? 1 : 0;
-  const G = (t, o) => `s1Go('${t}'${o ? `,'${o}'` : ''})`, X = t => `s1Out('${t}')`, CLOSE = "s1Out('close')", FOLD = 'finFolder()', RULES = "s1Go('ops','rules')";
+  const G = (t, o) => `s1Go('${t}'${o ? `,'${o}'` : ''})`, X = t => `s1Out('${t}')`, CLOSE = "s1Out('close')", FOLD = 'finFolder()', RULES = "s1Go('ops','rules')", J = k => `s1J('${k}')`;
   return [
     ['glav', 'Главное', [
       ['Работа по клиенту', [['Что сделать по клиенту', G('over')], ['Закрытие месяца', CLOSE], ['Сроки налогов и отчётов', null]]],
@@ -6476,8 +6480,8 @@ function s1Def(d) {
       ['Деньги', [['Остатки денег по счетам', G('rec')], ['Платёжный календарь', null], ['План и факт', X('an')]]],
       ['Долги', [['Нам должны покупатели', null], ['Мы должны поставщикам', null], ['Долг по зарплате', G('zp')]]]]],
     ['bank', 'Банк и касса', [
-      ['Банк', [['Банковские выписки: все поступления и списания', G('ops', 'all')], ['Сверка остатков', G('rec'), rec], ['Загрузить выписку и загруженные файлы', G('ops')], ['ДДС по выпискам', G('piv')], ['Эквайринг Kaspi: продажи и комиссия', null]]],
-      ['Касса', [['Кассовые документы: приход и расход', X('daylog')], ['Подотчёт: выдано и отчитались', null]]]]],
+      ['Банк', [['Банковские выписки: все поступления и списания', J('bank')], ['Сверка остатков', G('rec'), rec], ['Загрузить выписку и загруженные файлы', G('ops')], ['ДДС по выпискам', G('piv')], ['Эквайринг Kaspi: продажи и комиссия', null]]],
+      ['Касса', [['Кассовые документы: приход и расход', J('kassa')], ['Журнал операций клиента: записи из бота', X('daylog')], ['Подотчёт: выдано и отчитались', null]]]]],
     ['sales', 'Продажи', [
       ['Продажи', [['Продажи по дням', null], ['Сверка продаж с поступлениями', G('rec')], ['Счета и акты покупателям', X('docs')]]],
       ['Расчёты', [['Долги покупателей', null], ['Акты сверки с покупателями', null]]],
@@ -6536,7 +6540,8 @@ function s1PanelHtml(d) {
 function s1NewHtml() { return `<div class="muted" style="margin-top:4px">Скажите, что здесь должно быть, и лист сделаем.</div>`; }
 const S1_WHAT = {
   over: 'С этого листа начинается работа с клиентом. Сверху вниз: что горит, сколько денег на счетах, на каком шаге месяц.',
-  'Банковские выписки: все поступления и списания': 'Все поступления и списания по счетам, как журнал «Банковские выписки» в 1С. Статью ставите прямо в строке.',
+  'Банковские выписки: все поступления и списания': 'Все поступления и списания по счетам, как журнал «Банковские выписки» в 1С: остаток на начало, обороты, остаток на конец. Здесь смотрите, статью ставите в разделе «Операции».',
+  'Кассовые документы: приход и расход': 'Все приходы и расходы наличных, как журнал «Кассовые документы» в 1С: остаток на начало, обороты, остаток на конец.',
   ops: 'Все деньги клиента одной таблицей. Ставите статью и жмёте ✓. Неясное отправляете вопросом клиенту кнопкой «?».',
   rec: 'Остаток по выписке банка против остатка по программе, по каждому счёту и месяцу. Разница должна быть 0.',
   piv: 'Деньги по выпискам по статьям и месяцам: сколько пришло и ушло. Нажмите сумму, откроются операции.',
@@ -6551,7 +6556,7 @@ const S1_WHAT = {
   pl: 'Отчёт за месяц пересчитывается из журнала: сначала видно «было и стало», запись только кнопкой.',
   ref: 'Всё, что настраивается один раз: статьи, правила разноски, счета и то, что есть у клиента.',
   s1new: 'Этого листа в приложении пока нет. Он взят из 1С и будет сделан следующим шагом.' };
-const S1_TABNAME = { over: 'Что сделать по клиенту', ops: 'Операции', rec: 'Сверка остатков', piv: 'ДДС по выпискам', qs: 'Вопросы клиенту', chat: 'Переписка', tasks: 'Задачи', docs: 'Документы поставщиков', stock: 'Склад', zp: 'Зарплата', os: 'Основные средства', rep: 'Отчёты', pl: 'Обновить отчёт месяца', ref: 'Справочники' };
+const S1_TABNAME = { over: 'Что сделать по клиенту', ops: 'Операции', rec: 'Сверка остатков', piv: 'ДДС по выпискам', qs: 'Вопросы клиенту', chat: 'Переписка', tasks: 'Задачи', docs: 'Документы поставщиков', stock: 'Склад', zp: 'Зарплата', os: 'Основные средства', rep: 'Отчёты', pl: 'Обновить отчёт месяца', ref: 'Справочники', s1bank: 'Банковские выписки: все поступления и списания', s1kassa: 'Кассовые документы: приход и расход' };
 function s1Bar(d) {
   const L = s1Def(d), sec = L.find(s => s[0] === FIN.s1.sec) || L[0], glav = sec[0] === 'glav' && FIN.tab === 'over' && !FIN.s1.sheet;
   if (FIN.tab === 's1') return `<div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])}</div>`;
@@ -6565,8 +6570,56 @@ function s1Bar(d) {
 function s1BalLoad(code) {
   const r = FIN.rec; if (r.code === code && (r.data || r.s1busy)) return;
   r.code = code; r.data = null; r.month = ''; r.s1busy = true;
-  apiFor(code, 'jourCheck', { month: '' }).then(x => { r.s1busy = false; if (r.code !== code) return; r.data = x; if (FIN.on && FIN.cur === code && (FIN.tab === 'over' || FIN.tab === 'rec')) finDraw(); })
+  apiFor(code, 'jourCheck', { month: '' }).then(x => { r.s1busy = false; if (r.code !== code) return; r.data = x; if (FIN.on && FIN.cur === code && (FIN.tab === 'over' || FIN.tab === 'rec' || FIN.tab === 's1bank' || FIN.tab === 's1kassa')) finDraw(); })
     .catch(e => { r.s1busy = false; r.data = { error: e.message }; });
+}
+// s1 журналы «Банковские выписки» и «Кассовые документы» как в 1С (макет, листы bank и kassa). Только чтение: opsList и остатки из сверки, в данные клиента ничего не пишет.
+FIN.s1j = { code: '', data: null, kind: 'bank', acc: '', month: '', nocat: false, busy: false };
+const S1_CASH = /касс|налич/i;
+function s1J(kind) {
+  const j = FIN.s1j; if (j.kind !== kind) { j.acc = ''; j.month = ''; j.nocat = false; } j.kind = kind;
+  FIN.tab = FIN.s1.tab = kind === 'kassa' ? 's1kassa' : 's1bank'; s1JLoad(); finDraw(); window.scrollTo(0, 0);
+}
+function s1JLoad(force) {
+  const j = FIN.s1j, code = FIN.cur; if (!force && j.code === code && (j.data || j.busy)) return;
+  if (j.code !== code) { j.acc = ''; j.month = ''; j.nocat = false; } j.code = code; j.data = null; j.busy = true;
+  const done = x => { j.busy = false; if (j.code !== code) return; j.data = x; if (FIN.on && FIN.cur === code && (FIN.tab === 's1bank' || FIN.tab === 's1kassa')) finDraw(); };
+  apiFor(code, 'opsList', { status: 'all', full: true }).then(done).catch(e => done({ error: e.message }));
+}
+function s1JourHtml() {
+  const j = FIN.s1j, x = j.code === FIN.cur ? j.data : null, cash = j.kind === 'kassa';
+  if (!x) return `<div class="muted">Загружаю операции…</div>`;
+  if (x.error) return `<div class="muted">${esc(x.error)}</div>`;
+  s1BalLoad(FIN.cur);
+  const key = s => { s = String(s || ''); return s.slice(6, 10) + s.slice(3, 5) + s.slice(0, 2); }, ym = s => String(s || '').slice(6, 10) + '-' + String(s || '').slice(3, 5), an = o => o.acc || 'Без счёта';
+  const old = cash ? `<div class="muted" style="margin-top:10px">Записи сотрудников из бота лежат отдельно: <a href="#" onclick="s1Out('daylog');return false">журнал операций клиента</a>.</div>` : '';
+  const all = (x.ops || []).filter(o => S1_CASH.test(o.acc || '') === cash);
+  if (!all.length) return `<div class="muted">${cash ? 'Операций по кассе пока нет: в загруженных операциях нет счёта кассы (наличных).' : 'Операций пока нет. Загрузите выписку: раздел «Банк и касса», лист «Загрузить выписку и загруженные файлы».'}</div>` + old;
+  const accs = [...new Set(all.map(an))].sort(), months = [...new Set(all.map(o => ym(o.date)))].sort().reverse();
+  if (j.acc && accs.indexOf(j.acc) < 0) j.acc = ''; if (j.month && months.indexOf(j.month) < 0) j.month = '';
+  const acc = j.acc || (accs.length === 1 ? accs[0] : '');
+  const byAcc = all.filter(o => !acc || an(o) === acc).sort((a, b) => key(a.date) < key(b.date) ? -1 : key(a.date) > key(b.date) ? 1 : 0);
+  const inM = byAcc.filter(o => !j.month || ym(o.date) === j.month), rows = inM.filter(o => !j.nocat || !o.cat), nNo = inM.filter(o => !o.cat).length;
+  // остаток на начало периода: от остатка на начало самой ранней выписки счёта, плюс и минус операции между ними
+  const r = FIN.rec, bl = (r.code === FIN.cur && r.data && r.data.balances) || [], b = acc ? bl.filter(a => a.acc === acc).sort((p, q) => key(p.from) < key(q.from) ? -1 : 1)[0] : null;
+  const o0 = b ? (b.open != null ? b.open : b.impliedOpen) : null;
+  let open = null;
+  if (o0 != null && inM.length) { const f = key(b.from), st = key(inM[0].date); open = o0; byAcc.forEach(o => { const k = key(o.date); if (k >= f && k < st) open += o.sum; if (k < f && k >= st) open -= o.sum; }); }
+  const inc = inM.reduce((a, o) => a + (o.sum > 0 ? o.sum : 0), 0), exp = inM.reduce((a, o) => a + (o.sum < 0 ? o.sum : 0), 0), close = open == null ? null : open + inc + exp;
+  const mName = m => MONTHS[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4), run = open != null && !j.nocat, MAXR = 500;
+  const flt = `<div class="chips" style="margin-bottom:6px">${accs.length > 1 ? `<button class="chip ${!j.acc ? 'on' : ''}" onclick="FIN.s1j.acc='';finDraw()">Все счета</button>` : ''}${accs.map(a => `<button class="chip ${acc === a ? 'on' : ''}" data-a="${esc(a)}" onclick="FIN.s1j.acc=this.dataset.a;finDraw()">${esc(a)}</button>`).join('')}</div>
+    <div class="chips" style="margin-bottom:10px;align-items:center"><select onchange="FIN.s1j.month=this.value;finDraw()" style="width:auto"><option value="">Весь период</option>${months.map(m => `<option value="${m}"${j.month === m ? ' selected' : ''}>${esc(mName(m))}</option>`).join('')}</select>
+      <button class="chip ${j.nocat ? 'on' : ''}" onclick="FIN.s1j.nocat=!FIN.s1j.nocat;finDraw()">Только без статьи ${nNo}</button><button class="chip" style="margin-left:auto" onclick="s1JLoad(1);finDraw()">Обновить</button></div>`;
+  const kp = (t, v, c) => `<div><span class="muted">${t}</span><b${c ? ` style="color:var(--${c})"` : ''}>${v}</b></div>`;
+  const sum = `<div class="s1-jk">${kp('Остаток на начало', open == null ? '-' : money(open))}${kp('Поступления', '+' + money(inc), 'ok')}${kp('Списания', money(exp), 'bad')}${kp('Остаток на конец', close == null ? '-' : money(close))}</div>` +
+    (open == null ? `<div class="muted" style="margin:-4px 0 10px">${!acc ? 'Остатки на начало и конец появятся, когда выберете один счёт.' : 'Остатка по этому счёту нет: он берётся из загруженной выписки.'}</div>` : `<div class="muted" style="margin:-4px 0 10px">Остатки посчитаны от остатка в выписке банка и загруженных операций. Сходится ли выписка, видно на листе «Сверка остатков».</div>`);
+  let bal = open;
+  const tr = rows.slice(0, MAXR).map(o => { if (run) bal += o.sum;
+    return `<tr><td>${esc(o.date)}</td><td style="color:var(--ok)">${o.sum > 0 ? money(o.sum) : ''}</td><td style="color:var(--bad)">${o.sum < 0 ? money(-o.sum) : ''}</td>${run ? `<td>${money(bal)}</td>` : ''}<td class="l"><b>${esc(o.who || '')}</b></td><td class="l">${esc(String(o.text || '').slice(0, 140))}</td>${acc ? '' : `<td class="l">${esc(an(o))}</td>`}<td class="l">${o.cat ? esc(o.cat) : `<a class="s1-nc" onclick="FIN.s1={sec:'oper',sheet:'Без статьи',tab:'ops'};s1Go('ops','fresh')">без статьи ›</a>`}</td></tr>`; }).join('');
+  const rs = rows.reduce((a, o) => { if (o.sum > 0) a.i += o.sum; else a.o -= o.sum; return a; }, { i: 0, o: 0 });
+  const table = `<div class="fin-piv s1-j"><table><tr><th>Дата</th><th>Поступление</th><th>Списание</th>${run ? '<th>Остаток</th>' : ''}<th class="l">Контрагент</th><th class="l">Назначение</th>${acc ? '' : '<th class="l">Счёт</th>'}<th class="l">Статья</th></tr>${tr || `<tr><td colspan="8" class="l">Здесь пусто.</td></tr>`}
+    <tr class="s1-jt"><td>Итого, ${rows.length} опер.</td><td>${money(rs.i)}</td><td>${money(rs.o)}</td>${run ? `<td>${money(close)}</td>` : ''}<td class="l" colspan="4"></td></tr></table></div>`;
+  return flt + sum + table + (rows.length > MAXR ? `<div class="muted">Показаны первые ${MAXR} строк из ${rows.length}. Выберите месяц, чтобы увидеть остальные.</div>` : '') + old;
 }
 function s1GlavHtml(d) {
   const nF = Math.max(0, (d.opsNew || 0) - (d.opsSugg || 0)), nS = d.opsSugg || 0, docs = (d.wait || 0) + (d.err || 0), vyp = finChkHint(d).vyp, mb = d.checksMonth || {};
@@ -6586,7 +6639,7 @@ function s1GlavHtml(d) {
   const money0 = v => v == null ? '-' : money(v);
   const bal = !x ? '<div class="muted">Считаю…</div>' : x.error ? `<div class="muted">${esc(x.error)}</div>` : !b || !b.length ? '<div class="muted">Остатки появятся после загрузки выписки.</div>' :
     `<div class="fin-piv"><table><tr><th style="text-align:left">Счёт</th><th>По выписке</th><th>По программе</th><th>Разница</th></tr>${b.map(a => { const df = a.diff == null ? null : a.diff;
-      return `<tr><td style="text-align:left;white-space:normal">${esc(a.acc)}<br><span class="muted">по ${esc(a.to || '')}</span></td><td>${money0(a.close)}</td><td>${money0(a.calc)}</td><td style="color:${df == null ? 'inherit' : Math.abs(df) < 0.01 ? 'var(--ok)' : 'var(--bad)'}">${df == null ? '-' : money(df)}</td></tr>`; }).join('')}</table></div>`;
+      return `<tr><td style="text-align:left;white-space:normal">${esc(a.acc)}<br><span class="muted">по ${esc(a.to || '')}</span></td><td>${money0(a.close)}</td><td>${money0(a.calc)}</td><td style="color:${df == null ? 'inherit' : Math.abs(df) < 0.01 ? 'var(--ok)' : 'var(--bad)'}">${df == null ? '-' : money(df)}</td></tr>`; }).join('')}${b.length > 1 ? `<tr><td style="text-align:left"><b>Всего</b></td><td><b>${money(b.reduce((s, a) => s + (a.close || 0), 0))}</b></td><td><b>${money(b.reduce((s, a) => s + (a.calc == null ? a.close || 0 : a.calc), 0))}</b></td><td></td></tr>` : ''}</table></div>`;
   const at = d.xlsAt || '', mm = d.month ? MONTHS[Number(d.month.split('-')[1]) - 1] : '';
   const mon = `<div class="s1-box"><div class="s1-h2">${esc(mm)} коротко</div><div class="row"><span>Закрытие месяца</span><b>${mDone} из ${FIN_M.length}</b></div><div class="row"><span>Без статьи</span><b>${d.opsNew || 0}</b></div><div class="row"><span>Документы на проверке</span><b>${docs}</b></div><div class="row"><span>Последняя операция</span><b>${esc(String(d.lastOp || 'нет').slice(0, 10))}</b></div><div class="row"><span>Excel собран</span><b>${esc(at || 'ещё нет')}</b></div></div>`;
   return `<div class="s1-two">${todo}<div><div class="s1-box" style="margin-bottom:12px"><div class="s1-h2">Деньги на счетах</div>${bal}</div>${mon}</div></div>`;
