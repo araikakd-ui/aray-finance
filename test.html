@@ -615,6 +615,8 @@
 <script>
 // ====== Адрес сервиса EsepDos (с 30.11.2026 свой сервер; раньше был адрес Google Apps Script /exec) ======
 const API_URL = 'https://app.esepdos.kz/api';
+// Память браузера у тестовой базы и у живого раздельная (адрес один, app.esepdos.kz): иначе живое подхватывало клиентов теста
+const LS_T = /test-api/.test(API_URL) ? 'T' : '', LS_CLIENT = 'client' + LS_T, LS_PICK = 'esepdosPick' + LS_T;
 // ==========================================================================================
 
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -635,7 +637,7 @@ function finModeSet(m) { FIN_MODE = m; try { localStorage.setItem('esepdosMode',
   FIN.cur = '*'; FIN.pick = BOSS() ? '' : finPickSaved(); FIN.view = deskFirst(BOSS() ? 'admin' : 'fin'); if (FIN.view === 'agents') finAgLoad(); finDraw(); window.scrollTo(0, 0); }
 const PODO = () => !!(ME && ME.client && ME.client.podo), ALT = () => !!(ME && ME.client && (ME.client.alt || ME.client.podo)), OSON = () => !(ME && ME.client && ME.client.os === false);   // v222 «Основные средства» выключены у клиента
 let ME = null, TAB = 'home', DOCFILTER = 'На проверке', MONTH = monthNow(), PENDING_FILES = [], CUR = null;
-let CLIENT = new URLSearchParams(location.search).get('client') || localStorage.getItem('client') || '';
+let CLIENT = new URLSearchParams(location.search).get('client') || localStorage.getItem(LS_CLIENT) || '';
 
 const STATUS_CLASS = { 'На проверке': 'b-wait', 'Утверждён': 'b-ok', 'Отклонён': 'b-no', 'Ошибка распознавания': 'b-err' };
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -659,7 +661,7 @@ function viewAsSet(v) {
   if (v) sessionStorage.setItem('esepdosViewAs', JSON.stringify(v)); else sessionStorage.removeItem('esepdosViewAs');
   // память страниц сбрасываем: иначе после переключения на секунду видны данные другого человека
   try { Object.keys(localStorage).filter(x => x.indexOf(CK) === 0).forEach(x => localStorage.removeItem(x)); } catch (e) { /* не критично */ }
-  if (v && v.client) try { localStorage.setItem('client', v.client); } catch (e) { /* не критично */ }
+  if (v && v.client) try { localStorage.setItem(LS_CLIENT, v.client); } catch (e) { /* не критично */ }
   location.reload();
 }
 function viewAsBar() { impBar(); }
@@ -737,7 +739,7 @@ function roleSelFill() {
 }
 // v92 (решение Арайлым 03.12.2026): «Я: клиент (полный доступ)»: приложение клиента со всеми вкладками от имени финансиста
 function fullOpen(code) {
-  try { sessionStorage.setItem('esepdosFull', code || '1'); if (code) localStorage.setItem('client', code); } catch (e) { /* не критично */ }
+  try { sessionStorage.setItem('esepdosFull', code || '1'); if (code) localStorage.setItem(LS_CLIENT, code); } catch (e) { /* не критично */ }
   if (VIEW_AS) return viewAsSet(null);
   finLeave(); if (code && code !== CLIENT) switchClient(code); else go('home');
 }
@@ -786,7 +788,8 @@ async function api(action, data) {
 
 // ====== Запоминание на телефоне: сразу показываем то, что видели в прошлый раз, свежее подгружаем ======
 const UID = IN_TG ? ((tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || '') : (() => { try { return JSON.parse(WEB_AUTH).id || ''; } catch (e) { return ''; } })();
-const CK = 'fa2:';   // 30.11.2026: fa1 сброшен, там могли остаться отчёты одного клиента под другим
+const CK = LS_T ? 'fa3t:' : 'fa3:';   // 15.12.2026: fa2 был общим у теста и живого, сброшен;   // 30.11.2026: fa1 сброшен, там могли остаться отчёты одного клиента под другим
+try { Object.keys(localStorage).filter(x => x.indexOf('fa2:') === 0 || x.indexOf('fa1:') === 0).forEach(x => localStorage.removeItem(x)); } catch (e) { /* не критично */ }   // старая общая память, удаляется один раз
 function ckey(action, data) { return CK + UID + ':' + CLIENT + ':' + action + ':' + JSON.stringify(data || {}); }
 function cget(k) { if (typeof VIEW_AS !== 'undefined' && VIEW_AS && k.indexOf(CK + 'idx') !== 0) return null; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function cput(k, v) {
@@ -4573,7 +4576,7 @@ function applyMe(me) {
   const changed = !ME || ME.client.code !== me.client.code;
   ME = me;
   CLIENT = ME.client.code;
-  localStorage.setItem('client', CLIENT);
+  localStorage.setItem(LS_CLIENT, CLIENT);
   document.title = ME.client.name;
   if (changed) { REP = null; DAYDATA = null; BUYDATA = null; }
   // v50 меню из 5 мест: «Закупка» внутри «Документов», «Аналитика» и «Личные финансы» в списке «Отчётов», вопросы и задачи в «Вопросах»
@@ -7346,8 +7349,8 @@ function finNavGo(v) {
 }
 // ====== v120 (решение Арайлым 06.12.2026): выбор клиента вверху, вкладки «Банк и касса» и «Операции» (как в 1С) ======
 // v232 (Арайлым 14.12.2026 «в каждой вкладке фирму заново выбирать»): выбранная фирма запоминается в браузере и не сбрасывается на «Сегодня»
-{ let pk = ''; Object.defineProperty(FIN, 'pick', { get: () => pk, set: v => { pk = v || ''; if (pk && pk !== '*') { try { localStorage.setItem('esepdosPick', pk); } catch (e) { /* не критично */ } } }, enumerable: true, configurable: true }); }   // выбранный клиент ('' = все клиенты)
-function finPickSaved() { let k = ''; try { k = localStorage.getItem('esepdosPick') || ''; } catch (e) { /* не критично */ } return k && (ME.clients || []).some(c => c.code === k) ? k : ''; }
+{ let pk = ''; Object.defineProperty(FIN, 'pick', { get: () => pk, set: v => { pk = v || ''; if (pk && pk !== '*') { try { localStorage.setItem(LS_PICK, pk); } catch (e) { /* не критично */ } } }, enumerable: true, configurable: true }); }   // выбранный клиент ('' = все клиенты)
+function finPickSaved() { let k = ''; try { k = localStorage.getItem(LS_PICK) || ''; } catch (e) { /* не критично */ } return k && (ME.clients || []).some(c => c.code === k) ? k : ''; }
 function finPickName() { return FIN.pick ? ((ME.clients || []).find(c => c.code === FIN.pick) || {}).name || FIN.pick : 'Все клиенты'; }
 function finPickBtn() { return `<button class="chip" style="flex:1;min-width:0;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="finPickOpen()">${FIN.pick ? '🏢' : '👥'} ${esc(finPickName())} ▾</button>`; }
 function finPickOpen() {
@@ -7367,7 +7370,7 @@ function finPickOpen() {
   bind();
 }
 function finPickSet(code) {
-  FIN.pick = code; if (!code) { try { localStorage.removeItem('esepdosPick'); } catch (e) { /* не критично */ } } const v = FIN.view;
+  FIN.pick = code; if (!code) { try { localStorage.removeItem(LS_PICK); } catch (e) { /* не критично */ } } const v = FIN.view;
   if (v === 'qs') { if (code) return finQsOpen(code); return finDraw(); }
   if (v === 'rep' || v === 'close') { if (code) { FIN.close.code = code; FIN.close.data = null; finCloseLoad(); } return finDraw(); }
   if (v === 'panel') { if (code) return new Function(finOpenJs(code, FIN.tab))(); FIN.view = ['ops', 'piv', 'rec'].indexOf(FIN.tab) >= 0 && !BOSS() ? 'bank' : 'ops'; return finDraw(); }
