@@ -5301,7 +5301,7 @@ function finDraw() {
         <datalist id="ftPeople">${(ROLE_PEOPLE || []).filter(p => p.client === FIN.cur).map(p => `<option value="${esc(p.name.split(/\s+/)[0])}">`).join('')}<option value="все"></datalist>
         <textarea id="ftText" rows="2" placeholder="что сделать" style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"></textarea>
         <div class="chips" style="margin-top:6px"><button class="chip on" onclick="finTaskAdd()">Поставить</button></div><div class="muted">Сотруднику придёт сообщение в Telegram (если клиент не на паузе).</div></div>`;
-    if (SEC1C) { if (FIN.tab === 's1') body = s1PanelHtml(d); if (FIN.tab === 's1new') body = s1NewHtml(); if (FIN.tab === 's1bank' || FIN.tab === 's1kassa') body = s1JourHtml();
+    if (SEC1C) { if (FIN.tab === 's1') body = s1PanelHtml(d); if (FIN.tab === 's1new') body = s1NewHtml(); if (FIN.tab === 's1bank' || FIN.tab === 's1kassa') body = s1JourHtml(); if (FIN.tab === 's1folder') body = '<div id="finFolderBox"></div>';
       if (FIN.tab === 'over' && FIN.s1.sec === 'glav' && !FIN.s1.sheet && S1DESK()) body = s1GlavHtml(d) + body.replace(/^<div class="fin-k">[\s\S]*?<\/div><\/div>/, '') + `<h2>Ещё в разделе «Главное»</h2>` + s1Links(s1Def(d).find(x => x[0] === 'glav'), true); }   // s1 тест
     right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">${esc(d.name)}</b><span style="display:flex;gap:8px;align-items:center"><button class="chip fin-wbtn" onclick="finWide()">${FIN.wide ? 'Показать список клиентов' : 'Во всю ширину'}</button><span class="fb ${st[1]}">${esc(st[0])}</span></span></div>
       ${d.paused ? '<div class="muted" style="margin-bottom:8px">Клиент на паузе: сотрудники сейчас не присылают документы.</div>' : ''}
@@ -6472,7 +6472,7 @@ const SEC1C = /test\.html$/.test(location.pathname), S1DESK = () => matchMedia('
 FIN.s1 = { sec: 'glav', sheet: '' };
 function s1Def(d) {
   const nF = Math.max(0, (d.opsNew || 0) - (d.opsSugg || 0)), nS = d.opsSugg || 0, docs = (d.wait || 0) + (d.err || 0), q = d.qOpen || 0, tk = (d.tasksLate || 0), rec = /не сходится/.test(d.recon || '') ? 1 : 0;
-  const G = (t, o) => `s1Go('${t}'${o ? `,'${o}'` : ''})`, X = t => `s1Out('${t}')`, CLOSE = "s1Out('close')", FOLD = 'finFolder()', RULES = "s1Go('ops','rules')", J = k => `s1J('${k}')`;
+  const G = (t, o) => `s1Go('${t}'${o ? `,'${o}'` : ''})`, X = t => `s1Out('${t}')`, CLOSE = "s1Out('close')", FOLD = 's1Folder()', RULES = "s1Go('ops','rules')", J = k => `s1J('${k}')`;
   return [
     ['glav', 'Главное', [
       ['Работа по клиенту', [['Что сделать по клиенту', G('over')], ['Закрытие месяца', CLOSE], ['Сроки налогов и отчётов', null]]],
@@ -6524,9 +6524,14 @@ function s1Go(t, o, label) {
   if (o === 'rules') { FIN.ops.rules = true; t = 'ops'; } else if (o) { FIN.ops.rules = false; FIN.ops.status = o; }
   finTabGo(t); window.scrollTo(0, 0);
 }
-function s1Out(t) { if (t === 'close') { FIN.view = 'close'; FIN.close.code = FIN.cur; finDraw(); finCloseLoad(); return; } finGo(t); }
+function s1Out(t) { if (t === 'close') { FIN.view = 'close'; FIN.close.code = FIN.cur; finDraw(); finCloseLoad(); return; } FIN.s1ret = { code: FIN.cur, sec: FIN.s1.sec }; finGo(t); }
+// s1: лист открыл экран клиента вне рабочего места: «‹ Рабочее место» возвращает в тот же раздел того же клиента, а не на «Сегодня»
+if (SEC1C) { const finOpen0 = finOpen; finOpen = function () { const r = FIN.s1ret; FIN.s1ret = null; finOpen0(); if (r && r.code && r.code !== '*' && S1DESK()) s1Sec(r.sec, r.code); }; }
+// s1 «Папка клиента в облаке»: ссылка есть, открываем папку; ссылки нет, открываем лист, где её указать
+function s1Folder() { FIN.tab = FIN.s1.tab = 's1folder'; finDraw(); finFolder(1); window.scrollTo(0, 0); }
 function s1Open(i, j, k) {   // нажали лист в разделе
   const d = FIN.data[FIN.cur] || {}, sec = s1Def(d).find(s => s[0] === FIN.s1.sec), l = sec && sec[2][i] && sec[2][i][1][j]; if (!l) return;
+  if (l[1] === 's1Folder()' && d.folder) { finFolder(); return; }   // папка открывается в новой вкладке, лист не меняем
   FIN.s1.sheet = l[0];
   const mt = l[1] && l[1].match(/s1Go\('(\w+)'/); FIN.s1.tab = !l[1] ? 's1new' : mt ? mt[1] : '';
   if (!l[1]) { FIN.tab = 's1new'; finDraw(); window.scrollTo(0, 0); return; }
@@ -6558,8 +6563,9 @@ const S1_WHAT = {
   rep: 'Все отчёты клиента в одном месте: когда собраны и где лежат. Рабочие файлы собираются сами, отчёт собственнику только кнопкой.',
   pl: 'Отчёт за месяц пересчитывается из журнала: сначала видно «было и стало», запись только кнопкой.',
   ref: 'Всё, что настраивается один раз: статьи, правила разноски, счета и то, что есть у клиента.',
+  s1folder: 'Папка клиента в облаке: выписки, документы и рабочие Excel. Ссылку на папку указывают один раз, дальше она открывается в новой вкладке.',
   s1new: 'Этого листа в приложении пока нет. Он взят из 1С и будет сделан следующим шагом.' };
-const S1_TABNAME = { over: 'Что сделать по клиенту', ops: 'Операции', rec: 'Сверка остатков', piv: 'ДДС по выпискам', qs: 'Вопросы клиенту', chat: 'Переписка', tasks: 'Задачи', docs: 'Документы поставщиков', stock: 'Склад', zp: 'Зарплата', os: 'Основные средства', rep: 'Отчёты', pl: 'Обновить отчёт месяца', ref: 'Справочники', s1bank: 'Банковские выписки: все поступления и списания', s1kassa: 'Кассовые документы: приход и расход' };
+const S1_TABNAME = { over: 'Что сделать по клиенту', ops: 'Операции', rec: 'Сверка остатков', piv: 'ДДС по выпискам', qs: 'Вопросы клиенту', chat: 'Переписка', tasks: 'Задачи', docs: 'Документы поставщиков', stock: 'Склад', zp: 'Зарплата', os: 'Основные средства', rep: 'Отчёты', pl: 'Обновить отчёт месяца', ref: 'Справочники', s1folder: 'Папка клиента в облаке', s1bank: 'Банковские выписки: все поступления и списания', s1kassa: 'Кассовые документы: приход и расход' };
 function s1Bar(d) {
   const L = s1Def(d), sec = L.find(s => s[0] === FIN.s1.sec) || L[0], glav = sec[0] === 'glav' && FIN.tab === 'over' && !FIN.s1.sheet;
   if (FIN.tab === 's1') return `<div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])}</div>`;
