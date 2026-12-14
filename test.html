@@ -556,6 +556,7 @@
   .s1-h { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); font-weight: 600; margin: 4px 0 6px; } .s1-j tr.tot td { font-weight: 700; border-top: 1px solid var(--line); } .s1-j tr.s1-gap td { background: #FBE3DC; color: #1B1B1F; }
   .s1-warn { border-left: 3px solid #E36B4F; background: #FFF7F3; padding: 9px 13px; margin: 0 0 12px; border-radius: 0 8px 8px 0; color: #1B1B1F; } .s1-okb { border-left: 3px solid #14A08F; background: #EEF8F5; padding: 9px 13px; margin: 0 0 12px; border-radius: 0 8px 8px 0; color: #1B1B1F; }
   @media (min-width: 1000px) { html.s1c .toast { left: auto; right: 24px; bottom: 24px; max-width: 480px; z-index: 10005; box-shadow: 0 6px 24px rgba(0,0,0,.25); } }   /* сообщение «Сохранено» справа внизу, а не полосой под меню */
+  .s1-fl { margin-top: 8px; padding: 6px 9px; border-radius: 8px; font-size: 13px; cursor: pointer; } .s1-fl.ok { background: #EEF8F5; color: #0E7C6E; } .s1-fl.bad { background: #FBE3DC; color: #C0392B; font-weight: 600; } .s1-fl span { float: right; font-weight: 600; }
   .s1-pk-h { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .s1-pk-i b { font-weight: 500; color: var(--hint); }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
@@ -6672,7 +6673,7 @@ function s1J(kind) {
 function s1JLoad(force) {
   const j = FIN.s1j, code = FIN.cur; if (!force && j.code === code && (j.data || j.busy)) return;
   if (j.code !== code) { j.acc = ''; j.month = ''; j.nocat = false; } j.code = code; j.data = null; j.busy = true;
-  const done = x => { j.busy = false; if (j.code !== code) return; j.data = x; if (FIN.on && FIN.cur === code && (FIN.tab === 's1bank' || FIN.tab === 's1kassa' || FIN.tab === 's1x')) finDraw(); };
+  const done = x => { j.busy = false; if (j.code !== code) return; j.data = x; if (FIN.on && FIN.cur === code && (FIN.tab === 's1bank' || FIN.tab === 's1kassa' || FIN.tab === 's1x' || FIN.tab === 'over')) finDraw(); };
   apiFor(code, 'opsList', { status: 'all', full: true }).then(done).catch(e => done({ error: e.message }));
 }
 // s1 новые листы по макету 14.12.2026 (Арайлым «все»): обороты по статьям и счетам, карточка статьи и контрагента, контрагенты, регулярные платежи, прогноз денег, платёжный календарь, не подтверждено клиентом, личное.
@@ -6711,6 +6712,17 @@ function s1XReg(ops) {
     const cat = Object.keys(cats).sort((p, q) => cats[q] - cats[p])[0], per = Math.round(a.length / nM);
     return { who: k, sum: tot, day, cat, months: nM, per, loan: S1X_LOAN.test(cat + ' ' + k + ' ' + a.map(o => o.text || '').join(' ').slice(0, 400)), paid: (bm[cur] || []).reduce((t, o) => t - o.sum, 0), last: a.map(o => o.date).sort((p, q) => s1k(p) < s1k(q) ? 1 : -1)[0] }; })
     .filter(Boolean).filter(r => r.sum >= 5000).sort((p, q) => q.sum - p.sum);
+}
+function s1XForeMin(O) {
+  const bal = s1XBal(); if (!bal || !O || !O.length) return null;
+  const reg = s1XReg(O), sorted = O.map(o => o.date).sort((p, q) => s1k(p) < s1k(q) ? -1 : 1), end = s1dt(sorted[sorted.length - 1]), from = new Date(end); from.setDate(from.getDate() - 90);
+  const span = Math.max(7, Math.min(90, Math.round((end - s1dt(sorted[0])) / 864e5) + 1)), weeks = span / 7, w = O.filter(o => { const t = s1dt(o.date); return t > from && t <= end && !S1X_TR.test(o.cat || ''); });
+  const incW = w.reduce((s, o) => s + (o.sum > 0 ? o.sum : 0), 0) / weeks, expAll = w.reduce((s, o) => s - (o.sum < 0 ? o.sum : 0), 0), regM = reg.reduce((s, r) => s + r.sum, 0), otherW = Math.max(0, (expAll - regM * (span / 30.4)) / weeks);
+  const today = new Date(); today.setHours(0, 0, 0, 0); let b = bal.sum, min = b, minW = '';
+  for (let i = 0; i < 5; i++) { const a = new Date(today); a.setDate(a.getDate() + i * 7); const z = new Date(a); z.setDate(z.getDate() + 7); const z1 = new Date(z); z1.setDate(z1.getDate() - 1); let pay = otherW;
+    reg.forEach(r => { if (r.per > 1) { pay += r.sum * 7 / 30.4; return; } for (let t = new Date(a); t < z; t.setDate(t.getDate() + 1)) { const dim = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); if (t.getDate() === Math.min(r.day, dim)) pay += r.sum; } });
+    b = b + incW - pay; if (b < min) { min = b; minW = s1dd(a) + ' - ' + s1dd(z1); } }
+  return { min, minW };
 }
 function s1XHtml() {
   const X = FIN.s1x, ops = s1XOps(), d = FIN.data[FIN.cur] || {};
@@ -6848,13 +6860,14 @@ function s1GlavHtml(d) {
   const nF = Math.max(0, (d.opsNew || 0) - (d.opsSugg || 0)), nS = d.opsSugg || 0, docs = (d.wait || 0) + (d.err || 0), vyp = finChkHint(d).vyp, mb = d.checksMonth || {};
   const mDone = FIN_M.filter(([k]) => mb[k]).length, day = new Date().getDate(), late = day > 10 && mDone < FIN_M.length;
   const P = (c, t) => `<span class="s1-p ${c}">${t}</span>`, row = (t, sub, p, js) => `<div class="s1-row" onclick="${js}"><div><b>${t}</b><small>${sub}</small></div>${p}<span class="s1-go">Открыть ›</span></div>`;
+  s1JLoad(); const JO = s1XOps(), O = JO && !JO.error ? JO : null, noSum = O ? O.filter(o => !o.cat).reduce((s, o) => s + Math.abs(o.sum), 0) : 0, qs = d.questions || [], qSum = qs.reduce((s, q) => s + Math.abs(Number(q.sum) || 0), 0), qOld = qs.some(q => (q.days || 0) >= 3);
   const L = [];
-  if (nF) L.push(row(`Разнести ${nF} операций без статьи`, 'Раздел «Операции», «Без статьи»', P('u', 'срочно'), "FIN.s1={sec:'oper',sheet:'Без статьи',tab:'ops'};s1Go('ops','fresh')"));
+  if (nF) L.push(row(`Разнести ${nF} операций без статьи`, (noSum ? 'на сумму ' + money(Math.round(noSum)) + '. ' : '') + 'Раздел «Операции», «Без статьи»', P('u', 'срочно'), "FIN.s1={sec:'oper',sheet:'Без статьи',tab:'ops'};s1Go('ops','fresh')"));
   if (nS) L.push(row(`Проверить ${nS} операций с подсказкой`, 'Раздел «Операции», «С подсказкой: проверить»', P('t', 'сегодня'), "FIN.s1={sec:'oper',sheet:'С подсказкой: проверить',tab:'ops'};s1Go('ops','sugg')"));
   if (vyp[1] === 'bad') L.push(row('Загрузить свежую выписку', esc(vyp[0]) + '. Раздел «Банк и касса»', P('u', 'срочно'), "FIN.s1={sec:'bank',sheet:'Загрузить выписку',tab:'ops'};s1Go('ops','open')"));
   if (/не сходится/.test(d.recon || '')) L.push(row('Остаток не сходится', esc(d.recon) + '. Раздел «Банк и касса», «Сверка остатков»', P('t', 'сегодня'), "FIN.s1={sec:'bank',sheet:'Сверка остатков',tab:'rec'};s1Go('rec')"));
   if (docs) L.push(row(`Проверить ${docs} документов поставщиков`, 'Раздел «Покупки»', P('t', 'сегодня'), "FIN.s1={sec:'buy',sheet:'Документы поставщиков',tab:'docs'};s1Go('docs')"));
-  if (d.qOpen) L.push(row(`${d.qOpen} вопросов клиенту без ответа`, 'Раздел «Главное», «Вопросы клиенту»', P('n', 'ждём клиента'), "FIN.s1={sec:'glav',sheet:'Вопросы клиенту',tab:'qs'};s1Go('qs')"));
+  if (d.qOpen) L.push(row(`${d.qOpen} вопросов клиенту без ответа`, (qSum ? 'на сумму ' + money(Math.round(qSum)) + '. ' : '') + 'Лист «Не подтверждено клиентом»', P(qOld ? 't' : 'n', qOld ? 'ждём 3 дня и больше' : 'ждём клиента'), "FIN.s1.sec='glav';s1X('unconf')"));
   if (mDone < FIN_M.length) L.push(row(`Закрытие месяца: ${mDone} из ${FIN_M.length} шагов`, 'Срок отчёта 10 число', late ? P('u', 'просрочено') : P('n', 'в работе'), "s1Out('close')"));
   const todo = `<div class="s1-box"><div class="s1-h2">Что сделать</div>${L.join('') || '<div class="muted">Всё сделано ✓</div>'}</div>`;
   s1BalLoad(FIN.cur);
@@ -6863,13 +6876,15 @@ function s1GlavHtml(d) {
   const b = x && x.balances && Object.values(x.balances.reduce((m, a) => { if (!m[a.acc] || dk(a.to) >= dk(m[a.acc].to)) m[a.acc] = a; return m; }, {}));
   // как в макете: целые суммы без «тг», одна строка на счёт, 0 зелёным, разница красным, внизу «Всего»
   const n0 = v => v == null ? '-' : Math.round(v).toLocaleString('ru-RU').replace(/,/g, ' '), dc = v => v == null ? '' : Math.abs(v) < 0.5 ? ' class="ok"' : ' class="bad"';
+  const stale = t => { if (!t) return false; const x0 = new Date(); x0.setHours(0, 0, 0, 0); return (x0 - s1dt(t)) / 864e5 > 7; };
   const tS = b ? b.reduce((s, a) => s + (a.close || 0), 0) : 0, tC = b ? b.reduce((s, a) => s + (a.calc == null ? a.close || 0 : a.calc), 0) : 0, tD = b ? b.reduce((s, a) => s + (a.diff || 0), 0) : 0;
   const bal = !x ? '<div class="muted">Считаю…</div>' : x.error ? `<div class="muted">${esc(x.error)}</div>` : !b || !b.length ? '<div class="muted">Остатки появятся после загрузки выписки.</div>' :
-    `<table class="s1-m"><tr><th>Счёт</th><th>Выписка</th><th>Программа</th><th>Разница</th></tr>${b.map(a => `<tr><td title="${esc(a.acc)}${a.to ? ', выписка по ' + esc(a.to) : ''}">${esc(a.acc)}</td><td>${n0(a.close)}</td><td>${n0(a.calc)}</td><td${dc(a.diff)}>${n0(a.diff)}</td></tr>`).join('')}<tr class="t"><td>Всего</td><td>${n0(tS)}</td><td>${n0(tC)}</td><td${dc(tD)}>${n0(tD)}</td></tr></table>`;
+    `<table class="s1-m"><tr><th>Счёт</th><th>По дату</th><th>Выписка</th><th>Программа</th><th>Разница</th></tr>${b.map(a => `<tr><td title="${esc(a.acc)}${a.to ? ', выписка по ' + esc(a.to) : ''}">${esc(a.acc)}</td><td${stale(a.to) ? ' class="bad" title="Выписка старше недели: попросите свежую"' : ''}>${esc(String(a.to || '').slice(0, 5))}</td><td>${n0(a.close)}</td><td>${n0(a.calc)}</td><td${dc(a.diff)}>${n0(a.diff)}</td></tr>`).join('')}<tr class="t"><td>Всего</td><td></td><td>${n0(tS)}</td><td>${n0(tC)}</td><td${dc(tD)}>${n0(tD)}</td></tr></table>`;
   const wfBusy = FIN.wf && FIN.wf.code === FIN.cur && FIN.wf.busy;   // Арайлым 14.12.2026: на «Главном» кнопки «Обновить Excel» и «Папка клиента»
+  const fm = O && b && b.length ? s1XForeMin(O) : null, fore = !b || !b.length ? '' : !fm ? `<div class="s1-fl muted">Прогноз считаю…</div>` : `<div class="s1-fl ${fm.min < 0 ? 'bad' : 'ok'}" onclick="FIN.s1.sec='ruk';s1X('fore')">${fm.min < 0 ? `Денег не хватит на неделе ${fm.minW}: минус ${money(Math.round(-fm.min))}` : `На 5 недель денег хватает, самый низкий остаток ${money(Math.round(fm.min))}`} <span>Прогноз ›</span></div>`;
   const at = d.xlsAt || '', mm = d.month ? MONTHS[Number(d.month.split('-')[1]) - 1] : '';
-  const mon = `<div class="s1-box"><div class="s1-h2">${esc(mm)} коротко</div><div class="row"><span>Закрытие месяца</span><b>${mDone} из ${FIN_M.length}</b></div><div class="row"><span>Без статьи</span><b>${d.opsNew || 0}</b></div><div class="row"><span>Документы на проверке</span><b>${docs}</b></div><div class="row"><span>Последняя операция</span><b>${esc(String(d.lastOp || 'нет').slice(0, 10))}</b></div><div class="row"><span>Excel собран</span><b>${esc(at || 'ещё нет')}</b></div><div class="chips" style="margin:10px 0 0;padding:0"><button class="chip on" onclick="finWfMake()" ${wfBusy ? 'disabled' : ''}>${wfBusy ? 'Собираю… (~3 мин)' : 'Обновить Excel'}</button><button class="chip" onclick="finFolder()">📁 Папка клиента</button></div><div id="finFolderBox"></div></div>`;
-  return `<div class="s1-two">${todo}<div><div class="s1-box" style="margin-bottom:12px"><div class="s1-h2">Деньги на счетах</div>${bal}</div>${mon}</div></div>`;
+  const mon = `<div class="s1-box"><div class="s1-h2">${esc(mm)} коротко</div><div class="row"><span>Закрытие месяца</span><b>${mDone} из ${FIN_M.length}</b></div><div class="row"><span>Без статьи</span><b>${d.opsNew || 0}</b></div><div class="row"><span>Документы на проверке</span><b>${docs}</b></div><div class="row"><span>Последняя операция</span><b>${esc(String(d.lastOp || 'нет').slice(0, 10))}</b></div><div class="row"><span>Отчёт за месяц</span><b${mb.send ? ' style="color:var(--ok)"' : late ? ' style="color:var(--bad)"' : ''}>${mb.send ? 'отправлен ✓' : 'не отправлен'}</b></div><div class="row"><span>Excel собран</span><b>${esc(at || 'ещё нет')}</b></div><div class="chips" style="margin:10px 0 0;padding:0"><button class="chip on" onclick="finWfMake()" ${wfBusy ? 'disabled' : ''}>${wfBusy ? 'Собираю… (~3 мин)' : 'Обновить Excel'}</button><button class="chip" onclick="finFolder()">📁 Папка клиента</button><button class="chip" onclick="FIN.s1={sec:'glav',sheet:'Переписка',tab:'chat'};s1Go('chat')">✉ Написать клиенту</button></div><div id="finFolderBox"></div></div>`;
+  return `<div class="s1-two">${todo}<div><div class="s1-box" style="margin-bottom:12px"><div class="s1-h2">Деньги на счетах</div>${bal}${fore}</div>${mon}</div></div>`;
 }
 function s1NavHtml() {
   const code = finNavSectCode(), d = FIN.data[code] || {}, nm = code ? ((ME.clients || []).find(c => c.code === code) || {}).name || code : '';
