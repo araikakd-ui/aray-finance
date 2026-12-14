@@ -6573,17 +6573,25 @@ if (SEC1C) {
 if (SEC1C) { const finDraw0 = finDraw; finDraw = function () { finDraw0(); try { s1After(); } catch (e) { console.error(e); } }; }
 // s1 период в «ДДС по выпискам» (Арайлым 14.12.2026 «тут период как выбрать?»): свод рисует общий код по всем месяцам, здесь только прячем лишние столбцы и пересчитываем «Итого» по видимым
 function s1PivN() { const v = localStorage.getItem('esepdosS1PivN'); return v == null ? 6 : +v; }
-function s1PivSet(n) { try { localStorage.setItem('esepdosS1PivN', String(n)); } catch (e) {} finDraw(); }
+function s1PivR() { try { return JSON.parse(localStorage.getItem('esepdosS1PivR') || 'null'); } catch (e) { return null; } }
+function s1PivSet(n) { try { localStorage.setItem('esepdosS1PivN', String(n)); localStorage.removeItem('esepdosS1PivR'); } catch (e) {} finDraw(); }
+function s1PivRange() { const a = document.getElementById('s1PivA'), b = document.getElementById('s1PivB'); if (!a || !b) return; let x = +a.value, y = +b.value; if (x > y) { const t = x; x = y; y = t; }
+  try { localStorage.setItem('esepdosS1PivR', JSON.stringify({ a: a.options[x - 1].text, b: b.options[y - 1].text })); } catch (e) {} finDraw(); }
 function s1PivPeriod() {
   if (FIN.tab !== 'piv' || FIN.view !== 'panel') return; const t = $app.querySelector('.fin-piv table'); if (!t || !t.rows.length || t.rows[0].cells.length < 4 || t.rows[0].cells[0].textContent !== 'Статья') return;
-  const nM = t.rows[0].cells.length - 2, N = s1PivN(), show = N && N < nM ? N : nM, from = 1 + nM - show;
+  const nM = t.rows[0].cells.length - 2, names = [...t.rows[0].cells].slice(1, nM + 1).map(c => c.textContent.trim()), N = s1PivN(), R = s1PivR();
+  // свой период «с месяца по месяц», как в 1С; если его нет, последние N месяцев
+  let from = 1 + nM - (N && N < nM ? N : nM), to = nM, own = false;
+  if (R) { const i = names.indexOf(R.a), j = names.indexOf(R.b); if (i >= 0 && j >= i) { from = i + 1; to = j + 1; own = true; } }
+  const show = to - from + 1, part = show < nM;
   const num = c => { const x = parseFloat(c.textContent.replace(/[^0-9,.\-]/g, '').replace(',', '.')); return isNaN(x) ? 0 : x; };
   [...t.rows].forEach((r, i) => { if (r.cells.length !== nM + 2) { if (r.cells.length === 1) r.cells[0].colSpan = show + 2; return; }
-    let sum = 0; for (let k = 1; k <= nM; k++) { const hide = k < from; r.cells[k].style.display = hide ? 'none' : ''; if (!hide && i) sum += num(r.cells[k]); }
-    if (i && show < nM) r.cells[nM + 1].textContent = money(sum);
-    if (!i) r.cells[nM + 1].textContent = show < nM ? 'Итого за ' + show + ' мес.' : 'Итого'; });
-  if (document.getElementById('s1PivP')) return; const box = t.closest('.fin-piv');
-  box.insertAdjacentHTML('beforebegin', `<div id="s1PivP" class="chips" style="margin:6px 0 8px;align-items:center"><span class="muted" style="font-size:13px">Период:</span>` + [[1, 'Последний месяц'], [3, '3 месяца'], [6, '6 месяцев'], [12, '12 месяцев'], [0, 'Весь период (' + nM + ' мес.)']].filter(x => !x[0] || x[0] < nM).map(([n, tx]) => `<button class="chip ${(N && N < nM ? N : 0) === n ? 'on' : ''}" onclick="s1PivSet(${n})">${tx}</button>`).join('') + `</div>`);
+    let sum = 0; for (let k = 1; k <= nM; k++) { const hide = k < from || k > to; r.cells[k].style.display = hide ? 'none' : ''; if (!hide && i) sum += num(r.cells[k]); }
+    if (i && part) r.cells[nM + 1].textContent = money(sum);
+    if (!i) r.cells[nM + 1].textContent = part ? 'Итого за период' : 'Итого'; });
+  if (document.getElementById('s1PivP')) return; const box = t.closest('.fin-piv'), opt = sel => names.map((n, i) => `<option value="${i + 1}"${i + 1 === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  box.insertAdjacentHTML('beforebegin', `<div id="s1PivP" class="chips" style="margin:6px 0 8px;align-items:center"><span class="muted" style="font-size:13px">Период: с</span><select id="s1PivA" style="width:auto" onchange="s1PivRange()">${opt(from)}</select><span class="muted" style="font-size:13px">по</span><select id="s1PivB" style="width:auto" onchange="s1PivRange()">${opt(to)}</select>` +
+    [[1, 'Месяц'], [3, '3 месяца'], [6, '6 месяцев'], [12, 'Год'], [0, 'Весь период']].filter(x => !x[0] || x[0] < nM).map(([n, tx]) => `<button class="chip ${!own && (N && N < nM ? N : 0) === n ? 'on' : ''}" onclick="s1PivSet(${n})">${tx}</button>`).join('') + `</div>`);
 }
 function s1After() {
   if (!FIN.on) return;
