@@ -6533,7 +6533,7 @@ function s1PanelHtml(d) {
   const sec = s1Def(d).find(s => s[0] === FIN.s1.sec) || s1Def(d)[0];
   return `<div style="font-family:var(--serif);font-size:26px;margin:6px 0 4px">${esc(sec[1])}</div><div class="muted" style="margin-bottom:12px">Все листы раздела. Красная цифра: там есть работа. «Новое»: такого листа в приложении пока нет, сделаем следующим шагом.</div>` + s1Links(sec);
 }
-function s1NewHtml() { return `<div class="card muted" style="margin-top:8px"><b>${esc(FIN.s1.sheet)}</b><br>Этого листа в приложении пока нет. Он взят из 1С и будет сделан следующим шагом.</div>`; }
+function s1NewHtml() { return `<div class="muted" style="margin-top:4px">Скажите, что здесь должно быть, и лист сделаем.</div>`; }
 const S1_WHAT = {
   over: 'С этого листа начинается работа с клиентом. Сверху вниз: что горит, сколько денег на счетах, на каком шаге месяц.',
   'Банковские выписки: все поступления и списания': 'Все поступления и списания по счетам, как журнал «Банковские выписки» в 1С. Статью ставите прямо в строке.',
