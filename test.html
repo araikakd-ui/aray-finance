@@ -561,6 +561,16 @@
   .s1-pp { width: 100%; max-width: 620px; margin: 0; } .s1-ppy { display: flex; justify-content: center; align-items: center; gap: 26px; background: #FBE9A6; color: #1B1B1F; padding: 8px; border-radius: 8px; font-size: 17px; } .s1-ppy button { border: 1px solid #C9C0B5; background: #fff; border-radius: 7px; padding: 4px 16px; cursor: pointer; font: inherit; color: #1B1B1F; }
   .s1-ppg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; } .s1-ppg button { border: 1px solid #C9C0B5; background: #fff; color: #1B1B1F; border-radius: 7px; padding: 7px 4px; cursor: pointer; font: inherit; font-size: 13.5px; } .s1-ppg button.g { background: #E4DED6; } .s1-ppg button.on { background: #F5C400; border-color: #D9AE00; font-weight: 600; } .s1-ppg button:hover { border-color: #0F2440; }
   .s1-mv tr[data-a] { cursor: pointer; } .s1-mv tr[data-a]:hover td { background: var(--field); } .s1-mv td:last-child { white-space: nowrap; }
+  /* ширина меню слева: тянется за правую границу, двойное нажатие возвращает обычную (только test.html, html[data-s1nav] ставит s1NavInit) */
+  #s1Rz { display: none; }
+  @media (min-width: 1000px) {
+    html[data-s1nav] body.fin:has(#finNav:not([hidden])) { padding-left: calc(var(--fside, 0px) + var(--s1nav)); }
+    html[data-s1nav] #finNav { width: var(--s1nav); }
+    html[data-s1nav] body.fin:has(#finNav:not([hidden])) #s1Rz { display: block; position: fixed; top: 0; bottom: 0; left: calc(var(--fside, 0px) + var(--s1nav) - 5px); width: 10px; cursor: col-resize; z-index: 60; touch-action: none; }
+    #s1Rz::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .15s; }
+    #s1Rz:hover::after, #s1Rz.on::after { background: var(--coral); }
+    html.s1-rz, html.s1-rz * { cursor: col-resize !important; user-select: none !important; }
+  }
   .s1-plan { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 10px; } .s1-plan summary { cursor: pointer; color: var(--muted); font-size: 14px; } .s1-plan a { display: flex; justify-content: space-between; gap: 12px; padding: 6px 2px; cursor: pointer; color: var(--muted); } .s1-plan a:hover { color: inherit; } .s1-plan a small { opacity: .7; }
   .s1-jl { cursor: pointer; } .s1-jl:hover td { background: var(--field); }
   .s1-pk-h { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .s1-pk-i b { font-weight: 500; color: var(--hint); }
@@ -6491,11 +6501,28 @@ FIN.s1 = { sec: 'glav', sheet: '' };
 const S1_MID = ['Подотчёт: выдано и отчитались', 'Акты сверки с покупателями', 'Акты сверки с поставщиками', 'Инвентаризация'];
 function s1Size(code) { try { return (JSON.parse(localStorage.getItem('esepdosS1Size') || '{}')[code]) === 'mid' ? 'mid' : 'small'; } catch (e) { return 'small'; } }
 function s1SizeToggle() { let m = {}; try { m = JSON.parse(localStorage.getItem('esepdosS1Size') || '{}'); } catch (e) {} m[FIN.cur] = s1Size(FIN.cur) === 'mid' ? 'small' : 'mid'; try { localStorage.setItem('esepdosS1Size', JSON.stringify(m)); } catch (e) {} finDraw(); }
+// разделы, которые у малого бизнеса показываются, только если они есть у клиента; выбор хранится на тесте в localStorage esepdosS1Extra
+const S1_EXTRA = [['stock', 'Склад'], ['os', 'Основные средства'], ['pay', 'Зарплата и кадры'], ['pers', 'Личное']];
+function s1NavInit() { if (!SEC1C || document.getElementById('s1Rz')) return;
+  const root = document.documentElement, MIN = 200, MAX = 560, DEF = 320, set = w => { w = Math.max(MIN, Math.min(MAX, Math.round(w))); root.style.setProperty('--s1nav', w + 'px'); root.dataset.s1nav = '1'; return w; };
+  let w0 = DEF; try { w0 = Number(localStorage.getItem('esepdosS1Nav')) || DEF; } catch (e) {} set(w0);
+  const h = document.createElement('div'); h.id = 's1Rz'; h.title = 'Потяните, чтобы изменить ширину меню. Двойное нажатие: обычная ширина'; document.body.appendChild(h);
+  const save = w => { try { localStorage.setItem('esepdosS1Nav', String(w)); } catch (e) {} };
+  h.addEventListener('pointerdown', e => { e.preventDefault(); const nav = document.getElementById('finNav'), left = nav ? nav.getBoundingClientRect().left : 0; let w = w0; h.classList.add('on'); root.classList.add('s1-rz'); try { h.setPointerCapture(e.pointerId); } catch (x) {}
+    const mv = ev => { w = set(ev.clientX - left); }, up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.classList.remove('on'); root.classList.remove('s1-rz'); w0 = w; save(w); };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); });
+  h.addEventListener('dblclick', () => { w0 = set(DEF); save(DEF); }); }
+if (SEC1C) { if (document.body) s1NavInit(); else document.addEventListener('DOMContentLoaded', s1NavInit); }
+function s1ExtraOn(id, d) { const code = d.code || FIN.cur; let m = {}; try { m = JSON.parse(localStorage.getItem('esepdosS1Extra') || '{}')[code] || {}; } catch (e) {}
+  if (typeof m[id] === 'boolean') return m[id];
+  if (id === 'pay') { const O = code === FIN.cur ? s1XOps() : null; return !!(O && O.some(o => /^(зп|зарплат)/i.test(o.cat || ''))); }   // зарплата: показываем, если в операциях есть статьи зарплаты
+  return true; }   // склад, ОС и личное сервер уже отдаёт только тем, у кого они есть
+function s1ExtraToggle(id) { const d = FIN.data[FIN.cur] || {}; let m = {}; try { m = JSON.parse(localStorage.getItem('esepdosS1Extra') || '{}'); } catch (e) {} const c = m[FIN.cur] = m[FIN.cur] || {}; c[id] = !s1ExtraOn(id, d); try { localStorage.setItem('esepdosS1Extra', JSON.stringify(m)); } catch (e) {} finDraw(); }
 function s1Def(d) {
   const small = s1Size(d.code || FIN.cur) !== 'mid';
   const nF = Math.max(0, (d.opsNew || 0) - (d.opsSugg || 0)), nS = d.opsSugg || 0, docs = (d.wait || 0) + (d.err || 0), q = d.qOpen || 0, tk = (d.tasksLate || 0), rec = /не сходится/.test(d.recon || '') ? 1 : 0;
   const G = (t, o) => `s1Go('${t}'${o ? `,'${o}'` : ''})`, X = t => `s1Out('${t}')`, N = k => `s1X('${k}')`, CLOSE = "s1Out('close')", FOLD = 's1Folder()', RULES = "s1Go('ops','rules')", J = k => `s1J('${k}')`;
-  return [
+  let L = [
     ['glav', 'Главное', [
       ['Работа по клиенту', [['Что сделать по клиенту', G('over')], ['Сроки налогов и отчётов', null]]],
       ['Связь с клиентом', [['Вопросы клиенту', G('qs'), q], ['Не подтверждено клиентом', N('unconf')], ['Переписка', G('chat'), d.chatNew || 0], ['Задачи', G('tasks'), tk], ['Как видит собственник', 'finViewOwner()', 0, 'act']]]]],   // папка клиента на «Главном» кнопкой сверху, в списке листов внизу её больше нет
@@ -6538,6 +6565,19 @@ function s1Def(d) {
   ].filter(s => !(s[3] === 'alt' && d.alt === false) && !(s[3] === 'os' && d.os === false) && !(s[3] === 'pers' && !d.personal))
    .map(s => [s[0], s[1], s[2].map(g => [g[0], g[1].filter(l => !(small && S1_MID.indexOf(l[0]) >= 0) && !(d.alt === false && l[1] && FIN_NOALT_HIDE.some(k => l[1].indexOf("s1Go('" + k + "'") >= 0)))]).filter(g => g[1].length)])
    .filter(s => s[2].length);   // пустой раздел не показываем
+  const SZ = ['Размер бизнеса: ' + (small ? 'малый' : 'средний') + ' (нажмите, чтобы сменить)', 's1SizeToggle()', 0, 'act'], refS = L.find(s => s[0] === 'ref');
+  if (refS && refS[2][0]) refS[2][0][1].push(SZ);   // переключатель размера на видном месте, в «Справочниках»
+  if (!small) return L;
+  // малый бизнес (Арайлым 14.12.2026 «делай да для малого бизнеса меню»): 6 разделов; «Руководителю», «Продажи», «Покупки» убраны, их листы в «Отчётах» и «Операциях»; склад, ОС, зарплата и личное по галочке
+  const sec = id => L.find(s => s[0] === id), grp = id => (sec(id) || [0, 0, []])[2], flat = id => grp(id).reduce((a, g) => a.concat(g[1]), []);
+  const rp = sec('rep'), op = sec('oper'), adm = sec('adm');
+  if (rp) { rp[2] = grp('ruk').concat(rp[2]); const sl = flat('sales').filter(l => !/^Счета и акты/.test(l[0])); if (sl.length) rp[2].push(['Продажи', sl]); }
+  if (op) { const dl = flat('buy').concat(flat('sales').filter(l => /^Счета и акты/.test(l[0]))); if (dl.length) op[2].splice(1, 0, ['Документы и расчёты', dl]); }
+  const has = S1_EXTRA.filter(e => sec(e[0]));
+  if (adm && has.length) adm[2].splice(1, 0, ['Разделы в меню: что есть у клиента', has.map(e => [e[1] + ': ' + (s1ExtraOn(e[0], d) ? 'показан (нажмите, чтобы скрыть)' : 'скрыт (нажмите, чтобы показать)'), "s1ExtraToggle('" + e[0] + "')", 0, 'act'])]);
+  L = L.filter(s => ['ruk', 'sales', 'buy'].indexOf(s[0]) < 0 && !(S1_EXTRA.some(e => e[0] === s[0]) && !s1ExtraOn(s[0], d)));
+  const mp = { ruk: 'rep', sales: 'rep', buy: 'oper' }; if (FIN.s1 && mp[FIN.s1.sec] && (d.code || FIN.cur) === FIN.cur) FIN.s1.sec = mp[FIN.s1.sec];   // старые ссылки на убранные разделы ведут в новый
+  return L;
 }
 const s1N = s => s[2].reduce((a, g) => a + g[1].reduce((b, l) => b + (typeof l[2] === 'number' ? l[2] : 0), 0), 0);
 const s1One = sec => { const a = sec[2].reduce((x, g) => x.concat(g[1]), []); return a.length === 1 && !!a[0][1] && a[0][3] !== 'act'; };   // в разделе один готовый лист: открываем его сразу
@@ -6992,7 +7032,7 @@ function s1GlavHtml(d) {
   if (nS) L.push(row(`Проверить ${nS} ${s1pl(nS, 'операцию', 'операции', 'операций')} с подсказкой`, 'Раздел «Операции», «С подсказкой: проверить»', P('t', 'сегодня'), "FIN.s1={sec:'oper',sheet:'С подсказкой: проверить',tab:'ops'};s1Go('ops','sugg')"));
   if (vyp[1] === 'bad') L.push(row('Загрузить свежую выписку', esc(vyp[0]) + '. Раздел «Банк и касса»', P('u', 'срочно'), "FIN.s1={sec:'bank',sheet:'Загрузить выписку',tab:'ops'};s1Go('ops','open')"));
   if (/не сходится/.test(d.recon || '')) L.push(row('Остаток не сходится', esc(d.recon) + '. Раздел «Банк и касса», «Сверка остатков»', P('t', 'сегодня'), "FIN.s1={sec:'bank',sheet:'Сверка остатков',tab:'rec'};s1Go('rec')"));
-  if (docs) L.push(row(`Проверить ${docs} ${s1pl(docs, 'документ', 'документа', 'документов')} поставщиков`, 'Раздел «Покупки»', P('t', 'сегодня'), "FIN.s1={sec:'buy',sheet:'Документы поставщиков',tab:'docs'};s1Go('docs')"));
+  if (docs) L.push(row(`Проверить ${docs} ${s1pl(docs, 'документ', 'документа', 'документов')} поставщиков`, s1Size(FIN.cur) === 'mid' ? 'Раздел «Покупки»' : 'Раздел «Операции»', P('t', 'сегодня'), "FIN.s1={sec:'buy',sheet:'Документы поставщиков',tab:'docs'};s1Go('docs')"));
   if (d.qOpen) L.push(row(`${d.qOpen} ${s1pl(d.qOpen, 'вопрос', 'вопроса', 'вопросов')} клиенту без ответа`, (qSum ? 'на сумму ' + money(Math.round(qSum)) + '. ' : '') + 'Лист «Не подтверждено клиентом»', P(qOld ? 't' : 'n', qOld ? 'ждём 3 дня и больше' : 'ждём клиента'), "FIN.s1.sec='glav';s1X('unconf')"));
   if (mDone < FIN_M.length) L.push(row(`Закрытие месяца: ${mDone} из ${FIN_M.length} шагов`, 'Срок отчёта 10 число', late ? P('u', 'просрочено') : P('n', 'в работе'), "s1Out('close')"));
   const todo = `<div class="s1-box"><div class="s1-h2">Что сделать</div>${L.join('') || '<div class="muted">Всё сделано ✓</div>'}</div>`;
@@ -7015,11 +7055,11 @@ function s1GlavHtml(d) {
 }
 function s1NavHtml() {
   const code = finNavSectCode(), d = FIN.data[code] || {}, nm = code ? ((ME.clients || []).find(c => c.code === code) || {}).name || code : '';
-  const open = (FIN.view === 'panel' && FIN.cur === code) || (FIN.view === 'close' && !!FIN.s1close && FIN.s1close.code === code), secOn = FIN.view === 'close' && FIN.s1close ? FIN.s1close.sec : FIN.s1.sec;
+  const open = (FIN.view === 'panel' && FIN.cur === code) || (FIN.view === 'close' && !!FIN.s1close && FIN.s1close.code === code);
   const head = (code ? `<div class="fn-cn" title="${esc(nm)}" onclick="finPickOpen()">🏢 ${esc(nm)} ▾</div>` : `<div class="fn-cn" onclick="finPickOpen()">Выберите клиента ▾</div>`) +
     (code ? `<input class="s1-q" id="s1Q" placeholder="Найти лист" autocomplete="off" value="${esc(FIN.s1q || '')}" oninput="s1Find(this.value)" onblur="setTimeout(s1FindOff,250)"><div id="s1QR"></div>` : '');
   if (code && s1Inv(code)) return head.replace(/<input class="s1-q"[\s\S]*$/, '') + `<div class="muted" style="padding:6px 12px;font-size:13px">Клиент «только счета»: учёта и разделов нет.</div><div class="fn-s" onclick="finGo('home')">Открыть счета</div>`;
-  const L = s1Def(d);
+  const L = s1Def(d), secOn = FIN.view === 'close' && FIN.s1close ? FIN.s1close.sec : FIN.s1.sec;   // после s1Def: у малого бизнеса он переводит убранный раздел в новый
   return head + L.map((s, i) => { const n = code && !d.error ? s1N(s) : 0;
     return `${i === L.length - 1 ? '<div class="s1-line"></div>' : ''}<div class="fn-s${!code ? ' off' : ''}${open && secOn === s[0] ? ' on' : ''}" onclick="${code ? `s1Sec('${s[0]}','${esc(code)}')` : 'finPickOpen()'}">${s[1]}${n ? `<span class="s1-n">${n > 99 ? '99+' : n}</span>` : ''}</div>`; }).join('');
 }
