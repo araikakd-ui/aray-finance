@@ -6588,7 +6588,8 @@ function s1Def(d) {
 }
 const s1N = s => s[2].reduce((a, g) => a + g[1].reduce((b, l) => b + (typeof l[2] === 'number' ? l[2] : 0), 0), 0);
 const s1One = sec => { const a = sec[2].reduce((x, g) => x.concat(g[1]), []); return a.length === 1 && !!a[0][1] && a[0][3] !== 'act'; };   // в разделе один готовый лист: открываем его сразу
-function s1Sec(id, code) { FIN.s1h = []; if (code) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; } FIN.s1close = null; FIN.s1 = { sec: id, sheet: '', tab: id === 'glav' ? 'over' : 's1' }; FIN.tab = id === 'glav' ? 'over' : 's1'; finDraw(); window.scrollTo(0, 0);
+function s1Sec(id, code) { if (s1Inv(code || FIN.cur)) id = 'glav';   // клиент «только счета»: листов финансов нет, остаётся карточка «Открыть счета»
+  FIN.s1h = []; if (code) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; } FIN.s1close = null; FIN.s1 = { sec: id, sheet: '', tab: id === 'glav' ? 'over' : 's1' }; FIN.tab = id === 'glav' ? 'over' : 's1'; finDraw(); window.scrollTo(0, 0);
   const sec = s1Def(FIN.data[FIN.cur] || {}).find(s => s[0] === id); if (sec && id !== 'glav' && s1One(sec)) s1Open(0, 0); }
 function s1Go(t, o, label) {
   if (label != null) FIN.s1.sheet = label;
@@ -6707,6 +6708,7 @@ function s1FindGo(id, i, j) { const code = finNavSectCode(); if (!code) return; 
 // s1 «Папка клиента в облаке»: ссылка есть, открываем папку; ссылки нет, открываем лист, где её указать
 function s1Folder() { FIN.tab = FIN.s1.tab = 's1folder'; finDraw(); finFolder(1); window.scrollTo(0, 0); }
 function s1Open(i, j, k) {   // нажали лист в разделе
+  if (s1Inv(FIN.cur)) return;   // у клиента «только счета» листы не открываются ни из меню, ни поиском
   FIN.s1h = [];
   const d = FIN.data[FIN.cur] || {}, sec = s1Def(d).find(s => s[0] === FIN.s1.sec), l = sec && sec[2][i] && sec[2][i][1][j]; if (!l) return;
   if (l[3] === 'act') { new Function(l[1])(); return; }   // действие (скачать, показать как у собственника): лист не меняем
