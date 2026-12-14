@@ -6764,7 +6764,7 @@ function s1XBal() { const r = FIN.rec, bl = (r.code === FIN.cur && r.data && r.d
   return { sum: a.reduce((s, b) => s + (b.close != null ? b.close : b.calc || 0), 0), to: a.map(b => b.to).sort((p, q) => s1k(p) < s1k(q) ? -1 : 1)[0], n: a.length }; }
 // повторяющиеся платежи: один получатель в двух и больше из четырёх последних месяцев с операциями
 function s1XReg(ops) {
-  const out = ops.filter(o => o.sum < 0 && !S1X_TR.test(o.cat || '') && !/^перевод собственных|своего счета|свой счет/i.test(o.text || '')), ms = [...new Set(ops.map(o => s1ym(o.date)))].sort().reverse(), cur = ms[0], lastM = ms.slice(0, 4), g = {};
+  const out = ops.filter(o => o.sum < 0 && !S1X_TR.test(o.cat || '') && !/^не учитывать/i.test(o.cat || '') && !/^перевод собственных|своего счета|свой счет/i.test(o.text || '')), ms = [...new Set(ops.map(o => s1ym(o.date)))].sort().reverse(), cur = ms[0], lastM = ms.slice(0, 4), g = {};
   out.filter(o => lastM.indexOf(s1ym(o.date)) >= 0).forEach(o => { const k = s1Cp(o) + '|' + s1Tk(o); (g[k] = g[k] || []).push(o); });
   return Object.keys(g).map(k => { const a = g[k], bm = {}; a.forEach(o => { const m = s1ym(o.date); (bm[m] = bm[m] || []).push(o); });
     const nM = Object.keys(bm).length; if (nM < 2) return null;
