@@ -6772,7 +6772,7 @@ FIN.s1j = { code: '', data: null, kind: 'bank', acc: '', month: '', nocat: false
 const S1_CASH = /касс|налич/i, S1_WRITE = /test-api/.test(API_URL);   // статью в строке журнала даём ставить только на тестовой базе (/test/), на test.html журнал только показывает
 if (SEC1C && S1_WRITE) { const s1ApiFor0 = apiFor; apiFor = function (code, action, data) {   // обёртка: общий экран «Операции» сам про поиск не знает
   if (action === 'opsList' && data && !data.full && 'status' in data) { const k = [code, data.status, data.month, FIN.s1oq || ''].join('|'); if (k !== FIN.s1okey) { FIN.s1okey = k; FIN.s1off = 0; }
-    data = Object.assign({}, data, { q: String(FIN.s1oq || '').trim(), offset: FIN.s1off || 0, limit: 400 }); }
+    data = Object.assign({}, data, { q: String(FIN.s1oq || '').trim(), offset: FIN.s1off || 0, limit: 100 }); }   // по 100 операций на странице: 400 давали 800 списков и 19 тыс. вариантов
   return s1ApiFor0.call(this, code, action, data); }; }
 // ---- s1 рабочие листы (только тестовая база, S1_WRITE): основные средства, склад, сотрудники. Общие функции листов оборачиваются, сами не меняются.
 FIN.s1w = { os: null, st: null, refs: null, card: null, staff: null, sf: null };
@@ -6951,7 +6951,7 @@ function s1RuleFind() { const root = document.getElementById('app'), h = root &&
 function s1RuleGo(v) { FIN.s1rq = v || ''; const q = FIN.s1rq.trim().toLowerCase(), i = document.getElementById('s1RQ'), n = document.getElementById('s1RQn'); if (!i) return; let all = 0, hit = 0;
   [...i.closest('.s1-rq').parentNode.querySelectorAll('.fin-item')].forEach(e => { if (!(i.compareDocumentPosition(e) & 4)) return; all++; const ok = !q || e.textContent.toLowerCase().includes(q); e.style.display = ok ? 'flex' : 'none'; if (ok) hit++; });
   if (n) n.textContent = q ? 'найдено ' + hit + ' из ' + all : ''; }
-function s1OpPage(d) { FIN.s1off = Math.max(0, (FIN.s1off || 0) + d * 400); finOpsLoad(true); window.scrollTo(0, 0); }
+function s1OpPage(d) { FIN.s1off = Math.max(0, (FIN.s1off || 0) + d * 100); finOpsLoad(true); window.scrollTo(0, 0); }
 function s1JSave(id) {
   const s = $app.querySelector(`select[data-j="${CSS.escape(id)}"]`), cat = s ? s.value.trim() : '', code = FIN.cur; if (!cat || cat === '__new') { toast('Выберите статью'); return; }
   apiFor(code, 'opsSet', { ids: [id], category: cat, learn: true }).then(r => { toast(r.same ? `Сохранено. Такие же платежи (${r.same}) тоже разнесены` : 'Сохранено'); s1JLoad(1); finDraw(); }).catch(e => toast('Не сохранилось: ' + e.message));
