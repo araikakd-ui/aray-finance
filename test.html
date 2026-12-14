@@ -526,7 +526,21 @@
   .s1-g a:hover { background: var(--field); }
   .s1-g a b { background: var(--coral); color: #fff; border-radius: 9px; font-size: 12px; padding: 1px 8px; }
   .s1-nw { font-style: normal; font-size: 11px; color: var(--hint); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
-  .s1-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+  .s1-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }
+  .s1-crumb { font-size: 13px; color: var(--hint); margin: 2px 0 4px; }
+  .s1-crumb b { color: var(--text); }
+  .s1-title { font-family: var(--serif); font-size: 26px; margin: 2px 0 6px; }
+  .s1-what { background: var(--field); border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-size: 14px; }
+  .s1-two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .s1-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .s1-box .row { padding: 5px 0; }
+  .s1-h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); font-weight: 700; margin-bottom: 8px; }
+  .s1-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .s1-row:first-of-type { border-top: 0; }
+  .s1-row > div { flex: 1; } .s1-row small { display: block; color: var(--hint); font-size: 12.5px; margin-top: 2px; }
+  .s1-go { color: var(--coral); font-weight: 600; white-space: nowrap; font-size: 14px; }
+  .s1-p { font-size: 11.5px; border-radius: 8px; padding: 2px 8px; white-space: nowrap; font-weight: 600; }
+  .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
 </head>
 <body>
@@ -5281,10 +5295,10 @@ function finDraw() {
         <textarea id="ftText" rows="2" placeholder="что сделать" style="width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"></textarea>
         <div class="chips" style="margin-top:6px"><button class="chip on" onclick="finTaskAdd()">Поставить</button></div><div class="muted">Сотруднику придёт сообщение в Telegram (если клиент не на паузе).</div></div>`;
     if (SEC1C) { if (FIN.tab === 's1') body = s1PanelHtml(d); if (FIN.tab === 's1new') body = s1NewHtml();
-      if (FIN.tab === 'over' && FIN.s1.sec === 'glav' && !FIN.s1.sheet) body += `<h2>Ещё в разделе «Главное»</h2>` + s1Links(s1Def(d).find(x => x[0] === 'glav'), true); }   // s1 тест
+      if (FIN.tab === 'over' && FIN.s1.sec === 'glav' && !FIN.s1.sheet && S1DESK()) body = s1GlavHtml(d) + body.replace(/^<div class="fin-k">[\s\S]*?<\/div><\/div>/, '') + `<h2>Ещё в разделе «Главное»</h2>` + s1Links(s1Def(d).find(x => x[0] === 'glav'), true); }   // s1 тест
     right = `<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:18px">${esc(d.name)}</b><span style="display:flex;gap:8px;align-items:center"><button class="chip fin-wbtn" onclick="finWide()">${FIN.wide ? 'Показать список клиентов' : 'Во всю ширину'}</button><span class="fb ${st[1]}">${esc(st[0])}</span></span></div>
       ${d.paused ? '<div class="muted" style="margin-bottom:8px">Клиент на паузе: сотрудники сейчас не присылают документы.</div>' : ''}
-      ${SEC1C && S1DESK() ? (FIN.tab === 'over' && FIN.s1.sec === 'glav' && !FIN.s1.sheet ? finPultHtml(d) : '') + s1Bar(d) : finPultHtml(d) + finSectHtml(tabs)}${body}</div>`;
+      ${SEC1C && S1DESK() ? s1Bar(d) : finPultHtml(d) + finSectHtml(tabs)}${body}</div>`;
   }
   $app.innerHTML = finHead + `
     <div class="fin-grid${FIN.wide ? ' wide' : ''}"><div>${left}</div><div>${right}</div></div>`;
@@ -6420,11 +6434,12 @@ const FIN_NAV_BG = ['boss', 'team', 'leads', 'agents', 'manage'];   // v226 гр
 function finNavDraw() {
   const n = document.getElementById('finNav'); if (!n) return;
   n.hidden = !FIN.on;
-  const dc = deskCfg(BOSS() ? 'admin' : 'fin'), show = dc.nav.filter(x => x.on).map(x => x.k);   // v141 конструктор столов; v120 у руководителя всегда своё меню
+  const dc = deskCfg(BOSS() ? 'admin' : 'fin'), show0 = dc.nav.filter(x => x.on).map(x => x.k);
+  const s1 = SEC1C && S1DESK() && !finBossMode() && !!finNavSectCode(), show = s1 ? show0.filter(k => FIN_NAV_BG.indexOf(k) >= 0).concat(['today', 'clients']) : show0;   // s1 тест: при открытом клиенте сверху только «Сегодня» и «Клиенты»   // v141 конструктор столов; v120 у руководителя всегда своё меню
   let cur = finNavCur(); if (show.indexOf(cur) < 0) cur = BOSS() && FIN_BOSS_VIEWS.indexOf(cur) >= 0 ? 'boss' : show.indexOf('ops') >= 0 && cur === 'bank' ? 'ops' : cur;
   n.querySelectorAll('button').forEach(b => { b.hidden = show.indexOf(b.dataset.fv) < 0; b.style.order = show.indexOf(b.dataset.fv) + (FIN_NAV_BG.indexOf(b.dataset.fv) >= 0 ? 101 : 1); b.classList.toggle('on', b.dataset.fv === cur); const it = dc.nav.find(x => x.k === b.dataset.fv); if (it) deskLabel(b, it.label || it.def); });
   n.querySelectorAll('.fn-gc').forEach(h => { h.hidden = finBossMode(); });
-  n.querySelectorAll('.fn-g:not(.fn-gc)').forEach(h => { const g = h.dataset.g === 'boss'; h.hidden = !show.some(k => (FIN_NAV_BG.indexOf(k) >= 0) === g); h.style.order = g ? 100 : 0; });   // v226 меню слева: сначала финансист, ниже руководитель
+  n.querySelectorAll('.fn-g:not(.fn-gc)').forEach(h => { const g = h.dataset.g === 'boss'; h.hidden = !show.some(k => (FIN_NAV_BG.indexOf(k) >= 0) === g); h.style.order = g ? 100 : 0; if (!g) h.textContent = s1 ? 'Все клиенты' : 'Финансист'; });   // v226 меню слева: сначала финансист, ниже руководитель
   const fs = document.getElementById('finNavSect'); if (fs) fs.innerHTML = finNavSectHtml();   // v226 разделы клиента как в 1С (компьютер)
   const ln = document.getElementById('finLeadNb'); if (ln) { ln.hidden = !LEAD_NEW; ln.textContent = LEAD_NEW; }
   const acc = (ME && ME.clients || []).map(c => FIN.data[c.code]).filter(d => d && !d.error && d.mode !== 'invoices');
@@ -6496,7 +6511,7 @@ function s1Def(d) {
    .map(s => [s[0], s[1], s[2].map(g => [g[0], g[1].filter(l => !(d.alt === false && l[1] && FIN_NOALT_HIDE.some(k => l[1].indexOf("s1Go('" + k + "'") >= 0)))]).filter(g => g[1].length)]);
 }
 const s1N = s => s[2].reduce((a, g) => a + g[1].reduce((b, l) => b + (typeof l[2] === 'number' ? l[2] : 0), 0), 0);
-function s1Sec(id, code) { if (code) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; } FIN.s1 = { sec: id, sheet: '' }; FIN.tab = id === 'glav' ? 'over' : 's1'; finDraw(); window.scrollTo(0, 0); }
+function s1Sec(id, code) { if (code) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; } FIN.s1 = { sec: id, sheet: '', tab: id === 'glav' ? 'over' : 's1' }; FIN.tab = id === 'glav' ? 'over' : 's1'; finDraw(); window.scrollTo(0, 0); }
 function s1Go(t, o, label) {
   if (label != null) FIN.s1.sheet = label;
   if (o === 'rules') { FIN.ops.rules = true; t = 'ops'; } else if (o) { FIN.ops.rules = false; FIN.ops.status = o; }
@@ -6506,6 +6521,7 @@ function s1Out(t) { if (t === 'close') { FIN.view = 'close'; FIN.close.code = FI
 function s1Open(i, j, k) {   // нажали лист в разделе
   const d = FIN.data[FIN.cur] || {}, sec = s1Def(d).find(s => s[0] === FIN.s1.sec), l = sec && sec[2][i] && sec[2][i][1][j]; if (!l) return;
   FIN.s1.sheet = l[0];
+  const mt = l[1] && l[1].match(/s1Go\('(\w+)'/); FIN.s1.tab = !l[1] ? 's1new' : mt ? mt[1] : '';
   if (!l[1]) { FIN.tab = 's1new'; finDraw(); window.scrollTo(0, 0); return; }
   if (/^s1Go/.test(l[1])) { const m = l[1].match(/s1Go\('(\w+)'(?:,'(\w+)')?\)/); s1Go(m[1], m[2] || (m[1] === 'ops' ? 'open' : '')); } else new Function(l[1])();
 }
@@ -6518,10 +6534,62 @@ function s1PanelHtml(d) {
   return `<div style="font-family:var(--serif);font-size:26px;margin:6px 0 4px">${esc(sec[1])}</div><div class="muted" style="margin-bottom:12px">Все листы раздела. Красная цифра: там есть работа. «Новое»: такого листа в приложении пока нет, сделаем следующим шагом.</div>` + s1Links(sec);
 }
 function s1NewHtml() { return `<div class="card muted" style="margin-top:8px"><b>${esc(FIN.s1.sheet)}</b><br>Этого листа в приложении пока нет. Он взят из 1С и будет сделан следующим шагом.</div>`; }
+const S1_WHAT = {
+  over: 'С этого листа начинается работа с клиентом. Сверху вниз: что горит, сколько денег на счетах, на каком шаге месяц.',
+  'Банковские выписки: все поступления и списания': 'Все поступления и списания по счетам, как журнал «Банковские выписки» в 1С. Статью ставите прямо в строке.',
+  ops: 'Все деньги клиента одной таблицей. Ставите статью и жмёте ✓. Неясное отправляете вопросом клиенту кнопкой «?».',
+  rec: 'Остаток по выписке банка против остатка по программе, по каждому счёту и месяцу. Разница должна быть 0.',
+  piv: 'Деньги по выпискам по статьям и месяцам: сколько пришло и ушло. Нажмите сумму, откроются операции.',
+  qs: 'Что спросили у собственника и что он ответил. Ответ приходит сюда же.',
+  chat: 'Переписка с клиентом: сообщения приходят и уходят в Telegram.',
+  tasks: 'Задачи сотрудникам клиента: кому, что и к какому сроку. Сотруднику приходит сообщение.',
+  docs: 'Чеки и накладные, которые сфотографировал сотрудник. Проверяете сумму и поставщика, утверждаете.',
+  stock: 'Что лежит на складе и на какую сумму. Приход идёт из документов поставщиков, списание по техкартам услуг.',
+  zp: 'Начислено каждому за месяц, сколько уже выдано и сколько осталось.',
+  os: 'Оборудование и мебель дороже порога. Амортизация попадает в ОПиУ каждый месяц сама.',
+  rep: 'Все отчёты клиента в одном месте: когда собраны и где лежат. Рабочие файлы собираются сами, отчёт собственнику только кнопкой.',
+  pl: 'Отчёт за месяц пересчитывается из журнала: сначала видно «было и стало», запись только кнопкой.',
+  ref: 'Всё, что настраивается один раз: статьи, правила разноски, счета и то, что есть у клиента.',
+  s1new: 'Этого листа в приложении пока нет. Он взят из 1С и будет сделан следующим шагом.' };
+const S1_TABNAME = { over: 'Что сделать по клиенту', ops: 'Операции', rec: 'Сверка остатков', piv: 'ДДС по выпискам', qs: 'Вопросы клиенту', chat: 'Переписка', tasks: 'Задачи', docs: 'Документы поставщиков', stock: 'Склад', zp: 'Зарплата', os: 'Основные средства', rep: 'Отчёты', pl: 'Обновить отчёт месяца', ref: 'Справочники' };
 function s1Bar(d) {
-  const sec = s1Def(d).find(s => s[0] === FIN.s1.sec) || s1Def(d)[0], onPanel = FIN.tab === 's1' || (sec[0] === 'glav' && FIN.tab === 'over' && !FIN.s1.sheet);
-  if (onPanel) return '';
-  return `<div class="s1-bar"><button class="chip" onclick="s1Sec('${sec[0]}')">‹ ${esc(sec[1])}: все листы</button><span class="muted">${esc(sec[1])} › <b>${esc(FIN.s1.sheet || '')}</b></span></div>`;
+  const L = s1Def(d), sec = L.find(s => s[0] === FIN.s1.sec) || L[0], glav = sec[0] === 'glav' && FIN.tab === 'over' && !FIN.s1.sheet;
+  if (FIN.tab === 's1') return `<div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])}</div>`;
+  if (FIN.s1.tab !== FIN.tab && FIN.tab !== 's1new' && !glav) FIN.s1.sheet = S1_TABNAME[FIN.tab] || '';   // открыли лист не из меню (плитка, кнопка)
+  const t = glav ? 'Главное: что сделать по клиенту' : FIN.s1.sheet, w = S1_WHAT[FIN.s1.sheet] || S1_WHAT[FIN.tab] || '';
+  return (glav ? '' : `<div class="s1-bar"><button class="chip" onclick="s1Sec('${sec[0]}')">‹ ${esc(sec[1])}: все листы</button></div>`) +
+    `<div class="s1-crumb">Клиенты › <b>${esc(d.name || '')}</b> › ${esc(sec[1])}${glav ? '' : ' › ' + esc(t)}</div><div class="s1-title">${esc(t)}</div>` +
+    (w ? `<div class="s1-what"><b>Что здесь делать.</b> ${esc(w)}</div>` : '');
+}
+// s1 «Главное» по макету: слева что сделать, справа деньги на счетах и месяц коротко; ниже чек-листы недели и месяца
+function s1BalLoad(code) {
+  const r = FIN.rec; if (r.code === code && (r.data || r.s1busy)) return;
+  r.code = code; r.data = null; r.month = ''; r.s1busy = true;
+  apiFor(code, 'jourCheck', { month: '' }).then(x => { r.s1busy = false; if (r.code !== code) return; r.data = x; if (FIN.on && FIN.cur === code && (FIN.tab === 'over' || FIN.tab === 'rec')) finDraw(); })
+    .catch(e => { r.s1busy = false; r.data = { error: e.message }; });
+}
+function s1GlavHtml(d) {
+  const nF = Math.max(0, (d.opsNew || 0) - (d.opsSugg || 0)), nS = d.opsSugg || 0, docs = (d.wait || 0) + (d.err || 0), vyp = finChkHint(d).vyp, mb = d.checksMonth || {};
+  const mDone = FIN_M.filter(([k]) => mb[k]).length, day = new Date().getDate(), late = day > 10 && mDone < FIN_M.length;
+  const P = (c, t) => `<span class="s1-p ${c}">${t}</span>`, row = (t, sub, p, js) => `<div class="s1-row" onclick="${js}"><div><b>${t}</b><small>${sub}</small></div>${p}<span class="s1-go">Открыть ›</span></div>`;
+  const L = [];
+  if (nF) L.push(row(`Разнести ${nF} операций без статьи`, 'Раздел «Операции», «Без статьи»', P('u', 'срочно'), "FIN.s1={sec:'oper',sheet:'Без статьи',tab:'ops'};s1Go('ops','fresh')"));
+  if (nS) L.push(row(`Проверить ${nS} операций с подсказкой`, 'Раздел «Операции», «С подсказкой: проверить»', P('t', 'сегодня'), "FIN.s1={sec:'oper',sheet:'С подсказкой: проверить',tab:'ops'};s1Go('ops','sugg')"));
+  if (vyp[1] === 'bad') L.push(row('Загрузить свежую выписку', esc(vyp[0]) + '. Раздел «Банк и касса»', P('u', 'срочно'), "FIN.s1={sec:'bank',sheet:'Загрузить выписку и загруженные файлы',tab:'ops'};s1Go('ops','open')"));
+  if (/не сходится/.test(d.recon || '')) L.push(row('Остаток не сходится', esc(d.recon) + '. Раздел «Банк и касса», «Сверка остатков»', P('t', 'сегодня'), "FIN.s1={sec:'bank',sheet:'Сверка остатков',tab:'rec'};s1Go('rec')"));
+  if (docs) L.push(row(`Проверить ${docs} документов поставщиков`, 'Раздел «Покупки»', P('t', 'сегодня'), "FIN.s1={sec:'buy',sheet:'Документы поставщиков',tab:'docs'};s1Go('docs')"));
+  if (d.qOpen) L.push(row(`${d.qOpen} вопросов клиенту без ответа`, 'Раздел «Главное», «Вопросы клиенту»', P('n', 'ждём клиента'), "FIN.s1={sec:'glav',sheet:'Вопросы клиенту',tab:'qs'};s1Go('qs')"));
+  if (mDone < FIN_M.length) L.push(row(`Закрытие месяца: ${mDone} из ${FIN_M.length} шагов`, 'Срок отчёта 10 число', late ? P('u', 'просрочено') : P('n', 'в работе'), "s1Out('close')"));
+  const todo = `<div class="s1-box"><div class="s1-h2">Что сделать</div>${L.join('') || '<div class="muted">Всё сделано ✓</div>'}</div>`;
+  s1BalLoad(FIN.cur);
+  const r = FIN.rec, x = r.code === FIN.cur ? r.data : null, b = x && x.balances;
+  const money0 = v => v == null ? '-' : money(v);
+  const bal = !x ? '<div class="muted">Считаю…</div>' : x.error ? `<div class="muted">${esc(x.error)}</div>` : !b || !b.length ? '<div class="muted">Остатки появятся после загрузки выписки.</div>' :
+    `<div class="fin-piv"><table><tr><th style="text-align:left">Счёт</th><th>По выписке</th><th>По программе</th><th>Разница</th></tr>${b.map(a => { const df = a.diff == null ? null : a.diff;
+      return `<tr><td style="text-align:left;white-space:normal">${esc(a.acc)}<br><span class="muted">по ${esc(a.to || '')}</span></td><td>${money0(a.close)}</td><td>${money0(a.calc)}</td><td style="color:${df == null ? 'inherit' : Math.abs(df) < 0.01 ? 'var(--ok)' : 'var(--bad)'}">${df == null ? '-' : money(df)}</td></tr>`; }).join('')}</table></div>`;
+  const at = d.xlsAt || '', mm = d.month ? MONTHS[Number(d.month.split('-')[1]) - 1] : '';
+  const mon = `<div class="s1-box"><div class="s1-h2">${esc(mm)} коротко</div><div class="row"><span>Закрытие месяца</span><b>${mDone} из ${FIN_M.length}</b></div><div class="row"><span>Без статьи</span><b>${d.opsNew || 0}</b></div><div class="row"><span>Документы на проверке</span><b>${docs}</b></div><div class="row"><span>Последняя операция</span><b>${esc(String(d.lastOp || 'нет').slice(0, 10))}</b></div><div class="row"><span>Excel собран</span><b>${esc(at || 'ещё нет')}</b></div></div>`;
+  return `<div class="s1-two">${todo}<div><div class="s1-box" style="margin-bottom:12px"><div class="s1-h2">Деньги на счетах</div>${bal}</div>${mon}</div></div>`;
 }
 function s1NavHtml() {
   const code = finNavSectCode(), d = FIN.data[code] || {}, nm = code ? ((ME.clients || []).find(c => c.code === code) || {}).name || code : '';
