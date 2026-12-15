@@ -172,7 +172,7 @@
   nav button svg { display: block; margin: 0 auto 2px; width: 24px; height: 24px; }
   nav button.on { color: var(--accent); }
   nav button { position: relative; }
-  nav .nb { position: absolute; top: 4px; left: 50%; margin-left: 6px; background: var(--bad); color: #fff; font-size: 10px; line-height: 16px; min-width: 16px; border-radius: 8px; padding: 0 4px; }
+  nav .nb { position: absolute; top: 4px; left: 50%; margin-left: 6px; background: var(--bad); color: #1c1010; font-weight: 700; font-size: 11.5px; line-height: 16px; min-width: 16px; border-radius: 8px; padding: 0 4px; }
   nav button.navfab { flex: 0 0 68px; padding: 0; }
   nav button.navfab span { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: -16px auto 0; border-radius: 16px; background: var(--btn); color: var(--accent-text); font-size: 30px; line-height: 1; box-shadow: 0 6px 16px rgba(0, 0, 0, .25); }
   .center { text-align: center; padding: 40px 10px; color: var(--hint); }
@@ -196,7 +196,7 @@
   .dv { font-size: 11px; font-weight: 500; margin-top: 2px; }
   .rep td { word-break: normal; }
   .rep { font-size: 12px; }
-  .rep td.n { font-size: 11.5px; padding-left: 2px; padding-right: 2px; }
+  .rep td.n { font-size: 12.5px; padding-left: 2px; padding-right: 2px; }
   .rep .dv { font-size: 10px; }
   .rep td:first-child { width: auto; }
   .kv { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
@@ -261,6 +261,11 @@
   @media (max-width: 820px) { .fin-grid { grid-template-columns: minmax(0, 1fr); } .fin-wbtn, .fin-keys { display: none; } }
   .fin-grid.wide { grid-template-columns: minmax(0, 1fr); }
   .fin-grid.wide > div:first-child { display: none; }
+  a[href]:not([class]) { color: var(--accent); }   /* ссылка без своего оформления была синей по тёмному */
+  @media (max-width: 820px) {   /* телефон: кнопки и списки под палец, у выбранного клиента список клиентов убран (клиента меняют сверху) */
+    .chip { min-height: 40px; } .fin-tk .chip { min-height: 34px; } select, .fin-pm { min-height: 40px; font-size: 15px; }
+    .fin-grid.one > div:first-child { display: none; }
+  }
   @media (min-width: 821px) { .fin-grid.wide .fin-op { grid-template-columns: 82px minmax(0, 1fr) 130px 480px; } }
   .fin-op:focus-within { background: var(--field); border-radius: 10px; }
   .fin-keys { font-size: 12px; margin: 2px 0 6px; }
@@ -495,7 +500,7 @@
     #finNav { top: 0; bottom: 0; left: 0; right: auto; width: 320px; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 2px; padding: 24px 20px; border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
     #finNav .fn-logo { display: block; order: -100; font-weight: 700; font-size: 22px; color: var(--accent); padding: 0 10px 14px; }
     #finNav .fn-logo i { font-style: normal; color: var(--label); }
-    #finNav .fn-g { display: block; color: var(--label); font-size: 11.5px; letter-spacing: .12em; font-weight: 600; text-transform: uppercase; padding: 14px 10px 6px; }
+    #finNav .fn-g { display: block; color: var(--label); font-size: 12.5px; letter-spacing: .12em; font-weight: 600; text-transform: uppercase; padding: 14px 10px 6px; }
     #finNav .fn-g[hidden] { display: none; }
     #finNav button { padding: 10px 14px; border-radius: 12px; font-size: 16px; color: var(--hint); justify-content: flex-start; text-align: left; box-shadow: none; }
     #finNav button:hover { background: var(--field); }
@@ -513,7 +518,7 @@
     #finNav .fn-s:hover { background: var(--field); }
     #finNav .fn-s.on { background: var(--field); color: var(--gold); font-weight: 600; box-shadow: inset 3px 0 0 var(--coral); }
     #finNav .fn-s.off { opacity: .5; }
-    #finNav .s1-n { margin-left: auto; background: var(--coral); color: #fff; border-radius: 9px; font-size: 11.5px; font-weight: 700; padding: 1px 7px; }
+    #finNav .s1-n { margin-left: auto; background: var(--coral); color: #1c1010; border-radius: 9px; font-size: 12.5px; font-weight: 700; padding: 1px 7px; }
     #finNav .fn-s { display: flex; align-items: center; gap: 6px; }
     #finNav .s1-line { height: 1px; background: var(--line); margin: 8px 10px; }
     #finNav:has(.fn-s.on) button.on { background: none; box-shadow: none; color: var(--hint); font-weight: 400; }
@@ -521,7 +526,7 @@
   }
   /* s1 тест: листы раздела как в 1С */
   .s1-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 22px; margin: 6px 0 10px; }
-  .s1-g h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 4px 0 6px; font-family: var(--sans); }
+  .s1-g h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 4px 0 6px; font-family: var(--sans); }
   .s1-g a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; cursor: pointer; color: var(--text); text-decoration: none; }
   .s1-g a:hover { background: var(--field); }
   .s1-g a b { background: var(--coral); color: #fff; border-radius: 9px; font-size: 12px; padding: 1px 8px; }
@@ -534,26 +539,26 @@
   .s1-two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 16px; }
   .s1-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
   .s1-box .row { padding: 5px 0; }
-  .s1-h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); font-weight: 700; margin-bottom: 8px; }
+  .s1-h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); font-weight: 700; margin-bottom: 8px; }
   .s1-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; }
   .s1-row:first-of-type { border-top: 0; }
   .s1-row > div { flex: 1; } .s1-row small { display: block; color: var(--hint); font-size: 12.5px; margin-top: 2px; }
   .s1-go { color: var(--coral); font-weight: 600; white-space: nowrap; font-size: 14px; }
-  .s1-p { font-size: 11.5px; border-radius: 8px; padding: 2px 8px; white-space: nowrap; font-weight: 600; }
+  .s1-p { font-size: 12.5px; border-radius: 8px; padding: 2px 8px; white-space: nowrap; font-weight: 600; }
   .s1-j th.l, .s1-j td.l { text-align: left; white-space: normal; } .s1-j td:first-child, .s1-j th:first-child { min-width: 0; white-space: nowrap; }
   .s1-j tr.s1-jt td { font-weight: 700; border-top: 2px solid var(--line); } .s1-nc { color: var(--coral); cursor: pointer; white-space: nowrap; }
   .s1-jk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 12px; } .s1-jk > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
   .s1-jk span { display: block; font-size: 12.5px; } .s1-jk b { font-size: 18px; }
   .s1-m { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.25; } .s1-m th, .s1-m td { border: 0; border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: right; white-space: nowrap; }
-  .s1-m th { font-weight: 600; font-size: 11.5px; color: var(--hint); } .s1-m th:first-child, .s1-m td:first-child { text-align: left; padding-left: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; } .s1-m td:last-child, .s1-m th:last-child { padding-right: 0; } .s1-m tr.t td { border-bottom: 0; } .s1-m td.ok { color: var(--ok); font-weight: 700; } .s1-m td.bad { color: var(--bad); font-weight: 700; }
+  .s1-m th { font-weight: 600; font-size: 12.5px; color: var(--hint); } .s1-m th:first-child, .s1-m td:first-child { text-align: left; padding-left: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; } .s1-m td:last-child, .s1-m th:last-child { padding-right: 0; } .s1-m tr.t td { border-bottom: 0; } .s1-m td.ok { color: var(--ok); font-weight: 700; } .s1-m td.bad { color: var(--bad); font-weight: 700; }
   .s1-m tr.t td { font-weight: 700; } .s1-m .muted { font-size: 12px; white-space: nowrap; }
   html.s1c span:has(> button[onclick="finModeSet('boss')"]) { display: none !important; }
   html.s1c button[onclick^="screenToggle"] { display: none !important; }
   @media (min-width: 1000px) { html.s1c .fin-hd .fin-tabs { display: none !important; } }
   .s1-g a.s1-off { color: var(--hint); } .s1-jc { display: flex; gap: 6px; align-items: center; min-width: 220px; }
   #finNav .s1-q { width: calc(100% - 16px); margin: 4px 8px 6px; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; }
-  #s1QR a { display: block; padding: 6px 10px; margin: 0 8px; border-radius: 8px; cursor: pointer; font-size: 13.5px; } #s1QR a:hover { background: var(--field); } #s1QR small { display: block; color: var(--hint); font-size: 11.5px; }
-  .s1-h { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); font-weight: 600; margin: 4px 0 6px; } .s1-j tr.tot td { font-weight: 700; border-top: 1px solid var(--line); } .s1-j tr.s1-gap td { background: #FBE3DC; color: #1B1B1F; }
+  #s1QR a { display: block; padding: 6px 10px; margin: 0 8px; border-radius: 8px; cursor: pointer; font-size: 13.5px; } #s1QR a:hover { background: var(--field); } #s1QR small { display: block; color: var(--hint); font-size: 12.5px; }
+  .s1-h { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); font-weight: 600; margin: 4px 0 6px; } .s1-j tr.tot td { font-weight: 700; border-top: 1px solid var(--line); } .s1-j tr.s1-gap td { background: #FBE3DC; color: #1B1B1F; }
   .s1-warn { border-left: 3px solid #E36B4F; background: #FFF7F3; padding: 9px 13px; margin: 0 0 12px; border-radius: 0 8px 8px 0; color: #1B1B1F; } .s1-okb { border-left: 3px solid #14A08F; background: #EEF8F5; padding: 9px 13px; margin: 0 0 12px; border-radius: 0 8px 8px 0; color: #1B1B1F; }
   @media (min-width: 1000px) { html.s1c .toast { left: auto; right: 24px; bottom: 24px; max-width: 480px; z-index: 10005; box-shadow: 0 6px 24px rgba(0,0,0,.25); } }   /* сообщение «Сохранено» справа внизу, а не полосой под меню */
   .s1-fl { margin-top: 8px; padding: 6px 9px; border-radius: 8px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: center; } .s1-fl.ok { background: #EEF8F5; color: #0E7C6E; } .s1-fl.bad { background: #FBE3DC; color: #C0392B; font-weight: 600; } .s1-fl span { font-weight: 600; white-space: nowrap; }
@@ -576,7 +581,7 @@
   }
   .s1-plan { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 10px; } .s1-plan summary { cursor: pointer; color: var(--muted); font-size: 14px; } .s1-plan a { display: flex; justify-content: space-between; gap: 12px; padding: 6px 2px; cursor: pointer; color: var(--muted); } .s1-plan a:hover { color: inherit; } .s1-plan a small { opacity: .7; }
   .s1-jl { cursor: pointer; } .s1-jl:hover td { background: var(--field); }
-  .s1-pk-h { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .s1-pk-i b { font-weight: 500; color: var(--hint); }
+  .s1-pk-h { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .s1-pk-i b { font-weight: 500; color: var(--hint); }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
 </style>
 </head>
@@ -610,6 +615,8 @@
 <script>
 // ====== Адрес сервиса EsepDos (с 30.11.2026 свой сервер; раньше был адрес Google Apps Script /exec) ======
 const API_URL = 'https://app.esepdos.kz/api';
+// Память браузера у тестовой базы и у живого раздельная (адрес один, app.esepdos.kz): иначе живое подхватывало клиентов теста
+const LS_T = /test-api/.test(API_URL) ? 'T' : '', LS_CLIENT = 'client' + LS_T, LS_PICK = 'esepdosPick' + LS_T;
 // ==========================================================================================
 
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -630,7 +637,7 @@ function finModeSet(m) { FIN_MODE = m; try { localStorage.setItem('esepdosMode',
   FIN.cur = '*'; FIN.pick = BOSS() ? '' : finPickSaved(); FIN.view = deskFirst(BOSS() ? 'admin' : 'fin'); if (FIN.view === 'agents') finAgLoad(); finDraw(); window.scrollTo(0, 0); }
 const PODO = () => !!(ME && ME.client && ME.client.podo), ALT = () => !!(ME && ME.client && (ME.client.alt || ME.client.podo)), OSON = () => !(ME && ME.client && ME.client.os === false);   // v222 «Основные средства» выключены у клиента
 let ME = null, TAB = 'home', DOCFILTER = 'На проверке', MONTH = monthNow(), PENDING_FILES = [], CUR = null;
-let CLIENT = new URLSearchParams(location.search).get('client') || localStorage.getItem('client') || '';
+let CLIENT = new URLSearchParams(location.search).get('client') || localStorage.getItem(LS_CLIENT) || '';
 
 const STATUS_CLASS = { 'На проверке': 'b-wait', 'Утверждён': 'b-ok', 'Отклонён': 'b-no', 'Ошибка распознавания': 'b-err' };
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -654,7 +661,7 @@ function viewAsSet(v) {
   if (v) sessionStorage.setItem('esepdosViewAs', JSON.stringify(v)); else sessionStorage.removeItem('esepdosViewAs');
   // память страниц сбрасываем: иначе после переключения на секунду видны данные другого человека
   try { Object.keys(localStorage).filter(x => x.indexOf(CK) === 0).forEach(x => localStorage.removeItem(x)); } catch (e) { /* не критично */ }
-  if (v && v.client) try { localStorage.setItem('client', v.client); } catch (e) { /* не критично */ }
+  if (v && v.client) try { localStorage.setItem(LS_CLIENT, v.client); } catch (e) { /* не критично */ }
   location.reload();
 }
 function viewAsBar() { impBar(); }
@@ -732,7 +739,7 @@ function roleSelFill() {
 }
 // v92 (решение Арайлым 03.12.2026): «Я: клиент (полный доступ)»: приложение клиента со всеми вкладками от имени финансиста
 function fullOpen(code) {
-  try { sessionStorage.setItem('esepdosFull', code || '1'); if (code) localStorage.setItem('client', code); } catch (e) { /* не критично */ }
+  try { sessionStorage.setItem('esepdosFull', code || '1'); if (code) localStorage.setItem(LS_CLIENT, code); } catch (e) { /* не критично */ }
   if (VIEW_AS) return viewAsSet(null);
   finLeave(); if (code && code !== CLIENT) switchClient(code); else go('home');
 }
@@ -781,7 +788,8 @@ async function api(action, data) {
 
 // ====== Запоминание на телефоне: сразу показываем то, что видели в прошлый раз, свежее подгружаем ======
 const UID = IN_TG ? ((tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || '') : (() => { try { return JSON.parse(WEB_AUTH).id || ''; } catch (e) { return ''; } })();
-const CK = 'fa2:';   // 30.11.2026: fa1 сброшен, там могли остаться отчёты одного клиента под другим
+const CK = LS_T ? 'fa3t:' : 'fa3:';   // 15.12.2026: fa2 был общим у теста и живого, сброшен;   // 30.11.2026: fa1 сброшен, там могли остаться отчёты одного клиента под другим
+try { Object.keys(localStorage).filter(x => x.indexOf('fa2:') === 0 || x.indexOf('fa1:') === 0).forEach(x => localStorage.removeItem(x)); } catch (e) { /* не критично */ }   // старая общая память, удаляется один раз
 function ckey(action, data) { return CK + UID + ':' + CLIENT + ':' + action + ':' + JSON.stringify(data || {}); }
 function cget(k) { if (typeof VIEW_AS !== 'undefined' && VIEW_AS && k.indexOf(CK + 'idx') !== 0) return null; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function cput(k, v) {
@@ -1231,12 +1239,14 @@ function drawReports() {
   // строка таблицы; tg = ключ, если строку можно раскрыть
   const row = (name, f, p, cls, isRev, tg, note) => `<tr class="${cls || ''}${tg ? ' tg' : ''}" ${tg ? `data-tg="${tg}"` : ''}><td>${tg ? arrow(isOpen(tg)) : ''}${esc(name)}${note ? `<div class="dv muted" style="font-weight:400">${esc(note)}</div>` : ''}</td><td class="n">${hasFact ? nb(f) : ''}</td><td class="n muted">${p === null ? '' : nb(p)}</td><td class="n">${p === null ? '' : devS(f, p, isRev)}</td></tr>`;
   const subs = grp => pl.filter(l => l.grp === grp).sort((a, b) => a.order - b.order).filter(l => Math.abs(val(l, 'f')) + Math.abs(val(l, 'p')) > 0);
+  // рабочий стол финансиста: из строки расходов ОПиУ можно открыть операции этой статьи за выбранные месяцы
+  const drillA = (name, isRev) => !isRev && hasFact && typeof FIN !== 'undefined' && FIN.s1ret && FIN.s1ret.code && FIN.s1ret.code !== '*' && FIN.s1ret.code === CLIENT && SEC1C && S1DESK() ? ` <a href="#" class="s1-nc" data-c="${esc(name)}" onclick="event.stopPropagation();s1RepDrill(this.dataset.c);return false" title="Открыть операции этой статьи за этот период">операции ›</a>` : '';
   const grpBlock = (grp, title, f, p, isRev) => {
     const k = 'g:' + grp;
     if (!isOpen(k)) return row(title, f, p, 'g', isRev, k);
     return row(title, f, p, 'g', isRev, k) + subs(grp).map(l => {
       const zp = zpPeople(R, l, X);
-      if (!zp) return row(l.name, val(l, 'f'), val(l, 'p'), 'sub', isRev);
+      if (!zp) return row(l.name, val(l, 'f'), val(l, 'p'), 'sub', isRev).replace('</td>', drillA(l.name, isRev) + '</td>');
       const kz = 'z:' + l.name;
       return row(l.name, val(l, 'f'), val(l, 'p'), 'sub', isRev, kz) + (isOpen(kz) ? zp.map(z => row(z.n, z.f, z.p, 'sub2', isRev)).join('') : '');
     }).join('');
@@ -4568,7 +4578,7 @@ function applyMe(me) {
   const changed = !ME || ME.client.code !== me.client.code;
   ME = me;
   CLIENT = ME.client.code;
-  localStorage.setItem('client', CLIENT);
+  localStorage.setItem(LS_CLIENT, CLIENT);
   document.title = ME.client.name;
   if (changed) { REP = null; DAYDATA = null; BUYDATA = null; }
   // v50 меню из 5 мест: «Закупка» внутри «Документов», «Аналитика» и «Личные финансы» в списке «Отчётов», вопросы и задачи в «Вопросах»
@@ -5338,7 +5348,7 @@ function finDraw() {
       ${SEC1C && S1DESK() ? s1Bar(d) : finPultHtml(d) + finSectHtml(tabs)}${body}</div>`;
   }
   $app.innerHTML = finHead + `
-    <div class="fin-grid${FIN.wide ? ' wide' : ''}"><div>${left}</div><div>${right}</div></div>`;
+    <div class="fin-grid${FIN.wide ? ' wide' : ''}${FIN.cur && FIN.cur !== '*' ? ' one' : ''}"><div>${left}</div><div>${right}</div></div>`;
 }
 // ----- v40 Разделы как в 1С: сверху разделы, под ними вкладки раздела. Внутри просто, по одному экрану. -----
 const FIN_SECT = [
@@ -5801,7 +5811,8 @@ function finOpsHtml(d) {
   // v217 одинаковые подсказки ИИ (та же статья и тот же магазин) подтверждаются одной кнопкой
   const aiK = op => op.ai.cat + '|' + String((op.who || '') + ' ' + (op.text || '')).toLowerCase().replace(/[0-9\s.,:;*#№"«»()-]+/g, ' ').trim().slice(0, 70);
   FIN.ops.aiGrp = []; const aiIx = {}; shownOps.forEach(op => { if (!op.ai || op.st === 'Разнесена') return; const k = aiK(op); if (aiIx[k] == null) { aiIx[k] = FIN.ops.aiGrp.length; FIN.ops.aiGrp.push({ cat: op.ai.cat, ids: [] }); } FIN.ops.aiGrp[aiIx[k]].ids.push(op.id); });
-  const rows = shownOps.map(op => `<div class="fin-op"><div class="muted">${esc(op.date)}</div>
+  { const have = {}; shownOps.forEach(op => { have[op.id] = 1; }); const sl = o.sel = o.sel || {}; Object.keys(sl).forEach(k => { if (!have[k]) delete sl[k]; }); }   // выбор галочками: только то, что сейчас в списке
+  const rows = shownOps.map(op => `<div class="fin-op"><div class="muted"><label style="cursor:pointer;white-space:nowrap"><input type="checkbox" class="fin-ck" data-ck="${esc(op.id)}" ${o.sel[op.id] ? 'checked' : ''} onchange="finOpsPick(this.dataset.ck,this.checked)" title="Выбрать операцию" style="width:16px;height:16px;padding:0;margin:0 5px 0 0;vertical-align:-3px">${esc(op.date)}</label></div>
     <div><b>${esc(op.who || op.text.slice(0, 60))}</b><div class="muted">${esc([op.who ? op.text : '', op.acc].filter(Boolean).join(' · '))}</div></div>
     <div class="fin-op-s" style="color:${op.sum < 0 ? 'var(--bad)' : 'var(--ok)'}">${op.sum > 0 ? '+' : ''}${money(op.sum)}</div>
     <div class="fin-op-c">${catSelect(op.sum > 0 ? x.catsIn : x.catsOut, op.cat || (op.bot && op.bot.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? op.bot.cat : '') || (op.ai ? op.ai.cat : ''), `data-op="${esc(op.id)}" data-cat="${esc(op.cat || '')}" onkeydown="finOpsKey(event,'${esc(op.id)}')"`)}<button class="qa" onclick="finOpsSave('${esc(op.id)}')" title="Сохранить">✓</button><button class="qa" onclick="finOpsNote('${esc(op.id)}')" title="Комментарий">✎</button>${op.q ? '' : `<button class="qa" onclick="FIN.ops.ask=FIN.ops.ask==='${esc(op.id)}'?'':'${esc(op.id)}';finDraw();const t=document.getElementById('finAskT');if(t)t.focus()" title="Спросить клиента">?</button>`}<button class="qa" onclick="finChatAbout('${esc(op.id)}')" title="Написать собственнику про эту операцию">💬</button></div>
@@ -5819,7 +5830,7 @@ function finOpsHtml(d) {
     ${x.ownerEdits.map(e => `<div style="padding:6px 0;border-top:1px solid var(--line)"><div class="row"><span class="muted">${esc(e.date || '')} · ${esc(e.by)} ${esc(e.at)}</span><b style="white-space:nowrap">${e.sum !== undefined ? (e.sum > 0 ? '+' : '') + money(e.sum) : ''}</b></div>
       <div>${esc(e.who || '')}</div><div class="muted" style="font-size:13px">Было: ${esc(e.was || 'без статьи')} → стало: <b>${esc(e.now || e.cat)}</b></div>
       <div class="chips" style="margin-top:4px"><button class="chip on" onclick="finOwnerOk('${esc(e.id)}')">✓ Верно</button><button class="chip" onclick="finOwnerOk('${esc(e.id)}',1)">↩ Вернуть «${esc(e.was || 'без статьи')}»</button></div></div>`).join('')}</div>` : '';
-  return up + flt + mon + cov + oe + napF + sumLine + keys + dl('finCatsIn', x.catsIn || x.cats) + dl('finCatsOut', x.catsOut || x.cats) + (rows || `<div class="muted" style="padding:10px 0">Здесь пусто.</div>`) +
+  return up + flt + mon + cov + oe + napF + sumLine + keys + (rows ? `<div id="finSelBar" class="notes" style="margin:6px 2px 8px">${finOpsSelHtml()}</div>` : '') + dl('finCatsIn', x.catsIn || x.cats) + dl('finCatsOut', x.catsOut || x.cats) + (rows || `<div class="muted" style="padding:10px 0">Здесь пусто.</div>`) +
     (x.total > x.shown ? `<div class="muted" style="margin-top:8px">Показаны первые ${x.shown} из ${x.total}.</div>` : '') +
     `<div class="muted" style="margin-top:10px">Выберите статью из списка (в конце списка «+ своя статья…») и нажмите ✓. Пояснение вроде «на др Нурдоса» пишите кнопкой ✎ (комментарий), не в статью. Приложение запомнит контрагента и в следующий раз подставит статью само. Непонятную операцию можно спросить у клиента кнопкой «?». ИИ здесь не используется.</div>`;
 }
@@ -5930,11 +5941,22 @@ function finRecHtml() {
 // проверка выписок: остаток на начало + приходы − расходы = остаток на конец (по каждой загруженной выписке)
 function finBalHtml(b) {
   if (!b || !b.length) return `<h2 style="margin-top:0">Проверка выписок</h2><div class="muted" style="margin-bottom:12px">Остатки появятся после загрузки выписки: приложение берёт их из самой выписки.</div>`;
-  const row = r => { const ok = r.diff != null && Math.abs(r.diff) < 0.01;
-    const res = r.diff == null ? `<span class="muted">начала нет в выписке, по расчёту ${money(r.impliedOpen)}</span>` : ok ? '<b style="color:var(--ok)">✓ сходится</b>' : `<b style="color:var(--bad)">не сходится на ${money(r.diff)}</b>`;
-    return `<tr><td style="text-align:left;white-space:normal">${esc(r.acc)}<br><span class="muted">${esc(r.from)} - ${esc(r.to)}, ${r.n} опер.</span></td><td>${r.open == null ? '-' : money(r.open)}</td><td style="color:var(--ok)">+${money(r.inc)}</td><td style="color:var(--bad)">${money(r.exp)}</td><td>${r.calc == null ? '-' : money(r.calc)}</td><td>${money(r.close)}</td><td style="text-align:left;white-space:normal;min-width:150px">${res}</td></tr>`; };
-  return `<h2 style="margin-top:0">Проверка выписок</h2><div class="muted" style="margin-bottom:6px">Остаток на начало + все приходы − все расходы должен быть равен остатку на конец. Остатки взяты из самих выписок, приходы и расходы из загруженных операций.</div>
-    <div class="fin-piv"><table><tr><th style="text-align:left">Счёт</th><th>На начало</th><th>Приходы</th><th>Расходы</th><th>Должно быть</th><th>На конец по выписке</th><th style="text-align:left">Итог</th></tr>${b.map(row).join('')}</table></div>`;
+  // по порядку: счёт, потом дата; выписка, которую целиком перекрыла более полная, и выписка без операций в учёте не считаются расхождением
+  const L = b.slice().sort((p, q) => String(p.acc).localeCompare(String(q.acc), 'ru') || s1k(p.from).localeCompare(s1k(q.from)) || s1k(p.to).localeCompare(s1k(q.to)));
+  const isOk = r => r.diff != null && Math.abs(r.diff) < 0.01;
+  const over = r => r.superseded != null ? (r.superseded ? (() => { const p = String(r.coveredBy || '').split('-'); return { from: p[0] || '', to: p[1] || '' }; })() : null) : L.find(q => q !== r && q.acc === r.acc && s1k(q.from) <= s1k(r.from) && s1k(q.to) >= s1k(r.to) && (s1k(q.from) < s1k(r.from) || s1k(q.to) > s1k(r.to)));
+  const empty = r => r.diff != null && !isOk(r) && (r.personal != null ? !!r.personal : (!r.n && !r.inc && !r.exp));   // сервер отдаёт personal и superseded; без них оценка по нулям и датам
+  const bad = L.filter(r => r.diff != null && !isOk(r) && !over(r) && !empty(r)), noOps = L.filter(r => empty(r) && !over(r));
+  const row = r => { const ok = isOk(r), ov = !ok && over(r), em = !ok && !ov && empty(r);
+    const res = r.diff == null ? `<span class="muted">начала нет в выписке, по расчёту ${money(r.impliedOpen)}</span>` : ok ? '<b style="color:var(--ok)">✓ сходится</b>'
+      : ov ? `<span class="muted">неполная выписка: её заменила выписка ${esc(ov.from)}${ov.to ? ' - ' + esc(ov.to) : ''}, смотрите ту строку</span>`
+      : em ? `<span style="color:var(--warn)">${r.personal ? 'личная карта, вне учёта' : 'операций по этому счёту в учёте нет (личная карта или операции не загружены)'}: остаток изменился на ${money(-r.diff)}, здесь не сверяется</span>`
+      : `<b style="color:var(--bad)">не сходится на ${money(r.diff)}</b>`;
+    const acc = r.n ? `<a class="s1-nc" data-a="${esc(r.acc)}" onclick="s1GoAcc(this.dataset.a)" title="Открыть операции этого счёта">${esc(r.acc)} ›</a>` : esc(r.acc);
+    return `<tr${ov ? ' style="opacity:.6"' : ''}><td style="text-align:left;white-space:normal">${acc}<br><span class="muted">${esc(r.from)} - ${esc(r.to)}, ${r.n} опер.</span></td><td>${r.open == null ? '-' : money(r.open)}</td><td style="color:var(--ok)">+${money(r.inc)}</td><td style="color:var(--bad)">${money(r.exp)}</td><td>${r.calc == null ? '-' : money(r.calc)}</td><td>${money(r.close)}</td><td style="text-align:left;white-space:normal;min-width:150px">${res}</td></tr>`; };
+  const sum = `<div class="notes" style="margin:0 2px 8px">${bad.length ? `<b style="color:var(--bad)">Не сходится выписок: ${bad.length}</b> (${esc([...new Set(bad.map(r => r.acc))].join(', '))})` : '<b style="color:var(--ok)">✓ Все выписки с операциями сходятся</b>'}${noOps.length ? `. Вне учёта или без операций: ${noOps.length} (${esc([...new Set(noOps.map(r => r.acc))].join(', '))}), их сверить нельзя` : ''}. Нажмите счёт, чтобы открыть его операции.</div>`;
+  return `<h2 style="margin-top:0">Проверка выписок</h2><div class="muted" style="margin-bottom:6px">Остаток на начало + все приходы − все расходы должен быть равен остатку на конец. Остатки взяты из самих выписок, приходы и расходы из загруженных операций.</div>${sum}
+    <div class="fin-piv"><table><tr><th style="text-align:left">Счёт</th><th>На начало</th><th>Приходы</th><th>Расходы</th><th>Должно быть</th><th>На конец по выписке</th><th style="text-align:left">Итог</th></tr>${L.map(row).join('')}</table></div>`;
 }
 // Altegio против журнала (по дням) и безнал Altegio против банка (итогом за период с выписками)
 function finAltHtml(x, r) {
@@ -6497,7 +6519,8 @@ function finNavSectCode() { return FIN.view === 'panel' && FIN.cur && FIN.cur !=
 function finNavSectHtml() {
   if (finBossMode()) return '';
   if (SEC1C) return s1NavHtml();   // s1 тест
-  const code = finNavSectCode(), d = FIN.data[code] || {}, nm = code ? ((ME.clients || []).find(c => c.code === code) || {}).name || code : '';
+  const code = finNavSectCode(), d = FIN.data[code] || {}; let nm = code ? ((ME.clients || []).find(c => c.code === code) || {}).name || code : '';
+  if (SCREEN && nm) screenNames().forEach(([a, b]) => { if (nm.indexOf(a) >= 0) nm = nm.split(a).join(b); });   // «Режим для скрина» прячет название фирмы и в боковом меню
   const SECT = FIN_SECT.filter(x => x[2] && (d.alt !== false || x[2].some(k => FIN_NOALT_HIDE.indexOf(k) < 0)) && (d.os !== false || x[0] !== 'os'));
   const open = FIN.view === 'panel' && FIN.cur === code;
   const head = code ? `<div class="fn-cn" title="${esc(nm)}" onclick="finPickOpen()">🏢 ${esc(nm)} ▾</div>` : `<div class="fn-cn" onclick="finPickOpen()">Выберите клиента ▾</div>`;
@@ -7018,6 +7041,7 @@ const s1Tk = o => String(o.text || '').toLowerCase().replace(/\[[^\]]*\]?/g, ' '
 const s1Cp = o => { const w = String(o.who || '').trim(); if (w) return w; const m = String(o.text || '').match(/^\s*(?:покупка|оплата в|payment)\s+(.+)$/i); if (!m) return 'Без контрагента';
   const t = m[1].replace(/\[[^\]]*\]?/g, ' ').replace(/[*«»"]+/g, ' ').split(/\s+/).filter(x => x && !/\d/.test(x)).slice(0, 3).join(' ').trim(); return t ? t.toUpperCase() : 'Без контрагента'; };
 function s1Back() { const h = (FIN.s1h || []).pop(); if (!h) return; FIN.s1back = true; FIN.s1.sec = h.sec; FIN.s1x.cat = h.cat || ''; s1X(h.kind, h.kind === 'who' ? h.who : h.kind === 'cat' ? h.cat : ''); FIN.s1back = false; }
+function s1RepDrill(cat) { const a = PFROM + '-01', p = String(PTO).split('-'), b = PTO + '-' + ('0' + new Date(Number(p[0]), Number(p[1]), 0).getDate()).slice(-2); if (!FIN.s1ret || !FIN.s1ret.code) return; try { localStorage.setItem('esepdosS1Per', JSON.stringify({ a, b })); } catch (e) {} const code = FIN.s1ret.code; FIN.s1ret = null; finOpen(); FIN.s1h = []; FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; FIN.s1close = null; FIN.s1 = { sec: 'rep', sheet: '', tab: 's1x' }; s1X('cat', cat); }   // из ОПиУ в карточку статьи за те же месяцы
 function s1GoAcc(acc) { const cash = S1_CASH.test(acc || ''); FIN.s1 = { sec: 'bank', sheet: cash ? 'Кассовые документы: приход и расход' : 'Банковские выписки: все поступления и списания', tab: cash ? 's1kassa' : 's1bank' }; s1J(cash ? 'kassa' : 'bank'); FIN.s1j.acc = acc; finDraw(); }
 function s1X(kind, arg) { const x = FIN.s1x; if (!FIN.s1back && FIN.tab === 's1x' && FIN.view === 'panel' && x.kind && !(x.kind === kind && (arg || '') === (kind === 'who' ? x.who : kind === 'cat' ? x.cat : ''))) { (FIN.s1h = FIN.s1h || []).push({ sec: FIN.s1.sec, kind: x.kind, who: x.who, cat: x.cat }); if (FIN.s1h.length > 12) FIN.s1h.shift(); } x.lim = 500; x.fq = ''; const fromAll = x.kind === 'whos'; x.kind = kind; if (kind === 'who') { x.who = arg || ''; x.wall = fromAll; }   // из списка «Контрагенты» (он за всё время) карточка тоже за всё время
   if (kind === 'cat' && arg) x.cat = arg; if (kind === 'whos') x.q = ''; if (!arg || kind !== 'cat') x.month = ['unconf', 'pers', 'cat'].indexOf(kind) >= 0 ? '*' : (kind === 'who' ? '*' : (x.month === '*' ? '' : x.month));
@@ -7314,7 +7338,8 @@ function s1GlavHtml(d) {
 }
 function s1Jump(name) { const L = s1Def(FIN.data[FIN.cur] || {}); for (const sc of L) for (let i = 0; i < sc[2].length; i++) { const j = sc[2][i][1].findIndex(l => l[0] === name && l[1]); if (j >= 0) { FIN.s1h = []; FIN.s1 = { sec: sc[0], sheet: '', tab: 's1' }; FIN.tab = 's1'; s1Open(i, j); window.scrollTo(0, 0); return; } } }
 function s1NavHtml() {
-  const code = finNavSectCode(), d = FIN.data[code] || {}, nm = code ? ((ME.clients || []).find(c => c.code === code) || {}).name || code : '';
+  const code = finNavSectCode(), d = FIN.data[code] || {}; let nm = code ? ((ME.clients || []).find(c => c.code === code) || {}).name || code : '';
+  if (SCREEN && nm) screenNames().forEach(([a, b]) => { if (nm.indexOf(a) >= 0) nm = nm.split(a).join(b); });   // «Режим для скрина» прячет название фирмы и в боковом меню
   const open = (FIN.view === 'panel' && FIN.cur === code) || (FIN.view === 'close' && !!FIN.s1close && FIN.s1close.code === code);
   const head = (code ? `<div class="fn-cn" title="${esc(nm)}" onclick="finPickOpen()">🏢 ${esc(nm)} ▾</div>` : `<div class="fn-cn" onclick="finPickOpen()">Выберите клиента ▾</div>`) +
     (code ? `<input class="s1-q" id="s1Q" placeholder="Найти лист" autocomplete="off" value="${esc(FIN.s1q || '')}" oninput="s1Find(this.value)" onblur="setTimeout(s1FindOff,250)"><div id="s1QR"></div>` : '');
@@ -7339,8 +7364,8 @@ function finNavGo(v) {
 }
 // ====== v120 (решение Арайлым 06.12.2026): выбор клиента вверху, вкладки «Банк и касса» и «Операции» (как в 1С) ======
 // v232 (Арайлым 14.12.2026 «в каждой вкладке фирму заново выбирать»): выбранная фирма запоминается в браузере и не сбрасывается на «Сегодня»
-{ let pk = ''; Object.defineProperty(FIN, 'pick', { get: () => pk, set: v => { pk = v || ''; if (pk && pk !== '*') { try { localStorage.setItem('esepdosPick', pk); } catch (e) { /* не критично */ } } }, enumerable: true, configurable: true }); }   // выбранный клиент ('' = все клиенты)
-function finPickSaved() { let k = ''; try { k = localStorage.getItem('esepdosPick') || ''; } catch (e) { /* не критично */ } return k && (ME.clients || []).some(c => c.code === k) ? k : ''; }
+{ let pk = ''; Object.defineProperty(FIN, 'pick', { get: () => pk, set: v => { pk = v || ''; if (pk && pk !== '*') { try { localStorage.setItem(LS_PICK, pk); } catch (e) { /* не критично */ } } }, enumerable: true, configurable: true }); }   // выбранный клиент ('' = все клиенты)
+function finPickSaved() { let k = ''; try { k = localStorage.getItem(LS_PICK) || ''; } catch (e) { /* не критично */ } return k && (ME.clients || []).some(c => c.code === k) ? k : ''; }
 function finPickName() { return FIN.pick ? ((ME.clients || []).find(c => c.code === FIN.pick) || {}).name || FIN.pick : 'Все клиенты'; }
 function finPickBtn() { return `<button class="chip" style="flex:1;min-width:0;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="finPickOpen()">${FIN.pick ? '🏢' : '👥'} ${esc(finPickName())} ▾</button>`; }
 function finPickOpen() {
@@ -7360,7 +7385,7 @@ function finPickOpen() {
   bind();
 }
 function finPickSet(code) {
-  FIN.pick = code; if (!code) { try { localStorage.removeItem('esepdosPick'); } catch (e) { /* не критично */ } } const v = FIN.view;
+  FIN.pick = code; if (!code) { try { localStorage.removeItem(LS_PICK); } catch (e) { /* не критично */ } } const v = FIN.view;
   if (v === 'qs') { if (code) return finQsOpen(code); return finDraw(); }
   if (v === 'rep' || v === 'close') { if (code) { FIN.close.code = code; FIN.close.data = null; finCloseLoad(); } return finDraw(); }
   if (v === 'panel') { if (code) return new Function(finOpenJs(code, FIN.tab))(); FIN.view = ['ops', 'piv', 'rec'].indexOf(FIN.tab) >= 0 && !BOSS() ? 'bank' : 'ops'; return finDraw(); }
@@ -7789,7 +7814,7 @@ function catSelect(list, cur, attrs) {
   const l = (list || []).slice(); if (cur && l.indexOf(cur) < 0) l.unshift(cur);
   const biz = l.filter(c => !/^Личное:/.test(c)), pers = l.filter(c => /^Личное:/.test(c));
   const o = c => `<option value="${esc(c)}"${c === cur ? ' selected' : ''}>${esc(c)}</option>`;
-  return `<select ${attrs} onchange="catNew(this)" style="flex:1;min-width:0;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"><option value="">— статья —</option>${biz.map(o).join('')}${pers.length ? `<optgroup label="Личное собственника">${pers.map(o).join('')}</optgroup>` : ''}<option value="__new">+ своя статья…</option></select>`;
+  return `<select ${attrs} title="Статья" aria-label="Статья" onchange="catNew(this)" style="flex:1;min-width:0;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--field);background:var(--field);color:inherit"><option value="">— статья —</option>${biz.map(o).join('')}${pers.length ? `<optgroup label="Личное собственника">${pers.map(o).join('')}</optgroup>` : ''}<option value="__new">+ своя статья…</option></select>`;
 }
 async function catNew(sel) {
   if (sel.value !== '__new') return;
@@ -7918,6 +7943,28 @@ async function finOpsNap(id, v) {
   try { await apiFor(FIN.cur, 'opsSet', { ids: [id], nap: v }); toast(v ? 'Направление: ' + v : 'Направление снято'); }
   catch (e) { [op.nap, op.napBy] = old; toast('Не сохранилось: ' + e.message); }
   finDraw();
+}
+// Групповая разноска: галочки у операций и одна статья всем выбранным (как групповая обработка в 1С)
+function finOpsShownOps() { const o = FIN.ops, x = o.code === FIN.cur ? o.data : null; if (!x || !x.ops) return []; return o.nap ? x.ops.filter(op => (op.nap || '') === (o.nap === '-' ? '' : o.nap)) : x.ops; }
+function finOpsSelHtml() {
+  const o = FIN.ops, x = o.data || {}, sl = o.sel || {}, ops = finOpsShownOps(), pick = ops.filter(op => sl[op.id]);
+  const all = `<label style="cursor:pointer;white-space:nowrap"><input type="checkbox" ${pick.length && pick.length === ops.length ? 'checked' : ''} onchange="finOpsPickAll(this.checked)" style="width:16px;height:16px;padding:0;margin:0 6px 0 0;vertical-align:-3px">Выбрать все в списке (${ops.length})</label>`;
+  if (!pick.length) return all + ` <span class="muted">Отметьте галочкой несколько операций, чтобы поставить им одну статью разом.</span>`;
+  const t = pick.reduce((a, op) => { if (op.sum > 0) a.i += op.sum; else a.o += op.sum; return a; }, { i: 0, o: 0 });
+  const list = !t.i ? x.catsOut : !t.o ? x.catsIn : x.cats;
+  return all + ` <b>Выбрано: ${pick.length}</b>${t.i ? `, поступления <b style="color:var(--ok)">+${money(t.i)}</b>` : ''}${t.o ? `, списания <b style="color:var(--bad)">${money(t.o)}</b>` : ''}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><span style="flex:1;min-width:200px;display:flex">${catSelect(list || x.cats, '', 'id="finSelCat"')}</span><button class="chip on" onclick="finOpsSetSel()">Поставить статью выбранным</button><button class="chip" onclick="finOpsPickAll(false)">Снять выбор</button></div>`;
+}
+function finOpsSelDraw() { const b = document.getElementById('finSelBar'); if (b) { const el = document.getElementById('finSelCat'), keep = el ? el.value : ''; b.innerHTML = finOpsSelHtml(); const n = document.getElementById('finSelCat'); if (n && keep && keep !== '__new') n.value = keep; } }
+function finOpsPick(id, on) { const sl = FIN.ops.sel = FIN.ops.sel || {}; if (on) sl[id] = 1; else delete sl[id]; finOpsSelDraw(); }
+function finOpsPickAll(on) { const sl = FIN.ops.sel = {}; if (on) finOpsShownOps().forEach(op => { sl[op.id] = 1; }); $app.querySelectorAll('.fin-ck').forEach(c => { c.checked = !!on; }); finOpsSelDraw(); }
+async function finOpsSetSel() {
+  const code = FIN.cur, ids = finOpsShownOps().filter(op => (FIN.ops.sel || {})[op.id]).map(op => op.id), el = document.getElementById('finSelCat'), cat = el ? el.value.trim() : '';
+  if (!ids.length) { toast('Отметьте операции галочкой'); return; }
+  if (!cat || cat === '__new') { toast('Выберите статью'); return; }
+  if (!await s1ConfirmP(`Поставить статью «${cat}» выбранным операциям (${ids.length})?`, 'Поставить')) return;
+  apiFor(code, 'opsSet', { ids, category: cat, learn: false }).then(r => { haptic('success'); FIN.ops.sel = {}; toast('Разнесено: ' + ids.length + (r && r.locked ? ', в закрытых месяцах пропущено: ' + r.locked : '')); finOpsLoad(true); })
+    .catch(e => toast('Не сохранилось: ' + e.message));
 }
 function finOpsSave(id) {
   const inp = $app.querySelector(`[data-op="${CSS.escape(id)}"]`), cat = inp ? inp.value.trim() : '', code = FIN.cur;
