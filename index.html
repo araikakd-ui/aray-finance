@@ -6,7 +6,6 @@
 <title>EsepDos</title>
 <meta property="og:title" content="EsepDos Приложение: учёт и отчёты">
 <meta name="description" content="Учёт, отчёты и вопросы финансисту">
-<meta property="og:image" content="https://esepdos.kz/og-esepdos-prilozhenie.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
@@ -490,6 +489,10 @@
 
   /* v226 рабочее место на компьютере: меню слева по группам, строка управления в одну линию (макет, выбор Арайлым 14.12.2026) */
   .fn-logo, .fn-g, .fn-sect { display: none; }
+  h1.lg-app { margin: 4px 0 14px; line-height: 0; }   /* v240 логотип на входе (решение Арайлым 16.12.2026) */
+  h1.lg-app img { height: 44px; width: auto; margin: 0 auto; display: block; }
+  h1.lg-app .lg-app-l, html.light h1.lg-app .lg-app-d { display: none; }
+  html.light h1.lg-app .lg-app-l { display: block; }
   nav button[hidden], nav [hidden] { display: none !important; }   /* v226: на компьютере display:flex показывал скрытые пункты меню (ошибка v223) */
   @media (min-width: 1000px) {
     body.fin:has(#finNav:not([hidden])) { padding-top: 0; padding-left: 320px; }
@@ -499,7 +502,7 @@
     body.fin #finNav { left: var(--fside); }
     #finNav { top: 0; bottom: 0; left: 0; right: auto; width: 320px; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 2px; padding: 24px 20px; border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
     #finNav .fn-logo { display: block; order: -100; font-weight: 700; font-size: 22px; color: var(--accent); padding: 0 10px 14px; }
-    #finNav .fn-logo img { display: block; height: 32px; width: auto; }   /* v239 новый логотип (решение Арайлым 16.12.2026) */
+    #finNav .fn-logo img { display: block; height: 38px; width: auto; }   /* v239 новый логотип, v240 со словом «приложение» (решения Арайлым 16.12.2026) */
     #finNav .fn-logo .fn-logo-l, html.light #finNav .fn-logo .fn-logo-d { display: none; }
     html.light #finNav .fn-logo .fn-logo-l { display: block; }
     #finNav .fn-g { display: block; color: var(--label); font-size: 12.5px; letter-spacing: .12em; font-weight: 600; text-transform: uppercase; padding: 14px 10px 6px; }
@@ -600,7 +603,7 @@
   <button data-tab="me" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span id="meLbl">Кабинет</span></button>
 </nav>
 <nav id="finNav" hidden>
-  <div class="fn-logo"><img class="fn-logo-d" src="logo-dark.svg?v=5" alt="EsepDos"><img class="fn-logo-l" src="logo.svg?v=5" alt="EsepDos"></div><div class="fn-g" data-g="boss">Руководитель</div><div class="fn-g" data-g="fin">Финансист</div><div class="fn-g fn-gc" data-g="cli">Разделы клиента</div><div class="fn-sect" id="finNavSect"></div>
+  <div class="fn-logo"><img class="fn-logo-d" src="logo-app-dark.svg?v=1" alt="EsepDos, приложение"><img class="fn-logo-l" src="logo-app.svg?v=1" alt="EsepDos, приложение"></div><div class="fn-g" data-g="boss">Руководитель</div><div class="fn-g" data-g="fin">Финансист</div><div class="fn-g fn-gc" data-g="cli">Разделы клиента</div><div class="fn-sect" id="finNavSect"></div>
   <button data-fv="boss" onclick="finNavGo('boss')" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/><path d="M12 13l-1.5 3 1.5 5 1.5-5z"/></svg>Руководитель</button>
   <button data-fv="team" onclick="finNavGo('team')" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6"/></svg>Команда</button>
   <button data-fv="leads" onclick="finNavGo('leads')" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Заявки<span class="nb" id="finLeadNb" hidden></span></button>
@@ -4676,7 +4679,7 @@ async function start() {
 // ====== Вход в обычном браузере (app.esepdos.kz) ======
 function webLogin() {
   $nav.style.display = 'none';
-  $app.innerHTML = `<div class="card center"><h1>EsepDos</h1><p>Учёт и отчёты вместе с финансистом</p>
+  $app.innerHTML = `<div class="card center"><h1 class="lg-app"><img class="lg-app-d" src="logo-app-dark.svg?v=1" alt="EsepDos, приложение"><img class="lg-app-l" src="logo-app.svg?v=1" alt="EsepDos, приложение"></h1><p>Учёт и отчёты вместе с финансистом</p>
     <p class="muted">Войдите тем же аккаунтом Telegram, что и в боте. Пароль придумывать не нужно.</p>
     <div id="tgLogin" style="margin:18px 0;min-height:48px"></div>
     <p class="muted" style="font-size:13px">Нет доступа? Напишите своему финансисту.</p></div>`;
