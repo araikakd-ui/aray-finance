@@ -5194,11 +5194,39 @@ function dotsMenu(btn) {
   m.id = 'dotsPop';
   m.style.cssText = `position:fixed;top:${r.bottom + 6}px;right:${Math.max(8, innerWidth - r.right)}px;z-index:9999;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px;min-width:170px`;
   m.innerHTML = '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="location.reload()">🔄 Обновить</button>'
-    + (ME && ME.user && ME.user.admin && !VIEW_AS && !window.DEMO ? '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="tgLinkForm()">🤖 Подключить Telegram</button>' : '');
+    + (ME && ME.user && ME.user.admin && !VIEW_AS && !window.DEMO ? '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="tgLinkForm()">🤖 Подключить Telegram</button>' : '')
+    + (ME && ME.user && ME.user.admin && !VIEW_AS && FIN.on && FIN.cur && FIN.cur !== '*' ? '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="document.getElementById(\'dotsPop\').remove();staffRightsOpen()">👥 Права сотрудников</button>' : '');
   document.body.appendChild(m);
   setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off, true); } }, true), 0);
 }
 // v243 вход в бот «EsepDos мониторинг»: бот на /start даёт код из 6 цифр (15 минут), финансист вводит его здесь
+// v245 права сотрудников клиента: ставит финансист (и руководитель) по ответу собственника «кто из сотрудников что ведёт»
+async function staffRightsOpen(code) {
+  code = code || FIN.cur; if (!code || code === '*') return toast('Сначала выберите клиента');
+  const old = document.getElementById('srPop'); if (old) old.remove();
+  const w = document.createElement('div'); w.id = 'srPop';
+  w.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px';
+  w.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0"><div class="muted">Загружаю…</div></div>';
+  w.onclick = e => { if (e.target === w) w.remove(); };
+  document.body.appendChild(w);
+  const box = w.firstChild, nm = ((FIN.data[code] || {}).name) || (ME.clients.find(c => c.code === code) || {}).name || code;
+  const draw = d => {
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><b style="flex:1">Права сотрудников: ${esc(nm)}</b><button class="chip" onclick="document.getElementById('srPop').remove()">✕</button></div>
+      <div class="muted" style="font-size:13px;margin:4px 0 8px">Ставим по ответу собственника: кто из сотрудников что ведёт. Чеки и накладные загружают все. Выключенное сотрудник не видит, сервер его не отдаёт.</div>`
+      + (d.staff.length ? d.staff.map(u => `<div style="border-top:1px solid var(--line);padding:10px 0"><b>${esc(u.name || u.id)}</b>${u.set ? '' : ' <span class="muted" style="font-size:12px">(ещё не настраивали: как раньше)</span>'}
+        ${d.rightsList.map(r => `<label style="display:flex;align-items:flex-start;gap:8px;margin-top:6px"><input type="checkbox" data-sr="${u.row}" data-k="${r.k}" style="width:auto;margin-top:3px"${u.rights.indexOf(r.k) >= 0 ? ' checked' : ''}><span>${esc(r.t)}<div class="muted" style="font-size:12px">${esc(r.d)}</div></span></label>`).join('')}
+        <button class="btn sec" data-srs="${u.row}" data-id="${esc(u.id)}" style="margin-top:8px">Сохранить для ${esc((u.name || '').split(' ')[0] || 'сотрудника')}</button></div>`).join('')
+        : '<div class="muted" style="border-top:1px solid var(--line);padding-top:10px">У клиента нет сотрудников с ролью «Загружает». Сотрудника добавляет руководитель EsepDos в «Пользователи».</div>');
+    box.querySelectorAll('[data-srs]').forEach(b => b.onclick = async function () {
+      const row = this.dataset.srs, rights = [...box.querySelectorAll(`[data-sr="${row}"]`)].filter(x => x.checked).map(x => x.dataset.k);
+      this.disabled = true;
+      try { draw(await apiFor(code, 'staffRightsSave', { row: Number(row), id: this.dataset.id, rights })); toast('Права сохранены'); }
+      catch (e) { toast(e.message); this.disabled = false; }
+    });
+  };
+  try { draw(await apiFor(code, 'staffRights', {})); }
+  catch (e) { box.innerHTML = `<div class="muted">Не загрузилось: ${esc(e.message)}</div><button class="chip" style="margin-top:8px" onclick="document.getElementById('srPop').remove()">Закрыть</button>`; }
+}
 function tgLinkForm() {
   const m = document.getElementById('dotsPop'); if (!m) return;
   m.style.minWidth = '240px';
@@ -5860,7 +5888,7 @@ function finOpsHtml(d) {
     ${op.bot ? `<div class="fin-op-h" style="color:var(--gold)">${op.bot.app ? '✍️ В приложении' : '🤖 В боте'} ${esc(op.bot.date.slice(0, 5))} ${esc(op.bot.by)} написал(а): «${esc(op.bot.text)}»${op.bot.personal ? '. Это личный расход: выберите статью «Личное…».' : op.bot.cat && !op.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? '. Статья из бота подставлена, проверьте и нажмите ✓.' : ''}</div>` : ''}
     ${op.ai ? (() => { const g = FIN.ops.aiGrp[aiIx[aiK(op)]], n = g ? g.ids.length : 1, first = g && g.ids[0] === op.id;
       return `<div class="fin-op-h" style="color:var(--gold)">🤖 ИИ подставил статью «${esc(op.ai.cat)}» (уверенность ${esc(op.ai.conf)}${op.ai.why ? ', ' + esc(op.ai.why) : ''}). Проверьте и нажмите ✓.${n > 1 && first ? ` <button class="chip on" onclick="finAiOkAll(${aiIx[aiK(op)]})">✓ Верно для всех таких (${n})</button>` : n > 1 ? ' <span class="muted">Таких ещё ' + (n - 1) + ', кнопка у первой.</span>' : ''}</div>`; })() : ''}
-    ${op.st === 'Предложена' ? '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>' : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
+    ${op.st === 'Предложена' ? (op.src ? `<div class="fin-op-h" style="color:var(--gold)">📌 Откуда статья: ${esc(op.src)}. Проверьте и нажмите ✓.</div>` : '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>') : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
   const keys = x.ops.length ? `<div class="muted fin-keys">С клавиатуры: выберите статью (можно начать печатать её название), <kbd>Enter</kbd> сохранить и перейти к следующей, <kbd>Ctrl</kbd>+<kbd>↓</kbd> пропустить, <kbd>Ctrl</kbd>+<kbd>↑</kbd> назад.</div>` : '';
   const cov = covHtml(x.cover, o.month ? o.month.replace('-', '') + '01' : '', o.month ? o.month.replace('-', '') + '31' : '');   // v130 пропущенные выписки
@@ -6620,7 +6648,7 @@ function s1Def(d) {
     ['stock', 'Склад', [
       ['Склад', [['Товары, остатки и перемещения', G('stock')], ['Инвентаризация', null]]]], 'alt'],
     ['os', 'ОС', [['Основные средства', [['Список и амортизация', G('os')]]]], 'os'],
-    ['pay', 'Зарплата и кадры', [['Зарплата', [['Начисления, выплаты и ставки', G('zp')]]]]],
+    ['pay', 'Зарплата и кадры', [['Зарплата', [['Начисления, выплаты и ставки', G('zp')]]], ['Сотрудники', [['Что ведёт каждый сотрудник (права)', 'staffRightsOpen()']]]]],
     ['oper', 'Операции', [
       ['Разноска по статьям', [['Без статьи', G('ops', 'fresh'), nF], ['С подсказкой: проверить', G('ops', 'sugg'), nS], ['Не разнесены', G('ops', 'open')], ['Разнесены', G('ops', 'done')], ['Все операции', G('ops', 'all')]]],
       ['Закрытие периода', [['Закрытие месяца', CLOSE], ['Обновить отчёт месяца из журнала', G('pl')], ['Дата запрета правок: закрытый месяц', null]]],
