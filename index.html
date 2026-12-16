@@ -5179,9 +5179,29 @@ function dotsMenu(btn) {
   const r = btn.getBoundingClientRect(), m = document.createElement('div');
   m.id = 'dotsPop';
   m.style.cssText = `position:fixed;top:${r.bottom + 6}px;right:${Math.max(8, innerWidth - r.right)}px;z-index:9999;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px;min-width:170px`;
-  m.innerHTML = '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="location.reload()">🔄 Обновить</button>';
+  m.innerHTML = '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="location.reload()">🔄 Обновить</button>'
+    + (ME && ME.user && ME.user.admin && !VIEW_AS && !window.DEMO ? '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="tgLinkForm()">🤖 Подключить Telegram</button>' : '');
   document.body.appendChild(m);
   setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off, true); } }, true), 0);
+}
+// v243 вход в бот «EsepDos мониторинг»: бот на /start даёт код из 6 цифр (15 минут), финансист вводит его здесь
+function tgLinkForm() {
+  const m = document.getElementById('dotsPop'); if (!m) return;
+  m.style.minWidth = '240px';
+  m.innerHTML = '<div style="padding:8px 10px"><b>Подключить Telegram</b><div class="muted" style="font-size:13px;margin:4px 0 8px">Напишите /start боту «EsepDos мониторинг», он даст код из 6 цифр. Код действует 15 минут.</div>'
+    + '<input id="tgCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" style="width:100%;font-size:20px;letter-spacing:4px;text-align:center">'
+    + '<button class="btn" id="tgCodeGo" style="margin-top:8px;width:100%">Подключить</button><div id="tgCodeMsg" class="muted" style="font-size:13px;margin-top:6px"></div></div>';
+  const inp = document.getElementById('tgCode'), go = document.getElementById('tgCodeGo'), msg = document.getElementById('tgCodeMsg');
+  inp.focus();
+  const send = async () => {
+    const code = inp.value.replace(/\D/g, '');
+    if (code.length !== 6) { msg.textContent = 'Нужно 6 цифр'; return; }
+    go.disabled = true; msg.textContent = 'Отправляю…';
+    try { await api('tgLink', { code }); msg.textContent = '✓ Код принят. Бот подключит вас в течение минуты'; inp.value = ''; }
+    catch (e) { msg.textContent = e.message; }
+    finally { go.disabled = false; }
+  };
+  go.onclick = send; inp.onkeydown = e => { if (e.key === 'Enter') send(); };
 }
 function thmToggle() {
   setThemePref(document.documentElement.classList.contains('light') ? 'dark' : 'light');
