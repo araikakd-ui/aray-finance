@@ -687,7 +687,9 @@
   @media (min-width: 1000px) {
     #n1Home { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     body.n1-rep #nav, body.n1-rep #finBack { display: none !important; }
-    body.n1-rep { padding-top: 0 !important; padding-left: 112px; }
+    body.n1-rep { padding-top: var(--n1top, 0px) !important; padding-left: 112px; }
+    /* вход «под собственником»: жёлтая полоса закрывала верхнее меню */
+    body.n1-va:not(.n1-rep) #nav { top: var(--n1top, 0px); } body.n1-va:not(.n1-rep):has(#nav:not([hidden])) { border-top: 58px solid transparent; }
     body.n1-rep main { max-width: 1290px; margin: 0; padding: 18px 24px 40px; }
     #n1Side { position: fixed; left: 0; top: var(--n1top, 0px); bottom: 0; width: 112px; max-width: none; margin: 0; flex-direction: column; gap: 3px; padding: 8px; overflow: hidden auto; background: var(--bg); border-right: 1px solid var(--line); z-index: 90; }
     #n1Side svg { display: block; margin: 0 auto 3px; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; }
@@ -8475,6 +8477,7 @@ function n1key() {
 function n1Sync() {
   let el = document.getElementById('n1Side'); const k = n1key(), show = !!k && k !== 'list';
   document.body.classList.toggle('n1-rep', show);
+  const bar = document.getElementById('viewAsBar'); document.documentElement.style.setProperty('--n1top', (bar ? bar.offsetHeight : 0) + 'px'); document.body.classList.toggle('n1-va', !!bar && N1ON());
   if (!show) { if (el) el.hidden = true; return; }
   if (!el) { el = document.createElement('div'); el.id = 'n1Side'; el.setAttribute('role', 'navigation'); el.setAttribute('aria-label', 'Отчёты'); $app.parentNode.insertBefore(el, $app); el.onclick = e => { const b = e.target.closest('[data-n1]'); if (b) n1Go(b.dataset.n1); }; }
   el.hidden = false;
@@ -8485,7 +8488,6 @@ function n1Sync() {
     el.scrollLeft = x; const on = el.querySelector('.on');
     if (on && !n1pc()) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - 60);
   }
-  const bar = document.getElementById('viewAsBar'); document.documentElement.style.setProperty('--n1top', (bar ? bar.offsetHeight : 0) + 'px');
 }
 new MutationObserver(n1Sync).observe($app, { childList: true });
 function n1Go(k) {
@@ -8523,7 +8525,7 @@ function n1Ctx(idx) {
   const sum = (l, f) => d.reduce((a, i) => a + (f ? f(l, i) : l.fact[i] || 0), 0), G = g => dl.filter(l => l.grp === g).reduce((a, l) => a + sum(l, g === 'Финансы' ? n1Fin : null), 0);
   const bal = (g, i) => { const l = dl.find(x => x.grp === g), v = l && i !== undefined ? l.fact[i] : null; return v === undefined ? null : v; };
   const D = { in: G('Поступления'), out: G('Выплаты'), inv: G('Инвестиции'), fin: G('Финансы'), beg: bal('Остаток на начало', d[0]), end: bal('Остаток на конец', d[d.length - 1]) };
-  D.ch = D.in - D.out - D.inv + D.fin; D.gap = D.beg === null || D.end === null ? 0 : Math.round(D.end - D.beg - D.ch);
+  D.ch = D.in - D.out - D.inv + D.fin; D.gap = D.beg === null || D.end === null || (PODO() && REP.src !== 'ops') ? 0 : Math.round(D.end - D.beg - D.ch);
   return { idx, X, d, D, sum, hasF: X.hasFact, hasD: d.length > 0 };
 }
 const n1Idx = () => REP.months.map((m, i) => i).filter(i => REP.months[i] >= PFROM && REP.months[i] <= PTO);
