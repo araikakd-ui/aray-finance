@@ -9085,7 +9085,10 @@ function n2Cur(show) {
 function n2NavDraw() {
   const n = document.getElementById('finNav'); if (!n) return; n.hidden = !FIN.on; if (!FIN.on) return;
   const boss = N2B(), A = n2Keys(), W = boss ? ['today', 'flow'] : ['today', 'flow', 'clients'], show = A.concat(W), dc = deskCfg(boss ? 'admin' : 'fin'), cur = n2Cur(show), code = n2Cli(), desk = n2Desk();
-  if (!document.getElementById('s1Flow')) { const b = document.createElement('button'); b.id = 's1Flow'; b.dataset.fv = 'flow'; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Поток дел'; b.onclick = n2Flow; n.querySelector('button[data-fv="today"]').after(b); }
+  if (!document.getElementById('s1Flow')) { const b = document.createElement('button'); b.id = 's1Flow'; b.dataset.fv = 'flow'; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Поток дел'; b.onclick = n2Flow; n.querySelector('button[data-fv="today"]').after(b);
+    // домик у «Главной», портфель у «Моей работы» («Да, поменяй» Арайлым 17.12.2026)
+    const ic = (k, d) => { const v = n.querySelector(`button[data-fv="${k}"] svg`); if (v) v.innerHTML = d; };
+    ic('boss', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'); ic('today', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>'); }
   const mine = n2Mine() || [], cnt = { clients: boss ? (ME.clients || []).filter(c => finStatus(FIN.data[c.code])[1] === 'ls').length : 0, manage: LEAD_NEW + FB_UNREAD, today: mine.filter(c => n2Ok(FIN.data[c.code])).reduce((a, c) => a + n2Tasks(c).length, 0) };
   n.querySelectorAll('button[data-fv]').forEach(b => { const k = b.dataset.fv, i = show.indexOf(k), it = dc.nav.find(x => x.k === k);
     b.hidden = i < 0; b.style.order = W.indexOf(k) >= 0 ? 21 + W.indexOf(k) : 1 + i; b.classList.toggle('on', k === cur && !(code && desk));
