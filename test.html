@@ -8534,6 +8534,14 @@ function n1Mark() { if (!Array.isArray(REP.closed) || !REP.factTo || REP.closed.
 const n1Per = () => PFROM === PTO ? n1Mn(PFROM) : PFROM.slice(0, 4) === PTO.slice(0, 4) ? (MONTHS[+PFROM.slice(5) - 1] || '').toLowerCase() + ' - ' + n1Mn(PTO) : n1Mn(PFROM) + ' - ' + n1Mn(PTO);
 // В «Финансах» отчёт из операций хранит знак (плюс пришло, минус ушло), в отчёте из прежней модели направление по названию, а минус в строке значит обратное движение (деньги вернулись)
 const n1Fin = (l, i) => { const v = l.fact[i] || 0; return REP.src === 'ops' ? v : (/получ|взнос|вклад|займ от/i.test(l.name) ? 1 : -1) * v; };
+// «Да, сделай» Арайлым 17.12.2026: услуги собственника за месяц не внесены (пусто, а не 0) = «нет данных» вместо 0 в его ЗП и прибыли после неё
+function n1Nz(idx) {
+  const zp = PODO() ? REP.lines.filter(l => l.sec === 'Собственница' && l.grp === 'ЗП') : [], no = v => v === null || v === undefined || v === '';
+  return zp.length ? idx.filter(i => REP.months[i] <= REP.factTo && zp.every(l => no(l.fact[i])) && REP.lines.some(l => l.sec === 'ОПиУ' && l.grp === 'Выручка' && l.fact[i])) : [];
+}
+const n1NzT = a => a.length ? `Нет данных по услугам собственника за ${a.map(i => n1Mn(REP.months[i])).join(', ')}, поэтому его ЗП и прибыль после неё не показаны.` : '';
+const n1V = (f, x, c) => x.nd && c.nz.length && f === null ? '<span class="muted" style="font-weight:400;white-space:nowrap">нет данных</span>' : n1C(f, x);
+{ const _dm = drawMain; drawMain = function () { const r = _dm.apply(this, arguments); if (N1A() && PODO() && n1Nz([REP.months.indexOf(MMONTH)]).length) $app.querySelectorAll('.kv').forEach(e => { const b = e.querySelector('b'); if (b && /^(ЗП собственника|Прибыль после ЗП собственника)/.test(e.innerText.trim())) { b.textContent = 'нет данных'; b.className = 'muted'; } }); return r; }; }
 function n1Ctx(idx) {
   const X = plCalc(REP, idx), dl = REP.lines.filter(l => l.sec === 'ДДС');
   const d = idx.filter(i => REP.months[i] <= REP.factTo && dl.some(l => l.fact[i] !== null && l.fact[i] !== undefined && !/^Остаток/.test(l.grp)));
@@ -8541,14 +8549,14 @@ function n1Ctx(idx) {
   const bal = (g, i) => { const l = dl.find(x => x.grp === g), v = l && i !== undefined ? l.fact[i] : null; return v === undefined ? null : v; };
   const D = { in: G('Поступления'), out: G('Выплаты'), inv: G('Инвестиции'), fin: G('Финансы'), beg: bal('Остаток на начало', d[0]), end: bal('Остаток на конец', d[d.length - 1]) };
   D.ch = D.in - D.out - D.inv + D.fin; D.gap = D.beg === null || D.end === null ? 0 : Math.round(D.end - D.beg - D.ch);
-  return { idx, X, d, D, sum, hasF: X.hasFact, hasD: d.length > 0 };
+  return { idx, X, d, D, sum, nz: n1Nz(idx), hasF: X.hasFact, hasD: d.length > 0 };
 }
 const n1Idx = () => REP.months.map((m, i) => i).filter(i => REP.months[i] >= PFROM && REP.months[i] <= PTO);
 // строки отчёта: n название, k направление (1 больше лучше, -1 меньше лучше), v(контекст) = [факт, план]
 function n1Rows(kind, T) {
   const L = REP.lines, ord = (a, b) => (a.order || 0) - (b.order || 0);
   if (kind === 'pl') {
-    const f = k => c => [c.hasF ? c.X.F[k] : null, c.X.P[k]];
+    const f = k => c => [c.hasF ? c.X.F[k] : null, c.X.P[k]], fz = k => c => [c.hasF && !c.nz.length ? c.X.F[k] : null, c.X.P[k]];
     const g = (grp, n, k, fld) => ({ key: 'p:' + grp, n, k, cls: 'g', v: f(fld), ch: L.filter(l => l.sec === 'ОПиУ' && l.grp === grp).sort(ord).filter(l => Math.abs(T.X.val(l, 'f')) + Math.abs(T.X.val(l, 'p')) > 0).map(l => {
       const z = T.hasF ? zpPeople(REP, l, T.X) : null;
       return { key: 'l:' + l.name, n: l.name, k, op: l.name, v: c => [c.hasF ? c.X.val(l, 'f') : null, c.X.val(l, 'p')],
@@ -8556,7 +8564,7 @@ function n1Rows(kind, T) {
     return [g('Выручка', 'Выручка', 1, 'rev'), g('Переменные', 'Переменные расходы', -1, 'vr'), { n: 'Осталось после переменных', k: 1, cls: 's', v: c => [c.hasF ? c.X.F.rev - c.X.F.vr : null, c.X.P.rev - c.X.P.vr] },
       g('Постоянные', 'Постоянные расходы', -1, 'fx'), g('Амортизация и налог', 'Налог и износ', -1, 'bt'), { n: 'Чистая прибыль', k: 1, cls: 'net', v: f('net') },
       { n: 'Прибыль от выручки', k: 1, cls: 'm', pct: 1, v: c => [c.hasF && c.X.F.rev ? Math.round(c.X.F.net / c.X.F.rev * 100) : null, c.X.P.rev ? Math.round(c.X.P.net / c.X.P.rev * 100) : null] }]
-      .concat(PODO() ? [{ n: 'ЗП собственника (35%)', k: -1, cls: 'm', v: f('zp') }].concat(T.X.F.adj || T.X.P.adj ? [{ n: 'ЗП вне журнала', k: -1, cls: 'm', v: f('adj') }] : []).concat([{ n: 'Прибыль после ЗП собственника', k: 1, cls: 's', v: f('norm') }]) : []);
+      .concat(PODO() ? [{ n: 'ЗП собственника (35%)', k: -1, cls: 'm', nd: 1, v: fz('zp') }].concat(T.X.F.adj || T.X.P.adj ? [{ n: 'ЗП вне журнала', k: -1, cls: 'm', v: f('adj') }] : []).concat([{ n: 'Прибыль после ЗП собственника', k: 1, cls: 's', nd: 1, v: fz('norm') }]) : []);
   }
   const d = k => c => [c.hasD ? c.D[k] : null, null];
   const g = (grp, n, k, fld) => { const ch = L.filter(l => l.sec === 'ДДС' && l.grp === grp).sort(ord).filter(l => T.d.some(i => l.fact[i])).map(l => ({ n: l.name, k, op: l.name, v: c => [c.hasD ? c.sum(l, grp === 'Финансы' ? n1Fin : null) : null, null] })); return ch.length ? { key: 'd:' + grp, n, k, cls: 'g', v: d(fld), ch } : null; };
@@ -8595,7 +8603,7 @@ function n1Draw() {
   const tb = N1.wide || (n1pc() && N1.tab === 'tab'), old = $app.querySelector('.n1-tw'), sx = old ? old.scrollLeft : null, sy = old ? old.scrollTop : 0;
   const nf = kind === 'pl' ? (!T.hasF ? `<div class="n1-mk">За ${esc(n1Per())} факта ещё нет${hasP ? ', показан только план' : ''}. Факт есть по ${esc(n1Mn(last))}.</div>` : T.idx.length > T.X.factIdx.length ? `<div class="n1-mk">Факт есть по ${esc(n1Mn(last))}. План сравнивается только за месяцы с фактом.</div>` : '') : !T.hasD ? `<div class="n1-mk">За ${esc(n1Per())} движения денег ещё нет. Факт есть по ${esc(n1Mn(last))}.</div>` : '';
   const src = REP.src === 'ops' ? (kind === 'pl' ? 'Собрано из операций по выпискам. Прибыль считается по месяцу, за который платёж, деньги в «Движении денег» по дате оплаты.' : 'Собрано из операций по выпискам, по дате оплаты.') + (REP.notDone ? ` Ещё не разнесены операции: ${REP.notDone}, в отчёт они пока не вошли.` : '') : kind === 'pl' ? 'По записанным расходам, возможна погрешность.' : PODO() ? 'Остаток это счёт Kaspi Pay: выручка с него каждый день уходит на карту собственника.' : '';
-  const foot = `<div class="n1-foot">${src} Факт по ${esc(n1Mn(last))}.</div>`;
+  const foot = `<div class="n1-foot">${src} Факт по ${esc(n1Mn(last))}.${kind === 'pl' && T.nz.length ? ' ' + esc(n1NzT(T.nz)) : ''}</div>`;
   $app.innerHTML = tb ? `<div class="n1-full">${n1Bar(kind, hasP)}${n1Mark()}${nf}${n1Table(rows, T, hasP, kind)}${foot}</div>` : n1Bar(kind, hasP) + napChips() + n1Mark() + nf + n1Short(kind, rows, T, hasP) + foot;
   const w = $app.querySelector('.n1-tw'); if (w) { w.scrollLeft = sx === null ? w.scrollWidth : sx; w.scrollTop = sy; }
   n1Bind();
@@ -8628,7 +8636,7 @@ function n1Plan(last) {
 function n1Table(rows, T, hasP, kind) {
   const all = hasP && N1.col === 'all', sp = all ? 3 : 1, C = T.idx.map(i => n1Ctx([i])), one = C.length === 1;
   const cell = (x, c, i) => { const [f, p] = x.v(c), op = x.op && f ? ` data-n1op="${esc(x.op)}" data-m="${i === null ? '' : REP.months[i]}" title="Показать операции"` : '';
-    return (all ? `<td class="ms n1-p">${x.bal ? '' : n1C(p, x)}</td>` : '') + `<td class="${all ? '' : 'ms'}${x.gap && f ? ' n1-bad' : ''}"${op}>${n1C(f, x)}</td>` + (all ? n1Dev(x, f, p) : ''); };
+    return (all ? `<td class="ms n1-p">${x.bal ? '' : n1C(p, x)}</td>` : '') + `<td class="${all ? '' : 'ms'}${x.gap && f ? ' n1-bad' : ''}"${op}>${n1V(f, x, c)}</td>` + (all ? n1Dev(x, f, p) : ''); };
   // у финансиста остаётся прежняя ссылка из строки расхода в карточку статьи рабочего места
   const cl = N1F() && n1pc() && kind === 'pl' && T.hasF && FIN.s1ret && FIN.s1ret.code === CLIENT, card = (x, lv) => cl && lv === 1 && x.op && x.k < 0 ? ` <a href="#" class="s1-nc" data-c="${esc(x.op)}" onclick="event.stopPropagation();s1RepDrill(this.dataset.c);return false" title="Открыть карточку статьи за этот период">операции ›</a>` : '';
   const row = (x, lv) => { const h = x.ch && x.ch.length, o = h && N1.open[x.key];
@@ -8645,7 +8653,7 @@ function n1Parts(t, a, tot) {
 function n1Short(kind, rows, T, hasP) {
   const F = T.X.F, P = T.X.P, D = T.D, kp = (f, p) => !hasP || !T.hasF ? '' : `<span style="color:var(--${f - p < 0 ? 'bad' : 'ok'})">${n1Sg(f - p)}</span> к плану`;
   const per = esc(n1Per()), btn = n1pc() ? '<button class="n1-btn" data-n1tab="tab" style="margin-top:12px">Раскрыть по статьям</button>' : '<button class="n1-btn pr" data-n1w style="width:100%;margin-top:12px;padding:13px">Таблица на весь экран</button>';
-  const tab = `<div class="card"><b>Итоги, ${per}</b><table class="n1-bt"><thead><tr><th>тг</th><th>Факт</th>${hasP ? '<th>План</th><th>Откл.</th>' : ''}</tr></thead><tbody>${rows.map(x => { const [f, p] = x.v(T); return `<tr class="${x.cls === 'g' ? '' : x.cls}"><td>${esc(x.n)}</td><td class="${x.gap ? 'n1-bad' : ''}"><b>${n1C(f, x)}</b></td>${hasP ? `<td class="n1-p">${n1C(p, x)}</td>${n1Dev(x, f, p)}` : ''}</tr>`; }).join('')}</tbody></table>${btn}</div>`;
+  const tab = `<div class="card"><b>Итоги, ${per}</b><table class="n1-bt"><thead><tr><th>тг</th><th>Факт</th>${hasP ? '<th>План</th><th>Откл.</th>' : ''}</tr></thead><tbody>${rows.map(x => { const [f, p] = x.v(T); return `<tr class="${x.cls === 'g' ? '' : x.cls}"><td>${esc(x.n)}</td><td class="${x.gap ? 'n1-bad' : ''}"><b>${n1V(f, x, T)}</b></td>${hasP ? `<td class="n1-p">${n1C(p, x)}</td>${n1Dev(x, f, p)}` : ''}</tr>`; }).join('')}</tbody></table>${btn}</div>`;
   let tiles, right = '';
   if (kind === 'pl') {
     const S = T.hasF ? F : P, mg = S.rev ? Math.round(S.net / S.rev * 100) : null, mp = P.rev ? Math.round(P.net / P.rev * 100) : null, w = T.hasF ? '' : 'по плану';
@@ -8861,15 +8869,16 @@ function n1XSheet(kind) {
     const sumK = col => { if (g && kids.length) return 'SUM(' + (kids[kids.length - 1] - kids[0] + 1 === kids.length ? `${col}${kids[0]}:${col}${kids[kids.length - 1]}` : kids.map(k => col + k).join(',')) + ')';
       if (x.n === 'Осталось после переменных' && at['Выручка'] && at['Переменные расходы']) return `${col}${at['Выручка']}-${col}${at['Переменные расходы']}`;
       if (x.n === 'Чистая прибыль') return `${col}${at['Осталось после переменных']}-${col}${at['Постоянные расходы']}-${col}${at['Налог и износ']}`; return ''; };
-    C.forEach((b, k) => { const [f, p] = x.v(b.c), c0 = 1 + k * w, bl = 1, num = (v, o) => Object.assign({}, base, { al: 'right', nf: x.pct ? '0"%"' : N }, o), ok = v => v !== null && v !== undefined;
-      if (!all) { const col = n1XC(c0); c.push({ v: ok(f) ? f : '', f: ok(f) ? sumK(col) : '', s: num(f, { bl }) }); return; }
+    C.forEach((b, k) => { const [f, p] = x.v(b.c), c0 = 1 + k * w, bl = 1, num = (v, o) => Object.assign({}, base, { al: 'right', nf: x.pct ? '0"%"' : N }, o), ok = v => v !== null && v !== undefined, nd = x.nd && b.c.nz.length && !ok(f) ? 'нет данных' : '';
+      if (!all) { const col = n1XC(c0); c.push({ v: ok(f) ? f : nd, f: ok(f) ? sumK(col) : '', s: num(f, { bl }) }); return; }
       const [a, d, e] = [n1XC(c0), n1XC(c0 + 1), n1XC(c0 + 2)], dv = ok(f) && ok(p) ? f - p : null, big = dv !== null && Math.abs(dv) >= 1 && p && Math.abs(dv / p) >= .02, col = net || !big ? undefined : dv * (x.k || 1) > 0 ? GRN : RED;
-      c.push({ v: ok(p) ? p : '', f: ok(p) ? sumK(a) : '', s: num(p, { bl, c: net ? 'C9D3E2' : '5B6470' }) }, { v: ok(f) ? f : '', f: ok(f) ? sumK(d) : '', s: num(f) },
+      c.push({ v: ok(p) ? p : '', f: ok(p) ? sumK(a) : '', s: num(p, { bl, c: net ? 'C9D3E2' : '5B6470' }) }, { v: ok(f) ? f : nd, f: ok(f) ? sumK(d) : '', s: num(f, nd ? { b: 0, c: '5B6470' } : {}) },
         { v: dv === null ? '' : dv, f: dv === null ? '' : `${d}${r}-${a}${r}`, s: num(dv, Object.assign({ nf: x.pct ? '+0;-0;0' : D }, col ? { c: col } : {})) }, { v: dv === null || !p || x.pct ? '' : Math.round(dv / Math.abs(p) * 100) / 100, f: dv === null || !p || x.pct ? '' : `ROUND(${e}${r}/ABS(${a}${r}),2)`, s: num(dv, Object.assign({ nf: PC }, col ? { c: col } : {})) }); });
     return r; };
   rows.forEach(x => line(x, 0));
   if (kind === 'dds' && REP.mcheck) { const c = [{ v: 'Проверка остатков', s: { c: '5B6470', bt: 1 } }]; T.idx.forEach(i => { const q = REP.mcheck[REP.months[i]]; c.push({ v: q ? chkText(q) : '', s: { sz: 9, al: 'right', bt: 1, bl: 1, c: q && q.st === 'bad' ? RED : '5B6470' } }); }); if (C.length > T.idx.length) c.push({ v: '', s: { bt: 1, bl: 1 } }); put(c, { h: 17 }); }
-  put([]); put([{ v: `Подготовлено в EsepDos по данным ${REP.src === 'ops' ? 'приложения' : 'финансовой модели'}`, s: { sz: 9, i: 1, c: '8A929C' } }]);
+  put([]); if (kind !== 'dds' && T.nz.length) put([{ v: n1NzT(T.nz), s: { sz: 9, i: 1, c: '9A6A00' } }]);
+  put([{ v: `Подготовлено в EsepDos по данным ${REP.src === 'ops' ? 'приложения' : 'финансовой модели'}`, s: { sz: 9, i: 1, c: '8A929C' } }]);
   return { name: N1X_T[kind], cols: [Math.min(64, Math.max(44, ...out.slice(fy).filter(r => r.c.length > 1).map(r => String(r.c[0].v).length + ((r.c[0].s || {}).ind || 0) + 2)))].concat(Array.from({ length: W - 1 }, (_, j) => all ? [13, 13, 12, 9][j % 4] : 15)), rows: out, merge, fx: 1, fy, head: [5, fy] };
 }
 function n1XFile(kind) {
