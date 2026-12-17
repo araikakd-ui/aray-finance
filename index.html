@@ -4070,9 +4070,15 @@ function dpParse(text) {
     let l = l0;
     if (/^расход/.test(lo)) { sec = 'exp'; l = l0.replace(/^расходы?\s*:?\s*/i, ''); if (!l) return; }
     // v249 «Зарплата 76000 нал + 785 каспи»: одна строка, несколько оплат; у части без названия название первой части
-    const parts = l.split(/\s*\+\s*/);
-    if (parts.length > 1 && parts.every(p => dpNum(p) !== null)) { const nm = parts[0].match(/^\D*/)[0].trim(); parts.forEach(p => dpLine(x, l0, /^\d/.test(p) && nm ? nm + ' ' + p : p)); return; }
-    dpLine(x, l0, l);
+    // v250 «… итого 76785» в конце строки: убрать и сверить с суммой частей; если хоть одна часть непонятна, на правку вся строка
+    let tot = null; const tm = /^итог/i.test(l) ? null : l.match(/[\s,;(]*итого\s*:?\s*([\d\s ]+)\s*(тг|тенге)?[\s.)]*$/i);
+    if (tm) { tot = dpNum(tm[1]); l = l.slice(0, tm.index).replace(/[\s,;(]+$/, ''); }
+    const parts = l.split(/\s*\+\s*/), s0 = { e: x.exps.length, p: x.puts.length, t: x.takes.length, b: x.bad.length, inc: JSON.stringify(x.inc) };
+    if (parts.length > 1 && parts.every(p => dpNum(p) !== null)) { const nm = parts[0].match(/^\D*/)[0].trim(); parts.forEach(p => dpLine(x, l0, /^\d/.test(p) && nm ? nm + ' ' + p : p)); }
+    else dpLine(x, l0, l);
+    const got = x.exps.slice(s0.e).concat(x.puts.slice(s0.p), x.takes.slice(s0.t)).reduce((s, e) => s + e.sum, 0);
+    const why = x.bad.length > s0.b ? x.bad[s0.b].why : tot !== null && tot !== got ? 'части дают ' + got + ', а итого ' + tot + ': проверьте суммы' : null;
+    if (why !== null) { x.exps.length = s0.e; x.puts.length = s0.p; x.takes.length = s0.t; x.inc = JSON.parse(s0.inc); x.bad.length = s0.b; x.bad.push({ l: l0, why: why }); }
   });
   function dpLine(x, l0, l) {
     const v = dpNum(l), ll = l.toLowerCase(), bad = why => { x.bad.push({ l: l0, why: why || '' }); };
@@ -4086,7 +4092,8 @@ function dpParse(text) {
     if (v === null || !(v > 0)) return bad('нет суммы');
     const what = l.replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').replace(/\d+(?:[.,]\d{1,2})?\s*(тг|тенге|т)?\.?/gi, ' ').replace(/(^|\s)(нал[а-я]*|каспи|kaspi|халык|halyk|народ[а-я]*|qr)\.?(?=\s|$)/gi, ' ').replace(/[:\-–()]+/g, ' ').replace(/\s+/g, ' ').trim();
     // v248 чаевые и размен: лишние наличные в кассе, «Внесли в кассу», не расход
-    if (/^(чаев|внесл|внесен|размен)/i.test(ll)) { x.puts.push({ who: /^чаев/i.test(ll) ? 'Чаевые' : what, sum: v }); return; }
+    // v250 «добавила», «положила», «сняла с Халыка (Каспи, карты, счёта)»: тоже внесли в кассу
+    if (/^(чаев|внесл|внесен|размен)/i.test(ll) || /(^|\s)(добавил|положил)/i.test(ll) || /(^|\s)снял[аи]?\s+(с|со)\s+(халык|halyk|народ|каспи|kaspi|карт|банк|сч[её]т)/i.test(ll)) { x.puts.push({ who: /^чаев/i.test(ll) ? 'Чаевые' : what, sum: v }); return; }
     if (/забрал/i.test(l)) { x.takes.push({ who: what.replace(/забрала?/i, '').trim(), sum: v }); return; }
     if (sec !== 'exp' && !dpPay(l)) return bad('не видно, расход это или приход');
     if (!what) return bad('не написано, на что расход');
