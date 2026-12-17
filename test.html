@@ -8802,6 +8802,85 @@ function n1Home2(k) {
 }
 matchMedia('(min-width:1000px)').addEventListener('change', () => { const k = n1key(); N1.wide = false; if ((k === 'pl' || k === 'dds' || (k === 'plan' && REP && n1HasPlan())) && REP) n1Draw(); n1Sync(); });
 
+// ---- Excel отчётов с оформлением: файл собирается прямо в браузере из тех же строк, что на экране
+const n1XE = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const n1XC = i => { let s = ''; i++; while (i) { s = String.fromCharCode(65 + (i - 1) % 26) + s; i = Math.floor((i - 1) / 26); } return s; };
+function n1Zip(files) {   // zip без сжатия: Excel такой открывает, отдельная библиотека не нужна
+  const T = n1Zip.t || (n1Zip.t = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }));
+  const crc = b => { let c = 0xFFFFFFFF; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }, E = new TextEncoder(), out = [], cen = []; let off = 0;
+  const d = new Date(), tm = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, dt = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+  const rec = a => { const b = new Uint8Array(a.reduce((s, x) => s + x[1], 0)), v = new DataView(b.buffer); let p = 0; a.forEach(([x, n]) => { n === 2 ? v.setUint16(p, x, true) : v.setUint32(p, x, true); p += n; }); return b; };
+  files.forEach(([name, txt]) => { const n = E.encode(name), b = E.encode(txt), c = crc(b), h = [[20, 2], [0x800, 2], [0, 2], [tm, 2], [dt, 2], [c, 4], [b.length, 4], [b.length, 4], [n.length, 2], [0, 2]];
+    out.push(rec([[0x04034b50, 4]].concat(h)), n, b); cen.push(rec([[0x02014b50, 4], [20, 2]].concat(h, [[0, 2], [0, 2], [0, 2], [0, 4], [off, 4]])), n); off += 30 + n.length + b.length; });
+  const cs = cen.reduce((s, x) => s + x.length, 0), all = out.concat(cen, [rec([[0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [cs, 4], [off, 4], [0, 2]])]);
+  const r = new Uint8Array(all.reduce((s, x) => s + x.length, 0)); let p = 0; all.forEach(x => { r.set(x, p); p += x.length; }); return r;
+}
+// sh: { name, cols: [ширины], rows: [{ c: [{ v, f, s }], h, lv }], merge: [], fx, fy (закрепить), head: [с, по] }
+function n1XBook(sh) {
+  const fonts = [], fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'], bords = ['<border><left/><right/><top/><bottom/><diagonal/></border>'], fmts = [], xfs = [];
+  const ix = (a, x) => { let i = a.indexOf(x); if (i < 0) i = a.push(x) - 1; return i; };
+  const font = s => `<font>${s.b ? '<b/>' : ''}${s.i ? '<i/>' : ''}<sz val="${s.sz || 10}"/><color rgb="FF${s.c || '1F2328'}"/><name val="Calibri"/><family val="2"/></font>`;
+  ix(fonts, font({})); ix(xfs, '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>');
+  const st = s => { if (!s) return 0; const fo = ix(fonts, font(s)), fi = s.bg ? ix(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${s.bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+    const side = (t, w) => w ? `<${t} style="${w}"><color rgb="FFD9D2C7"/></${t}>` : `<${t}/>`, bo = s.bt || s.bl ? ix(bords, `<border>${side('left', s.bl && 'thin')}<right/><top/>${side('bottom', s.bt && 'thin')}<diagonal/></border>`) : 0;
+    const nf = s.nf ? 164 + ix(fmts, s.nf) : 0;
+    return ix(xfs, `<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${s.al ? ` horizontal="${s.al}"` : ''}${s.ind ? ` indent="${s.ind}"` : ''}${s.wr ? ' wrapText="1"' : ''}/></xf>`); };
+  const body = sh.rows.map((r, i) => `<row r="${i + 1}"${r.h ? ` ht="${r.h}" customHeight="1"` : ''}${r.lv ? ` outlineLevel="${r.lv}"` : ''}>${r.c.map((c, j) => { if (!c) return ''; const a = `r="${n1XC(j)}${i + 1}" s="${st(c.s)}"`, v = c.v;
+    if (typeof v === 'number' && isFinite(v)) return `<c ${a}>${c.f ? `<f>${n1XE(c.f)}</f>` : ''}<v>${Math.round(v * 1e6) / 1e6}</v></c>`;
+    return v === undefined || v === null || v === '' ? `<c ${a}/>` : `<c ${a} t="inlineStr"><is><t xml:space="preserve">${n1XE(v)}</t></is></c>`; }).join('')}</row>`).join('');
+  const last = n1XC(sh.cols.length - 1) + sh.rows.length, tl = n1XC(sh.fx) + (sh.fy + 1), q = `'${sh.name}'!`, X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/';
+  const sheet = `${X}<worksheet ${ns}><sheetPr><outlinePr summaryBelow="0"/><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${last}"/><sheetViews><sheetView showGridLines="0" tabSelected="1" workbookViewId="0"><pane xSplit="${sh.fx}" ySplit="${sh.fy}" topLeftCell="${tl}" activePane="bottomRight" state="frozen"/><selection pane="bottomRight" activeCell="${tl}" sqref="${tl}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16" outlineLevelRow="2"/><cols>${sh.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${sh.merge.length ? `<mergeCells count="${sh.merge.length}">${sh.merge.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${sh.cols.length > 6 ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const styles = `${X}<styleSheet ${ns}>${fmts.length ? `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${n1XE(f)}"/>`).join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${bords.length}">${bords.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return n1Zip([['[Content_Types].xml', `${X}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${X}<workbook ${ns} xmlns:r="${R}"><sheets><sheet name="${n1XE(sh.name)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">${n1XE(q)}$A:$A,${n1XE(q)}$${sh.head[0]}:$${sh.head[1]}</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]]);
+}
+const N1X_T = { pl: 'Прибыли и убытки', dds: 'Движение денег', plan: 'План и факт' };
+function n1XSheet(kind) {
+  const T = n1Ctx(n1Idx()), rows = n1Rows(kind === 'plan' ? 'pl' : kind, T), hasP = kind !== 'dds' && REP.lines.some(l => l.sec === 'ОПиУ' && l.plan && T.idx.some(i => l.plan[i])), all = kind === 'plan' || (hasP && N1.col === 'all');
+  // столбцы: месяцы и итог; у «План и факт» один блок за весь период
+  const C = kind === 'plan' ? [{ t: n1Per().replace(/^./, x => x.toUpperCase()), c: T }] : T.idx.map(i => ({ t: MONTHS[+REP.months[i].slice(5) - 1] + ' ' + REP.months[i].slice(0, 4), c: n1Ctx([i]) })).concat(T.idx.length > 1 ? [{ t: 'Итого', c: T, tot: 1 }] : []), w = all ? 4 : 1;
+  const N = '#,##0', D = '+#,##0;-#,##0;0', PC = '+0%;-0%;0%', INK = '0F2440', RED = 'B3392B', GRN = '1E7A4C', out = [], merge = [], W = 1 + C.length * w;
+  const put = (c, o) => { out.push(Object.assign({ c }, o)); return out.length; };
+  put([{ v: N1X_T[kind], s: { b: 1, sz: 16, c: INK } }], { h: 26 });
+  put([{ v: `${ME.client.name}, ${n1Per()}, тенге`, s: { sz: 11, c: '5B6470' } }], { h: 18 });
+  const open = Array.isArray(REP.closed) && REP.factTo && REP.closed.indexOf(REP.factTo) < 0 && REP.factTo >= PFROM && REP.factTo <= PTO;
+  put([{ v: (open ? `Предварительно: ${n1Mn(REP.factTo)} не закрыт, цифры могут измениться. ` : '') + `Факт по ${n1Mn(REP.factTo)}. Файл от ${new Date().toLocaleDateString('ru-RU')}`, s: { sz: 9, i: 1, c: open ? '9A6A00' : '5B6470' } }], { h: 16 });
+  put([]);
+  const H = { b: 1, c: 'FFFFFF', bg: INK, al: 'center' }, h1 = [{ v: 'Статья', s: Object.assign({}, H, { al: 'left' }) }], h2 = [{ v: '', s: H }];
+  C.forEach((x, k) => { for (let j = 0; j < w; j++) h1.push({ v: j ? '' : x.t, s: H }); (all ? ['План', 'Факт', 'Откл.', 'Откл., %'] : []).forEach(t => h2.push({ v: t, s: { c: '5B6470', bg: 'F3ECE2', al: 'right', sz: 9 } })); if (w > 1) merge.push(`${n1XC(1 + k * w)}5:${n1XC(k * w + w)}5`); });
+  put(h1, { h: 20 }); if (all) { h2[0] = { v: '', s: { bg: 'F3ECE2' } }; put(h2, { h: 16 }); }
+  const fy = out.length, at = {};
+  const line = (x, lv) => {
+    const r = out.length + 1, net = x.cls === 'net', sub = x.cls === 's', g = x.cls === 'g', m = x.cls === 'm', base = { b: net || sub || g ? 1 : 0, c: net ? 'FFFFFF' : m || lv === 2 ? '5B6470' : undefined, bg: net ? INK : sub ? 'F3ECE2' : undefined, bt: 1 };
+    const c = [{ v: x.n, s: Object.assign({}, base, { ind: lv ? lv * 2 : 0 }) }], kids = []; at[x.n] = r;
+    const row = { c, h: net ? 20 : 17, lv: lv || 0 }; out.push(row);
+    (x.ch || []).forEach(y => kids.push(line(y, lv + 1)));
+    const sumK = col => { if (g && kids.length) return 'SUM(' + (kids[kids.length - 1] - kids[0] + 1 === kids.length ? `${col}${kids[0]}:${col}${kids[kids.length - 1]}` : kids.map(k => col + k).join(',')) + ')';
+      if (x.n === 'Осталось после переменных' && at['Выручка'] && at['Переменные расходы']) return `${col}${at['Выручка']}-${col}${at['Переменные расходы']}`;
+      if (x.n === 'Чистая прибыль') return `${col}${at['Осталось после переменных']}-${col}${at['Постоянные расходы']}-${col}${at['Налог и износ']}`; return ''; };
+    C.forEach((b, k) => { const [f, p] = x.v(b.c), c0 = 1 + k * w, bl = 1, num = (v, o) => Object.assign({}, base, { al: 'right', nf: x.pct ? '0"%"' : N }, o), ok = v => v !== null && v !== undefined;
+      if (!all) { const col = n1XC(c0); c.push({ v: ok(f) ? f : '', f: ok(f) ? sumK(col) : '', s: num(f, { bl }) }); return; }
+      const [a, d, e] = [n1XC(c0), n1XC(c0 + 1), n1XC(c0 + 2)], dv = ok(f) && ok(p) ? f - p : null, big = dv !== null && Math.abs(dv) >= 1 && p && Math.abs(dv / p) >= .02, col = net || !big ? undefined : dv * (x.k || 1) > 0 ? GRN : RED;
+      c.push({ v: ok(p) ? p : '', f: ok(p) ? sumK(a) : '', s: num(p, { bl, c: net ? 'C9D3E2' : '5B6470' }) }, { v: ok(f) ? f : '', f: ok(f) ? sumK(d) : '', s: num(f) },
+        { v: dv === null ? '' : dv, f: dv === null ? '' : `${d}${r}-${a}${r}`, s: num(dv, Object.assign({ nf: x.pct ? '+0;-0;0' : D }, col ? { c: col } : {})) }, { v: dv === null || !p || x.pct ? '' : Math.round(dv / Math.abs(p) * 100) / 100, f: dv === null || !p || x.pct ? '' : `ROUND(${e}${r}/ABS(${a}${r}),2)`, s: num(dv, Object.assign({ nf: PC }, col ? { c: col } : {})) }); });
+    return r; };
+  rows.forEach(x => line(x, 0));
+  if (kind === 'dds' && REP.mcheck) { const c = [{ v: 'Проверка остатков', s: { c: '5B6470', bt: 1 } }]; T.idx.forEach(i => { const q = REP.mcheck[REP.months[i]]; c.push({ v: q ? chkText(q) : '', s: { sz: 9, al: 'right', bt: 1, bl: 1, c: q && q.st === 'bad' ? RED : '5B6470' } }); }); if (C.length > T.idx.length) c.push({ v: '', s: { bt: 1, bl: 1 } }); put(c, { h: 17 }); }
+  put([]); put([{ v: `Подготовлено в EsepDos по данным ${REP.src === 'ops' ? 'приложения' : 'финансовой модели'}`, s: { sz: 9, i: 1, c: '8A929C' } }]);
+  return { name: N1X_T[kind], cols: [44].concat(Array.from({ length: W - 1 }, (_, j) => all ? [13, 13, 12, 9][j % 4] : 15)), rows: out, merge, fx: 1, fy, head: [5, fy] };
+}
+function n1XFile(kind) {
+  const b = n1XBook(n1XSheet(kind)); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+  return { name: `${ME.client.name}, ${N1X_T[kind]} (${n1Per()}).xlsx`.replace(/[\\/:*?"<>|]/g, ' '), data: btoa(s) };
+}
+{ const _rx = repExcel; repExcel = async function (kind) {   // в новом виде файл с оформлением; не собрался: прежняя выгрузка с сервера
+  if (!N1A() || !N1X_T[kind]) return _rx(kind);
+  let f; try { f = n1XFile(kind); } catch (e) { console.error(e); return _rx(kind); }
+  b64save(f, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}; }
 viewAsBar();
 start();
 </script>
