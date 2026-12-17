@@ -8532,15 +8532,15 @@ const n1Sg = v => (v > 0 ? '+' : '') + nb(v);
 const n1Mn = m => (MONTHS[+m.slice(5, 7) - 1] || '').toLowerCase() + ' ' + m.slice(0, 4);
 function n1Mark() { if (!Array.isArray(REP.closed) || !REP.factTo || REP.closed.indexOf(REP.factTo) >= 0) return ''; return `<div class="n1-mk">Предварительно: ${esc(n1Mn(REP.factTo))} не закрыт, цифры могут измениться.</div>`; }
 const n1Per = () => PFROM === PTO ? n1Mn(PFROM) : PFROM.slice(0, 4) === PTO.slice(0, 4) ? (MONTHS[+PFROM.slice(5) - 1] || '').toLowerCase() + ' - ' + n1Mn(PTO) : n1Mn(PFROM) + ' - ' + n1Mn(PTO);
-// В «Финансах» отчёт из операций хранит знак (плюс пришло, минус ушло), отчёт из прежней модели пишет всё плюсом: там направление по названию
-const n1Fin = (l, i) => { const v = l.fact[i] || 0; return REP.src === 'ops' ? v : (/получ|взнос|вклад|займ от/i.test(l.name) ? 1 : -1) * Math.abs(v); };
+// В «Финансах» отчёт из операций хранит знак (плюс пришло, минус ушло), в отчёте из прежней модели направление по названию, а минус в строке значит обратное движение (деньги вернулись)
+const n1Fin = (l, i) => { const v = l.fact[i] || 0; return REP.src === 'ops' ? v : (/получ|взнос|вклад|займ от/i.test(l.name) ? 1 : -1) * v; };
 function n1Ctx(idx) {
   const X = plCalc(REP, idx), dl = REP.lines.filter(l => l.sec === 'ДДС');
   const d = idx.filter(i => REP.months[i] <= REP.factTo && dl.some(l => l.fact[i] !== null && l.fact[i] !== undefined && !/^Остаток/.test(l.grp)));
   const sum = (l, f) => d.reduce((a, i) => a + (f ? f(l, i) : l.fact[i] || 0), 0), G = g => dl.filter(l => l.grp === g).reduce((a, l) => a + sum(l, g === 'Финансы' ? n1Fin : null), 0);
   const bal = (g, i) => { const l = dl.find(x => x.grp === g), v = l && i !== undefined ? l.fact[i] : null; return v === undefined ? null : v; };
   const D = { in: G('Поступления'), out: G('Выплаты'), inv: G('Инвестиции'), fin: G('Финансы'), beg: bal('Остаток на начало', d[0]), end: bal('Остаток на конец', d[d.length - 1]) };
-  D.ch = D.in - D.out - D.inv + D.fin; D.gap = D.beg === null || D.end === null || (PODO() && REP.src !== 'ops') ? 0 : Math.round(D.end - D.beg - D.ch);
+  D.ch = D.in - D.out - D.inv + D.fin; D.gap = D.beg === null || D.end === null ? 0 : Math.round(D.end - D.beg - D.ch);
   return { idx, X, d, D, sum, hasF: X.hasFact, hasD: d.length > 0 };
 }
 const n1Idx = () => REP.months.map((m, i) => i).filter(i => REP.months[i] >= PFROM && REP.months[i] <= PTO);
@@ -8562,7 +8562,7 @@ function n1Rows(kind, T) {
   const g = (grp, n, k, fld) => { const ch = L.filter(l => l.sec === 'ДДС' && l.grp === grp).sort(ord).filter(l => T.d.some(i => l.fact[i])).map(l => ({ n: l.name, k, op: l.name, v: c => [c.hasD ? c.sum(l, grp === 'Финансы' ? n1Fin : null) : null, null] })); return ch.length ? { key: 'd:' + grp, n, k, cls: 'g', v: d(fld), ch } : null; };
   return [{ n: 'Остаток на начало', cls: 'm', bal: 1, v: d('beg') }, g('Поступления', 'Пришло', 1, 'in'), g('Выплаты', 'Ушло на работу бизнеса', -1, 'out'), { n: 'Осталось от работы бизнеса', k: 1, cls: 's', v: c => [c.hasD ? c.D.in - c.D.out : null, null] },
     g('Инвестиции', 'Купили оборудование', -1, 'inv'), g('Финансы', 'Кредиты и собственник', 1, 'fin'), { n: PFROM === PTO ? 'Изменение за месяц' : 'Изменение за период', k: 1, cls: 'net', v: d('ch') }, { n: 'Остаток на конец', cls: 'm', bal: 1, v: d('end') }]
-    .concat(Math.abs(T.D.gap) > 1 ? [{ n: 'Разница с остатком по выпискам', cls: 'm', gap: 1, v: d('gap') }] : []).filter(Boolean);
+    .concat(Math.abs(T.D.gap) > Math.max(1, T.d.length) ? [{ n: 'Разница с остатком по выпискам', cls: 'm', gap: 1, v: d('gap') }] : []).filter(Boolean);
 }
 const n1C = (v, x) => v === null || v === undefined ? '' : x.pct ? v + '%' : nb(v);
 function n1Dev(x, f, p) {
@@ -8870,7 +8870,7 @@ function n1XSheet(kind) {
   rows.forEach(x => line(x, 0));
   if (kind === 'dds' && REP.mcheck) { const c = [{ v: 'Проверка остатков', s: { c: '5B6470', bt: 1 } }]; T.idx.forEach(i => { const q = REP.mcheck[REP.months[i]]; c.push({ v: q ? chkText(q) : '', s: { sz: 9, al: 'right', bt: 1, bl: 1, c: q && q.st === 'bad' ? RED : '5B6470' } }); }); if (C.length > T.idx.length) c.push({ v: '', s: { bt: 1, bl: 1 } }); put(c, { h: 17 }); }
   put([]); put([{ v: `Подготовлено в EsepDos по данным ${REP.src === 'ops' ? 'приложения' : 'финансовой модели'}`, s: { sz: 9, i: 1, c: '8A929C' } }]);
-  return { name: N1X_T[kind], cols: [44].concat(Array.from({ length: W - 1 }, (_, j) => all ? [13, 13, 12, 9][j % 4] : 15)), rows: out, merge, fx: 1, fy, head: [5, fy] };
+  return { name: N1X_T[kind], cols: [Math.min(64, Math.max(44, ...out.slice(fy).filter(r => r.c.length > 1).map(r => String(r.c[0].v).length + ((r.c[0].s || {}).ind || 0) + 2)))].concat(Array.from({ length: W - 1 }, (_, j) => all ? [13, 13, 12, 9][j % 4] : 15)), rows: out, merge, fx: 1, fy, head: [5, fy] };
 }
 function n1XFile(kind) {
   const b = n1XBook(n1XSheet(kind)); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
