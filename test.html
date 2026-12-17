@@ -588,6 +588,124 @@
   .s1-jl { cursor: pointer; } .s1-jl:hover td { background: var(--field); }
   .s1-pk-h { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .s1-pk-i b { font-weight: 500; color: var(--hint); }
   .s1-p.u { background: #FBE3DC; color: #B8432A; } .s1-p.t { background: #FFF1D6; color: #94650A; } .s1-p.n { background: var(--field); color: var(--hint); }
+
+  /* ====== n1 (17.12.2026, «Да, собирай» Арайлым, только тестовая версия): главная собственника с блоками и отчёты с вкладками, «Кратко» первым ====== */
+  :root { --n1fact: #6FB0CE; --n1badbg: #3A2624; --n1okbg: #1F3329; --n1net: #16305A; }
+  html.light { --n1fact: #2F6F8F; --n1badbg: #FCEDE8; --n1okbg: #EAF5EE; --n1net: #0F2440; }
+  #n1Side { display: flex; gap: 8px; overflow-x: auto; padding: 4px 12px 10px; scrollbar-width: none; max-width: 640px; margin: 0 auto; }
+  #n1Side[hidden] { display: none !important; }
+  #n1Side svg { display: none; }
+  #n1Side button { flex: none; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 12px; padding: 10px 14px; font-family: var(--sans); font-size: 14px; white-space: nowrap; cursor: pointer; }
+  #n1Side button.on { background: var(--btn); color: var(--accent-text); border-color: var(--btn); font-weight: 600; }
+  #n1Side .n1-homeb { display: none; }
+  body.n1-rep .toast { z-index: 10005; }
+  body.n1-rep main { padding-top: 4px; }
+  body.n1-rep .chips:has(> [data-v="list"]:only-child) { display: none; }
+  .n1-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .n1-bar h1 { margin: 0; width: 100%; font-size: 22px; }
+  .n1-seg { display: inline-flex; background: var(--field); border-radius: 12px; padding: 3px; gap: 2px; }
+  .n1-seg button { border: 0; background: none; border-radius: 9px; padding: 8px 12px; color: var(--hint); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .n1-seg button.on { background: var(--btn); color: var(--accent-text); font-weight: 600; }
+  .n1-btn { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 12px; padding: 9px 14px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .n1-btn.pr { background: var(--btn); color: var(--accent-text); border-color: var(--btn); font-weight: 600; }
+  .n1-sels { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--hint); white-space: nowrap; }
+  .n1-sels select { width: 98px; background: var(--bg); padding: 8px 6px; font-size: 13px; border-radius: 10px; }
+  .n1-mk { border-left: 3px solid var(--warn); background: var(--field); border-radius: 10px; padding: 9px 12px; font-size: 14px; margin: 0 0 12px; }
+  .n1-t3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .n1-t3 > .card { margin: 0; } .n1-t3 > .card:last-child:nth-child(3) { grid-column: 1 / -1; }
+  .n1-v { font: 600 20px/1.25 var(--serif); color: var(--gold); white-space: nowrap; }
+  .n1-b2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+  .n1-b2 > .card, .n1-col > .card { margin: 0; } .n1-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .n1-bt { width: 100%; margin-top: 8px; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+  .n1-bt th, .n1-bt td { text-align: right; white-space: nowrap; padding: 7px 5px; border: 0; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: middle; }
+  .n1-bt th { font-weight: 400; font-size: 12.5px; color: var(--hint); }
+  .n1-bt th:first-child, .n1-bt td:first-child { text-align: left; white-space: normal; font-weight: 600; line-height: 1.25; }
+  .n1-bt tr.s > td { background: var(--field); } .n1-bt tr.m > td:first-child { font-weight: 400; } .n1-bt tr.m > td { color: var(--hint); }
+  .n1-bt tr.net > td { background: var(--n1net); color: #fff; border-color: var(--n1net); height: 46px; }
+  .n1-bt tr.net > td:first-child { border-radius: 10px 0 0 10px; } .n1-bt tr.net > td:last-child { border-radius: 0 10px 10px 0; }
+  .n1-p { color: var(--hint); } tr.net > .n1-p { color: #C9D3E2 !important; }
+  .n1-bt td small, .n1-tw td small { display: block; font-size: 11px; line-height: 1.1; font-weight: 400; }
+  .n1-bad { color: var(--bad) !important; background: var(--n1badbg); } .n1-ok { color: var(--ok) !important; background: var(--n1okbg); }
+  tr.net > .n1-bad { color: #FFB9A8 !important; } tr.net > .n1-ok { color: #8FE0B0 !important; }
+  .n1-st { display: flex; height: 16px; gap: 2px; border-radius: 6px; overflow: hidden; margin: 10px 0 6px; } .n1-st i { display: block; min-width: 2px; }
+  .n1-lg { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; } .n1-lg > span:last-child { white-space: nowrap; }
+  .n1-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+  .n1-rbar { height: 6px; border-radius: 4px; background: var(--field); margin: 4px 0 6px; overflow: hidden; } .n1-rbar i { display: block; height: 100%; background: var(--n1fact); }
+  .n1-ver { border-left: 4px solid var(--ok); background: var(--n1okbg); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+  .n1-ver.no { border-color: var(--bad); background: var(--n1badbg); } .n1-ver.q { border-color: var(--warn); background: var(--field); }
+  .n1-foot { padding: 10px 4px; color: var(--hint); font-size: 13px; }
+  .n1-tw { overflow: auto; }
+  .n1-tw table { width: auto; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .n1-tw th, .n1-tw td { padding: 0 6px; height: 40px; text-align: right; white-space: nowrap; border: 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .n1-tw thead th { position: sticky; background: var(--bg2); z-index: 2; font-weight: 600; }
+  .n1-tw thead tr:first-child th { top: 0; height: 34px; text-align: center; border-bottom: 0; }
+  .n1-tw thead tr:last-child th { top: 34px; height: 28px; font-weight: 400; font-size: 12.5px; color: var(--hint); }
+  .n1-tw .n { position: sticky; left: 0; text-align: left; background: var(--bg2); z-index: 1; border-right: 1px solid var(--line); min-width: 132px; max-width: 138px; white-space: normal; line-height: 1.2; font-size: 13px; padding: 4px 8px; }
+  .n1-tw thead th.n { z-index: 3; text-align: left; }
+  .n1-tw .ms { border-left: 1px solid var(--line); }
+  .n1-tw tr.g > td { font-weight: 600; } .n1-tw tr.s > td { background: var(--field); font-weight: 600; } .n1-tw tr.m > td { color: var(--hint); }
+  .n1-tw td.n1-bad { background: var(--n1badbg); } .n1-tw td.n1-ok { background: var(--n1okbg); }
+  .n1-tw tr.net > td, .n1-tw tr.net > td.n1-bad, .n1-tw tr.net > td.n1-ok { background: var(--n1net); color: #fff; font-weight: 600; height: 44px; border-color: var(--n1net); position: sticky; bottom: 0; z-index: 1; }
+  .n1-tw tr.net > td.n { z-index: 2; }
+  .n1-tw .n button { border: 0; background: none; color: inherit; font: inherit; font-weight: inherit; padding: 6px 0; width: 100%; text-align: left; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .n1-tw .n button i { font-style: normal; width: 12px; flex: none; color: var(--hint); transition: transform .12s; } .n1-tw .op > .n button i { transform: rotate(90deg); }
+  .n1-tw .l1 .n { padding-left: 16px; } .n1-tw .l2 .n { padding-left: 26px; color: var(--hint); }
+  .n1-tw td[data-n1op] { cursor: pointer; } .n1-tw tbody tr:not(.net):hover > td { background: var(--field); }
+  .n1-full { position: fixed; inset: 0; z-index: 160; background: var(--bg2); display: flex; flex-direction: column; padding: calc(var(--top, 0px) + 8px) 0 0; }
+  .n1-full .n1-tw { flex: 1; min-height: 0; }
+  .n1-full .n1-bar { margin: 0; padding: 0 12px 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; } .n1-full .n1-bar > * { flex: none; } .n1-full .n1-bar h1 { display: none; }
+  .n1-full .n1-mk, .n1-full .n1-foot { display: none; }
+  .n1-ops .pops { max-width: none; max-height: none; overflow: visible; border: 1px solid var(--line); border-radius: 18px; } .n1-ops .pops > .row:first-child { display: none; }
+  .n1-ch { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; } .n1-ch > .card { margin: 0; }
+  .n1-plot { position: relative; height: 180px; margin: 14px 0 24px 34px; }
+  .n1-gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); } .n1-gl span { position: absolute; left: -34px; top: -8px; font-size: 11.5px; color: var(--hint); }
+  .n1-bars { position: absolute; inset: 0; display: flex; }
+  .n1-bars button { flex: 1; min-width: 0; border: 0; background: none; padding: 0; position: relative; cursor: pointer; color: inherit; font: inherit; }
+  .n1-bars button > i { position: absolute; bottom: 0; left: 22%; right: 22%; background: var(--n1fact); border-radius: 4px 4px 0 0; }
+  .n1-bars u { position: absolute; left: 10%; right: 10%; border-top: 2px solid var(--text); }
+  .n1-bars em { position: absolute; top: 100%; left: 0; right: 0; font-style: normal; font-size: 11.5px; color: var(--hint); padding-top: 5px; }
+  .n1-tip { display: none; position: absolute; z-index: 5; bottom: 60%; left: 50%; transform: translateX(-50%); background: #0F2440; color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; white-space: nowrap; text-align: left; }
+  .n1-bars button:hover .n1-tip, .n1-bars button:focus .n1-tip { display: block; }
+  .n1-bars button:nth-child(-n+2) .n1-tip { left: 0; transform: none; } .n1-bars button:nth-last-child(-n+3) .n1-tip { left: auto; right: 0; transform: none; }
+  .n1-lgd { display: flex; gap: 14px; font-size: 12.5px; color: var(--hint); margin-top: 4px; }
+  .n1-lgd b { display: inline-block; width: 12px; height: 10px; border-radius: 3px; background: var(--n1fact); margin-right: 6px; } .n1-lgd b.l { height: 0; border-top: 2px solid var(--text); border-radius: 0; background: none; vertical-align: middle; }
+  .n1-hb { margin-top: 10px; font-size: 14px; } .n1-hb > span { display: flex; justify-content: space-between; gap: 10px; } .n1-hb > i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--n1fact); margin-top: 4px; min-width: 2px; }
+  /* главная */
+  #n1Home { display: grid; gap: 12px; margin-bottom: 14px; }
+  .n1-b { background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; min-width: 0; }
+  .n1-b > h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .n1-b > h2 small { font-weight: 400; font-size: 13px; color: var(--hint); }
+  .n1-b .n1-big { font: 600 34px/1.15 var(--serif); letter-spacing: -.01em; white-space: nowrap; }
+  .n1-r { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; } .n1-r > span:first-child { min-width: 0; overflow-wrap: anywhere; } .n1-r > :last-child { white-space: nowrap; text-align: right; }
+  .n1-big + .n1-r, .n1-two + .n1-r { margin-top: 12px; }
+  .n1-ft { margin-top: auto; padding-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .n1-ft button { border: 0; background: var(--field); color: var(--text); border-radius: 12px; padding: 10px 14px; min-height: 42px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .n1-ft button.pr { background: var(--btn); color: var(--accent-text); }
+  .n1-b.mon { background: var(--n1net); border-color: var(--n1net); color: #fff; } .n1-b.mon > h2 { color: #fff; } .n1-b.mon > h2 small, .n1-b.mon .muted { color: #C9D3E2; } .n1-b.mon .n1-r { border-color: rgba(255, 255, 255, .16); } .n1-b.mon .n1-ft button { background: rgba(255, 255, 255, .14); color: #fff; }
+  .n1-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .n1-msg { background: var(--field); border-radius: 14px; padding: 12px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .n1-b #tdAttn { border: 0; padding: 0; margin: 0; background: none; border-radius: 0; box-shadow: none; }
+  @media (min-width: 700px) { #n1Home { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1000px) {
+    #n1Home { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    body.n1-rep #nav, body.n1-rep #finBack { display: none !important; }
+    body.n1-rep { padding-top: 0 !important; padding-left: 112px; }
+    body.n1-rep main { max-width: 1290px; margin: 0; padding: 18px 24px 40px; }
+    #n1Side { position: fixed; left: 0; top: var(--n1top, 0px); bottom: 0; width: 112px; max-width: none; margin: 0; flex-direction: column; gap: 3px; padding: 8px; overflow: hidden auto; background: var(--bg); border-right: 1px solid var(--line); z-index: 90; }
+    #n1Side svg { display: block; margin: 0 auto 3px; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+    #n1Side button { border: 0; background: none; color: var(--hint); padding: 8px 2px; font-size: 12px; line-height: 1.2; white-space: normal; text-align: center; }
+    #n1Side button:hover { background: var(--field); } #n1Side button.on { background: var(--btn); color: var(--accent-text); }
+    #n1Side .n1-homeb { display: block; color: var(--text); font-weight: 600; } #n1Side .n1-allb { display: none; }
+    body.n1-rep .refresh { top: 10px; }
+    .n1-bar { gap: 8px; } .n1-bar h1 { width: auto; font-size: 23px; margin-right: auto; } .n1-sels { gap: 8px; } .n1-sels select { width: 112px; }
+    body.n1-rep .toast { margin-left: 56px; }
+    .n1-t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .n1-t3 > .card:last-child:nth-child(3) { grid-column: auto; } .n1-v { font-size: 24px; }
+    .n1-b2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .n1-bt th, .n1-bt td { padding: 8px 10px; font-size: 14px; }
+    .n1-ch { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .n1-tw table { font-size: 13.5px; } .n1-tw th, .n1-tw td { padding: 0 8px; }
+    .n1-tw .n { min-width: 236px; max-width: 300px; font-size: 13.5px; padding: 4px 8px 4px 20px; } .n1-tw .l1 .n { padding-left: 38px; } .n1-tw .l2 .n { padding-left: 54px; }
+    .n1-full { left: 112px; top: var(--n1top, 0px); z-index: 80; padding: 0; }
+    .n1-full .n1-bar { padding: 10px 20px; flex-wrap: wrap; overflow: visible; border-bottom: 1px solid var(--line); } .n1-full .n1-bar h1 { display: block; }
+    .n1-full .n1-mk { display: block; margin: 8px 20px; } .n1-full .n1-foot { display: block; padding: 8px 20px; border-top: 1px solid var(--line); }
+  }
 </style>
 </head>
 <body>
@@ -855,6 +973,8 @@ function showNoAccess(j) {
 }
 
 // «Документы / Закупка» одной кнопкой внизу (у кого есть «Аналитика»)
+// v244 права сотрудника (решение Арайлым 17.12.2026): rights приходит с сервера только у «Загружает»; нет списка = всё, как раньше
+function can(k) { const r = ME && ME.user && ME.user.rights; return !r || r.indexOf(k) >= 0 || (k === 'xls' && r.indexOf('xlsfull') >= 0); }
 function docBuyChips(on) {
   // v169 (просьба Арайлым 10.12.2026): у сотрудника вкладка «Работа»: документы, закупка, зарплата, журнал операций, клиенты за день
   if (ME && ME.user && !ME.user.approver) return '';   // v170 у сотрудника «Работа» открывается меню разделов (renderWork)
@@ -916,19 +1036,19 @@ function renderWork() {
   let need = 0; try { const g = alt ? (BUYDATA || cget(ckey('goods', {}))) : null; if (g) need = buyView(g, 'all').filter(x => !x.idle && ['zero', 'low'].includes(buyGrp(x))).length; } catch (e) {}
   const bd = (t, k) => t ? `<span class="wk-bd ${k}">${t}</span>` : '<span class="muted" style="font-size:20px">›</span>';
   const row = (k, ic, cl, t, sub, b) => `<div class="wk-r" data-wk="${k}"><span class="wk-ic ${cl}">${ic}</span><div style="flex:1;min-width:0"><b>${t}</b><div class="muted">${sub}</div></div>${b}</div>`;
-  const sec = (t, rows) => `<div class="wk-h">${t}</div><div class="card wk-g">${rows.filter(Boolean).join('')}</div>`;
+  const sec = (t, rows) => rows.filter(Boolean).length ? `<div class="wk-h">${t}</div><div class="card wk-g">${rows.filter(Boolean).join('')}</div>` : '';
   $app.innerHTML = `<h1>Работа</h1>`
-    + sec('Деньги', [row('daylog', '📒', 't', 'Журнал операций', 'приходы и расходы по дням', bd()), alt ? row('visits', '🧾', 't', 'Клиенты за день', 'по мастерам, кто как оплатил', bd()) : '',
-        row('xls', '📊', 't', 'ДДС (Excel)', 'по дням и по месяцам', bd()) + `<div id="wkXls" hidden style="padding:0 14px 12px;margin-top:-6px">${cashXlsBtns()}</div>`])
-    + sec('Сотрудники', [row('pay', '🧮', 'a', 'Зарплата', 'начислить, выдать, аванс', `<span id="wkPay">${bd()}</span>`)])
-    + (alt ? sec('Товары', [row('buy', '🚚', 'p', 'Закупка', 'остатки, заказ поставщику', bd(need ? need + ' купить' : '', 'r'))]) : '')
+    + sec('Деньги', [can('log') ? row('daylog', '📒', 't', 'Журнал операций', 'приходы и расходы по дням', bd()) : '', alt && can('cash') ? row('visits', '🧾', 't', 'Клиенты за день', 'по мастерам, кто как оплатил', bd()) : '',
+        can('xls') ? row('xls', '📊', 't', 'ДДС (Excel)', 'по дням и по месяцам', bd()) + `<div id="wkXls" hidden style="padding:0 14px 12px;margin-top:-6px">${cashXlsBtns()}</div>` : ''])
+    + sec('Сотрудники', [can('pay') && row('pay', '🧮', 'a', 'Зарплата', 'начислить, выдать, аванс', `<span id="wkPay">${bd()}</span>`)])
+    + (alt && can('buy') ? sec('Товары', [row('buy', '🚚', 'p', 'Закупка', 'остатки, заказ поставщику', bd(need ? need + ' купить' : '', 'r'))]) : '')
     + sec('Документы', [row('docs', '📄', 'c', 'Мои документы', 'чеки и накладные, расход без чека', bd(rej ? 'отклонено ' + rej : wait ? wait + ' на проверке' : '', rej ? 'r' : 'n'))]);
   $app.querySelectorAll('[data-wk]').forEach(r => r.onclick = () => { const k = r.dataset.wk;
     if (k === 'xls') { const x = document.getElementById('wkXls'); x.hidden = !x.hidden; return; }
     if (k === 'visits') { wkVisits(); return; }
     if (k === 'docs') DOCFILTER = rej ? 'Отклонён' : 'На проверке';
     goFrom(k); });
-  api('pay', { lite: 1 }).then(r => { const el = document.getElementById('wkPay'); if (!el || TAB !== 'work') return; const L = r.list || [], n = st => L.filter(x => x.st === st).length;
+  if (can('pay')) api('pay', { lite: 1 }).then(r => { const el = document.getElementById('wkPay'); if (!el || TAB !== 'work') return; const L = r.list || [], n = st => L.filter(x => x.st === st).length;
     el.innerHTML = n('Согласовано') ? bd(n('Согласовано') + ' выдать', 'g') : n('Возвращено') ? bd('поправить', 'r') : n('На согласовании') ? bd('на согласовании', 'n') : bd(); }).catch(() => {});
 }
 function dcVisits(d) { const b = TAB, ch = BACKTO ? BACKCH.concat([BACKTO]) : []; openVisits(d); BACKTO = b; BACKCH = ch; finBackBar(); if (tg) tg.BackButton.show(); }   // v175 из закрытия смены
@@ -3297,6 +3417,10 @@ function fabOpen() {
   const A = ME.user.approver, U = !A && !ME.user.admin, alt = ALT();
   const up = () => goFrom('upload'), man = () => goFrom('manual');
   const cashOut = () => { go('home'); let n = 0; const t = setInterval(() => { const e = document.getElementById('cxWhat'); if (e || ++n > 20) { clearInterval(t); if (e) { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.focus(); } } }, 250); };
+  // v244 пункты «+» по правам сотрудника
+  const FABR = { 'Расход': 'cash', 'Закрыть смену': 'cash', 'Закрыть день по тетради': 'cash', 'Начислить зарплату': 'pay', 'Выдать аванс': 'pay', 'Зарплата / аванс': 'pay',
+    'Заказ поставщику': 'buy', 'Взять в работу': 'buy', 'Перемещение товара': 'buy', 'Приход товара': alt ? 'buy' : '' };
+  const fabCan = x => A || !x || !FABR[x[2]] || can(FABR[x[2]]);
   const quick = A ? [['m', '📷', 'Чек', 'фото чека', up], ['m', '✍️', 'Расход', 'без чека', man]]
     : [['m', '💸', 'Расход', 'наличные, Kaspi, Halyk, чек по желанию', () => goFrom('exp')], U ? ['m', '✅', 'Закрыть смену', 'приходы, расходы, касса', () => goFrom('close')] : ['s', '👛', 'Зарплата / аванс', 'начислить, выдать, аванс', () => goFrom('pay')]];   // v200
   const S = [
@@ -3308,7 +3432,8 @@ function fabOpen() {
     ['Товары', [alt ? ['t', '🚚', 'Заказ поставщику', 'что заканчивается, отправить в WhatsApp', () => goFrom('buy')] : null, alt ? ['t', '📦', 'Приход товара', 'ввести товары и количество, сразу в Altegio', () => goFrom('stin')] : null,
       alt ? ['t', '🧴', 'Взять в работу', 'товар с продажи на процедуры', () => goFrom('stuse')] : null,
       alt && !PODO() ? ['t', '🔁', 'Перемещение товара', 'между складами Altegio', () => goFrom('stmove')] : null,   /* v199 у Podo один склад */ ['t', '📷', alt ? 'Приход по фото накладной' : 'Приход товара', 'фото накладной от поставщика', up]]],
-  ].map(([h, L]) => [h, L.filter(Boolean)]).filter(([, L]) => L.length);
+  ].map(([h, L]) => [h, L.filter(Boolean).filter(fabCan)]).filter(([, L]) => L.length);
+  quick.splice(0, quick.length, ...quick.filter(Boolean).filter(fabCan));
   const all = quick.concat(...S.map(x => x[1]));
   let k = 0; const it = x => `<button class="fab-it" data-i="${k++}"><span class="fab-ic ${x[0]}">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span><span class="chev">›</span></button>`;
   const ov = document.createElement('div'); ov.className = 'fab-ov';
@@ -3813,6 +3938,7 @@ function bindCash() {
 // v74 «Закрытие дня»: приходы по кассам (Altegio и по факту), расходы дня, выдано, пересчёт наличных; итог уходит финансисту и собственнику
 // v75 касса, приходы и расходы по дням в Excel: этот и прошлый месяц
 function cashXlsBtns() {
+  if (!can('xls')) return '';   // v244
   const t = new Date(), p = new Date(t.getFullYear(), t.getMonth() - 1, 1), k = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   return `<div class="muted" style="margin-top:10px;font-size:13px">ДДС (Excel): приходы, расходы, касса</div><div class="chips" style="margin:6px 0 0">
     <button class="chip" onclick="cashXls('${k(t)}')">📥 ${MONTHS[t.getMonth()]}</button><button class="chip" onclick="cashXls('${k(p)}')">📥 ${MONTHS[p.getMonth()]}</button></div>`;
@@ -4199,6 +4325,7 @@ async function dpRun() {
   haptic('success'); DP = null; b.remove(); res.innerHTML += `<div class="grid2" style="margin-top:10px"><button class="btn sec" onclick="go('home')">На Сводку</button><button class="btn sec" onclick="go('daylog')">📒 Журнал операций</button></div>`;
 }
 async function fillCash() {
+  if (!can('cash')) { document.querySelectorAll('#app [data-b="cash"], #tdCashTop').forEach(e => e.remove()); return; }   // v244
   if (ALT() && (document.getElementById('tdInc') || document.getElementById('tdCash'))) incLoad();   // v73; v169 приходы нужны кассе и без блока «Приходы»
   const key = ckey('cash', {});
   const put = c => { if (!c || TAB !== 'home' || CUR) return; CASH = c; const el = document.getElementById('tdCash'); if (el && !el.contains(document.activeElement)) { el.innerHTML = cashHtml(c); bindCash(); cashTop(c); } };
@@ -4911,9 +5038,13 @@ function userForm(row) {
     <div class="card">
       <label class="muted">Telegram ID (номер с экрана «Нет доступа» у этого человека)</label><input id="uId" inputmode="numeric" value="${esc(u.id)}"${self ? ' disabled' : ''}>
       <label class="muted" style="display:block;margin-top:10px">Имя</label><input id="uName" value="${esc(u.name)}">
-      <label class="muted" style="display:block;margin-top:10px">Роль</label><select id="uRole"${self ? ' disabled' : ''} onchange="document.getElementById('uCliBox').hidden = this.value === 'Администратор'">${d.roles.map(r => `<option${r === u.role ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
+      <label class="muted" style="display:block;margin-top:10px">Роль</label><select id="uRole"${self ? ' disabled' : ''} onchange="document.getElementById('uCliBox').hidden = this.value === 'Администратор'; document.getElementById('uRtBox').hidden = this.value !== 'Загружает'">${d.roles.map(r => `<option${r === u.role ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
       <div id="uCliBox"${u.role === 'Администратор' ? ' hidden' : ''}><label class="muted" style="display:block;margin-top:10px">Клиент</label><select id="uCli">${d.clients.map(c => `<option value="${esc(c.code)}"${c.code === u.client ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="uPers" style="width:auto"${u.personal ? ' checked' : ''}> Видит вкладку «Личное» (личные финансы собственника)</label>
+      <div id="uRtBox"${u.role === 'Загружает' ? '' : ' hidden'} style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b>Что ведёт сотрудник</b>
+        <div class="muted" style="font-size:13px;margin:2px 0 6px">По ответу собственника. Чеки и накладные загружают все. Ничего не отмечали: как раньше, всё, кроме полного ДДС.</div>
+        ${(d.rightsList || []).map(r => { const w = String(u.rights || '').toLowerCase().split(/\s*[,;]\s*/), on = !u.rights ? r.k !== 'xlsfull' : w.indexOf(r.w) >= 0;
+          return `<label style="display:flex;align-items:flex-start;gap:8px;margin-top:6px"><input type="checkbox" data-rt="${r.k}" style="width:auto;margin-top:3px"${on ? ' checked' : ''}><span>${esc(r.t)}<div class="muted" style="font-size:12px">${esc(r.d)}</div></span></label>`; }).join('')}</div>
     </div>
     <div class="btns"><button class="btn" id="uSave">Сохранить</button></div>
     ${u.row && !self ? '<div class="btns"><button class="btn sec" id="uDel">Убрать доступ</button></div>' : ''}`;
@@ -4923,7 +5054,8 @@ function userForm(row) {
     this.disabled = true;
     try {
       const role = val('uRole');
-      USERS = await api('userSave', { row: u.row, was: u.id, id: val('uId'), name: val('uName'), role, client_code: role === 'Администратор' ? '' : val('uCli'), personal: document.getElementById('uPers').checked });
+      USERS = await api('userSave', { row: u.row, was: u.id, id: val('uId'), name: val('uName'), role, client_code: role === 'Администратор' ? '' : val('uCli'), personal: document.getElementById('uPers').checked,
+        rights: role === 'Загружает' ? [...document.querySelectorAll('[data-rt]')].filter(x => x.checked).map(x => x.dataset.rt) : null });
       toast('Сохранено'); usersDraw();
     } catch (e) { toast(e.message); this.disabled = false; }
   };
@@ -5179,9 +5311,57 @@ function dotsMenu(btn) {
   const r = btn.getBoundingClientRect(), m = document.createElement('div');
   m.id = 'dotsPop';
   m.style.cssText = `position:fixed;top:${r.bottom + 6}px;right:${Math.max(8, innerWidth - r.right)}px;z-index:9999;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px;min-width:170px`;
-  m.innerHTML = '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="location.reload()">🔄 Обновить</button>';
+  m.innerHTML = '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="location.reload()">🔄 Обновить</button>'
+    + (ME && ME.user && ME.user.admin && !VIEW_AS && !window.DEMO ? '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="tgLinkForm()">🤖 Подключить Telegram</button>' : '')
+    + (ME && ME.user && ME.user.admin && !VIEW_AS && FIN.on && FIN.cur && FIN.cur !== '*' ? '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="document.getElementById(\'dotsPop\').remove();staffRightsOpen()">👥 Права сотрудников</button>' : '');
   document.body.appendChild(m);
   setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off, true); } }, true), 0);
+}
+// v243 вход в бот «EsepDos мониторинг»: бот на /start даёт код из 6 цифр (15 минут), финансист вводит его здесь
+// v245 права сотрудников клиента: ставит финансист (и руководитель) по ответу собственника «кто из сотрудников что ведёт»
+async function staffRightsOpen(code) {
+  code = code || FIN.cur; if (!code || code === '*') return toast('Сначала выберите клиента');
+  const old = document.getElementById('srPop'); if (old) old.remove();
+  const w = document.createElement('div'); w.id = 'srPop';
+  w.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px';
+  w.innerHTML = '<div class="card" style="max-width:560px;width:100%;margin:0"><div class="muted">Загружаю…</div></div>';
+  w.onclick = e => { if (e.target === w) w.remove(); };
+  document.body.appendChild(w);
+  const box = w.firstChild, nm = ((FIN.data[code] || {}).name) || (ME.clients.find(c => c.code === code) || {}).name || code;
+  const draw = d => {
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><b style="flex:1">Права сотрудников: ${esc(nm)}</b><button class="chip" onclick="document.getElementById('srPop').remove()">✕</button></div>
+      <div class="muted" style="font-size:13px;margin:4px 0 8px">Ставим по ответу собственника: кто из сотрудников что ведёт. Чеки и накладные загружают все. Выключенное сотрудник не видит, сервер его не отдаёт.</div>`
+      + (d.staff.length ? d.staff.map(u => `<div style="border-top:1px solid var(--line);padding:10px 0"><b>${esc(u.name || u.id)}</b>${u.set ? '' : ' <span class="muted" style="font-size:12px">(ещё не настраивали: как раньше)</span>'}
+        ${d.rightsList.map(r => `<label style="display:flex;align-items:flex-start;gap:8px;margin-top:6px"><input type="checkbox" data-sr="${u.row}" data-k="${r.k}" style="width:auto;margin-top:3px"${u.rights.indexOf(r.k) >= 0 ? ' checked' : ''}><span>${esc(r.t)}<div class="muted" style="font-size:12px">${esc(r.d)}</div></span></label>`).join('')}
+        <button class="btn sec" data-srs="${u.row}" data-id="${esc(u.id)}" style="margin-top:8px">Сохранить для ${esc((u.name || '').split(' ')[0] || 'сотрудника')}</button></div>`).join('')
+        : '<div class="muted" style="border-top:1px solid var(--line);padding-top:10px">У клиента нет сотрудников с ролью «Загружает». Сотрудника добавляет руководитель EsepDos в «Пользователи».</div>');
+    box.querySelectorAll('[data-srs]').forEach(b => b.onclick = async function () {
+      const row = this.dataset.srs, rights = [...box.querySelectorAll(`[data-sr="${row}"]`)].filter(x => x.checked).map(x => x.dataset.k);
+      this.disabled = true;
+      try { draw(await apiFor(code, 'staffRightsSave', { row: Number(row), id: this.dataset.id, rights })); toast('Права сохранены'); }
+      catch (e) { toast(e.message); this.disabled = false; }
+    });
+  };
+  try { draw(await apiFor(code, 'staffRights', {})); }
+  catch (e) { box.innerHTML = `<div class="muted">Не загрузилось: ${esc(e.message)}</div><button class="chip" style="margin-top:8px" onclick="document.getElementById('srPop').remove()">Закрыть</button>`; }
+}
+function tgLinkForm() {
+  const m = document.getElementById('dotsPop'); if (!m) return;
+  m.style.minWidth = '240px';
+  m.innerHTML = '<div style="padding:8px 10px"><b>Подключить Telegram</b><div class="muted" style="font-size:13px;margin:4px 0 8px">Напишите /start боту «EsepDos мониторинг», он даст код из 6 цифр. Код действует 15 минут.</div>'
+    + '<input id="tgCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" style="width:100%;font-size:20px;letter-spacing:4px;text-align:center">'
+    + '<button class="btn" id="tgCodeGo" style="margin-top:8px;width:100%">Подключить</button><div id="tgCodeMsg" class="muted" style="font-size:13px;margin-top:6px"></div></div>';
+  const inp = document.getElementById('tgCode'), go = document.getElementById('tgCodeGo'), msg = document.getElementById('tgCodeMsg');
+  inp.focus();
+  const send = async () => {
+    const code = inp.value.replace(/\D/g, '');
+    if (code.length !== 6) { msg.textContent = 'Нужно 6 цифр'; return; }
+    go.disabled = true; msg.textContent = 'Отправляю…';
+    try { await api('tgLink', { code }); msg.textContent = '✓ Код принят. Бот подключит вас в течение минуты'; inp.value = ''; }
+    catch (e) { msg.textContent = e.message; }
+    finally { go.disabled = false; }
+  };
+  go.onclick = send; inp.onkeydown = e => { if (e.key === 'Enter') send(); };
 }
 function thmToggle() {
   setThemePref(document.documentElement.classList.contains('light') ? 'dark' : 'light');
@@ -5826,7 +6006,7 @@ function finOpsHtml(d) {
     ${op.bot ? `<div class="fin-op-h" style="color:var(--gold)">${op.bot.app ? '✍️ В приложении' : '🤖 В боте'} ${esc(op.bot.date.slice(0, 5))} ${esc(op.bot.by)} написал(а): «${esc(op.bot.text)}»${op.bot.personal ? '. Это личный расход: выберите статью «Личное…».' : op.bot.cat && !op.cat && (x.catsOut || []).indexOf(op.bot.cat) >= 0 ? '. Статья из бота подставлена, проверьте и нажмите ✓.' : ''}</div>` : ''}
     ${op.ai ? (() => { const g = FIN.ops.aiGrp[aiIx[aiK(op)]], n = g ? g.ids.length : 1, first = g && g.ids[0] === op.id;
       return `<div class="fin-op-h" style="color:var(--gold)">🤖 ИИ подставил статью «${esc(op.ai.cat)}» (уверенность ${esc(op.ai.conf)}${op.ai.why ? ', ' + esc(op.ai.why) : ''}). Проверьте и нажмите ✓.${n > 1 && first ? ` <button class="chip on" onclick="finAiOkAll(${aiIx[aiK(op)]})">✓ Верно для всех таких (${n})</button>` : n > 1 ? ' <span class="muted">Таких ещё ' + (n - 1) + ', кнопка у первой.</span>' : ''}</div>`; })() : ''}
-    ${op.st === 'Предложена' ? '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>' : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
+    ${op.st === 'Предложена' ? (op.src ? `<div class="fin-op-h" style="color:var(--gold)">📌 Откуда статья: ${esc(op.src)}. Проверьте и нажмите ✓.</div>` : '<div class="fin-op-h muted">Статью подставило правило. Проверьте и нажмите ✓.</div>') : ''}${(() => { const c = op.comment.split('; ').filter(p => !/^Вопрос клиенту /.test(p)).join('; '); return (c ? `<div class="fin-op-h muted">📌 ${esc(c)}</div>` : '') + (op.why ? `<div class="fin-op-h muted">📌 ${esc(op.why)}</div>` : ''); })()}${qLine(op)}</div>`).join('');
   const dl = (id, l) => `<datalist id="${id}">${(l || []).map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
   const keys = x.ops.length ? `<div class="muted fin-keys">С клавиатуры: выберите статью (можно начать печатать её название), <kbd>Enter</kbd> сохранить и перейти к следующей, <kbd>Ctrl</kbd>+<kbd>↓</kbd> пропустить, <kbd>Ctrl</kbd>+<kbd>↑</kbd> назад.</div>` : '';
   const cov = covHtml(x.cover, o.month ? o.month.replace('-', '') + '01' : '', o.month ? o.month.replace('-', '') + '31' : '');   // v130 пропущенные выписки
@@ -6586,7 +6766,7 @@ function s1Def(d) {
     ['stock', 'Склад', [
       ['Склад', [['Товары, остатки и перемещения', G('stock')], ['Инвентаризация', null]]]], 'alt'],
     ['os', 'ОС', [['Основные средства', [['Список и амортизация', G('os')]]]], 'os'],
-    ['pay', 'Зарплата и кадры', [['Зарплата', [['Начисления, выплаты и ставки', G('zp')]]]]],
+    ['pay', 'Зарплата и кадры', [['Зарплата', [['Начисления, выплаты и ставки', G('zp')]]], ['Сотрудники', [['Что ведёт каждый сотрудник (права)', 'staffRightsOpen()']]]]],
     ['oper', 'Операции', [
       ['Разноска по статьям', [['Без статьи', G('ops', 'fresh'), nF], ['С подсказкой: проверить', G('ops', 'sugg'), nS], ['Не разнесены', G('ops', 'open')], ['Разнесены', G('ops', 'done')], ['Все операции', G('ops', 'all')]]],
       ['Закрытие периода', [['Закрытие месяца', CLOSE], ['Обновить отчёт месяца из журнала', G('pl')], ['Дата запрета правок: закрытый месяц', null]]],
@@ -8044,7 +8224,7 @@ function payWaitCard() {
     el.innerHTML = W.length ? `<h2>Зарплата на согласование (${W.length})</h2>` + W.map(payCmpHtml).join('') : ''; payBindOk(() => payWaitCard()); }).catch(() => {});
 }
 function payDoCard() {
-  const el = document.getElementById('tdPayDo'); if (!el || ME.user.approver || ME.user.admin) return;
+  const el = document.getElementById('tdPayDo'); if (!el || ME.user.approver || ME.user.admin || !can('pay')) return;
   api('pay', { lite: 1 }).then(r => { if (TAB !== 'home') return; const L = r.list || [], ok = L.filter(x => x.st === 'Согласовано'), bk = L.filter(x => x.st === 'Возвращено'), wt = L.filter(x => x.st === 'На согласовании');
     const tue = new Date().getDay() === WAGE_DAY, row = (ic, t, sub, cls) => `<div class="card" onclick="goFrom('pay')" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:22px">${ic}</span><div style="flex:1"><b class="${cls || ''}">${t}</b><div class="muted" style="font-size:13px">${sub}</div></div><span class="muted" style="font-size:20px">›</span></div>`;
     el.innerHTML = ok.map(x => row('💵', `Выдать зарплату ${esc(x.who)}: ${tg0(x.total)}`, 'собственник согласовал')).join('')
@@ -8271,6 +8451,309 @@ function stockOrder() {
   api('stockOrder', { items, note }).then(r => { toast('Отправлено: ' + r.n + ' поз.'); STOCKV.sel = {}; drawStock(); }).catch(e => toast('Не отправилось: ' + e.message));
 }
 { const _dh = drawHome; drawHome = function (...a) { const r = _dh.apply(this, a); finEntry(); chatEntry(); homeExtraEntry(); return r; }; }
+
+// ====== n1 (17.12.2026, «Да, собирай» Арайлым): новый вид у собственника. Только тестовая версия: test.html и тестовая база (/test/). ======
+// Отчёты: вкладки слева (на телефоне лентой), «Кратко» первым за последний месяц, таблица на весь экран по месяцам. Главная: 6 блоков сверху, остальное ниже.
+// Цифры берутся теми же функциями, что и прежние экраны (plCalc, loansCalc, bizItems, money), здесь только вид.
+const N1 = { on: /test\.html$/.test(location.pathname) || /test-api/.test(API_URL), tab: 'sh', col: 'all', open: { 'p:Выручка': 1, 'p:Постоянные': 1, 'd:Поступления': 1, 'd:Выплаты': 1 }, wide: false, keep: false, sv: null, code: '', at: 0 };
+const N1ON = () => !!(N1.on && ME && ME.user && ME.user.approver && !ME.user.admin);
+const n1pc = () => matchMedia('(min-width:1000px)').matches;
+const N1_T = [['main', 'Главное за месяц', 'M5 4h14v16l-7-4-7 4z'], ['pl', 'Прибыли и убытки', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['dds', 'Движение денег', 'M7 4v14M3 8l4-4 4 4M17 20V6M13 16l4 4 4-4'],
+  ['pay', 'Платежи', 'M3 7h15v12H3zM3 7l11-3v3M14 13h4'], ['plan', 'План и факт', 'M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l8-8'], ['staff', 'Сотрудники', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.3.6 3.5 2.8 3.5 6'],
+  ['days', 'По дням', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'], ['years', 'По годам', 'M5 20V12h4v8M15 20V6h4v14M3 20h18'], ['ops', 'Все операции', 'M4 6h16M4 12h16M4 18h10'],
+  ['an', 'Аналитика', 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3'], ['files', 'Файлы отчётов', 'M7 3h7l5 5v13H7zM14 3v5h5M13 11v6M10 14l3 3 3-3'], ['pers', 'Личное', 'M4 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-3v3M16 14h2']];
+const n1tabs = () => N1_T.filter(t => (t[0] !== 'staff' && t[0] !== 'days' || ALT()) && (t[0] !== 'pers' || ME.user.personal));
+function n1key() {
+  if (!N1ON() || CUR) return '';
+  if (TAB === 'an') return ANV === 'biz' ? 'an' : '';
+  if (TAB !== 'reports') return '';
+  if (REPVIEW === 'list') return REPSEG === 'pers' ? 'pers' : 'list';
+  if (!REPVIEW || REPVIEW === 'fin') return { dds: 'dds', alerts: 'plan' }[REPONE] || 'pl';
+  return REPVIEW;
+}
+// Вкладки лежат рядом с экраном, а не внутри: прежние отчёты перерисовывают свой экран сами и вкладки не стирают
+function n1Sync() {
+  let el = document.getElementById('n1Side'); const k = n1key(), show = !!k && k !== 'list';
+  document.body.classList.toggle('n1-rep', show);
+  if (!show) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'n1Side'; el.setAttribute('role', 'navigation'); el.setAttribute('aria-label', 'Отчёты'); $app.parentNode.insertBefore(el, $app); el.onclick = e => { const b = e.target.closest('[data-n1]'); if (b) n1Go(b.dataset.n1); }; }
+  el.hidden = false;
+  const sig = k + '|' + n1tabs().length;
+  if (el.dataset.sig !== sig) {
+    el.dataset.sig = sig; const x = el.scrollLeft;
+    el.innerHTML = '<button class="n1-homeb" data-n1="home">‹ На главную</button><button class="n1-allb" data-n1="list">‹ Все отчёты</button>' + n1tabs().map(t => `<button data-n1="${t[0]}" class="${t[0] === k ? 'on' : ''}"${t[0] === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24"><path d="${t[2]}"/></svg>${t[1]}</button>`).join('');
+    el.scrollLeft = x; const on = el.querySelector('.on');
+    if (on && !n1pc()) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - 60);
+  }
+  const bar = document.getElementById('viewAsBar'); document.documentElement.style.setProperty('--n1top', (bar ? bar.offsetHeight : 0) + 'px');
+}
+new MutationObserver(n1Sync).observe($app, { childList: true });
+function n1Go(k) {
+  N1.wide = false;
+  if (k === 'home') { go('home'); return; }
+  if (k === 'an') { ANV = 'biz'; go('an'); return; }
+  REPSEG = k === 'pers' ? 'pers' : 'biz';
+  if (k === 'pl' || k === 'dds' || k === 'plan') { REPVIEW = 'fin'; REPONE = { pl: 'opiu', dds: 'dds', plan: 'alerts' }[k]; } else { REPVIEW = k === 'pers' ? 'list' : k; REPONE = null; }
+  if (TAB !== 'reports') { N1.keep = true; go('reports'); N1.keep = false; } else { renderReports(); window.scrollTo(0, 0); }
+}
+{ const _go = go; go = function (tab) {
+  if (tab === 'reports' && N1ON() && !N1.keep) { N1.tab = 'sh'; N1.wide = false; N1.sv = null; PFROM = PTO = ''; if (REPVIEW === 'list' && REPSEG !== 'pers' && n1pc()) REPVIEW = null; }
+  const r = _go.apply(this, arguments); n1Sync(); return r; }; }
+{ const _drv = drawRepView; drawRepView = function () {
+  if (!N1ON() || !REP.months.length) return _drv.apply(this, arguments);
+  if (!REPVIEW && !n1pc()) REPVIEW = 'list';   // на телефоне «Отчёты» открывают список карточек, на компьютере сразу «Кратко»
+  if (!REPVIEW || (REPVIEW === 'list' && REPSEG !== 'pers' && n1pc())) { REPVIEW = 'fin'; REPONE = 'opiu'; }
+  const k = n1key();
+  if (k === 'pl' || k === 'dds') return n1Draw();
+  if (k === 'pay') return n1Pay();
+  if (k === 'ops') return n1Ops();
+  if (k === 'files') { $app.innerHTML = '<h1>Файлы отчётов</h1><div id="repPacks"><div class="card muted">Загружаю…</div></div>'; packsLoad(); dataEntry(); return; }
+  if (k === 'plan' && !n1HasPlan()) { $app.innerHTML = `<h1>План и факт</h1>${napChips()}<div class="card">План ещё не заполнен, сравнивать пока не с чем. Его вносит финансист.<div style="margin-top:10px"><button class="n1-btn" onclick="openChatOwner()">Написать финансисту</button></div></div>`; n1Bind(); return; }
+  return _drv.apply(this, arguments); }; }
+const n1HasPlan = () => REP.lines.some(l => l.sec === 'ОПиУ' && l.plan && l.plan.some(x => x));
+const n1Sg = v => (v > 0 ? '+' : '') + nb(v);
+const n1Mn = m => (MONTHS[+m.slice(5, 7) - 1] || '').toLowerCase() + ' ' + m.slice(0, 4);
+function n1Mark() { if (!Array.isArray(REP.closed) || !REP.factTo || REP.closed.indexOf(REP.factTo) >= 0) return ''; return `<div class="n1-mk">Предварительно: ${esc(n1Mn(REP.factTo))} не закрыт, цифры могут измениться.</div>`; }
+const n1Per = () => PFROM === PTO ? n1Mn(PFROM) : PFROM.slice(0, 4) === PTO.slice(0, 4) ? (MONTHS[+PFROM.slice(5) - 1] || '').toLowerCase() + ' - ' + n1Mn(PTO) : n1Mn(PFROM) + ' - ' + n1Mn(PTO);
+// В «Финансах» отчёт из операций хранит знак (плюс пришло, минус ушло), отчёт из прежней модели пишет всё плюсом: там направление по названию
+const n1Fin = (l, i) => { const v = l.fact[i] || 0; return REP.src === 'ops' ? v : (/получ|взнос|вклад|займ от/i.test(l.name) ? 1 : -1) * Math.abs(v); };
+function n1Ctx(idx) {
+  const X = plCalc(REP, idx), dl = REP.lines.filter(l => l.sec === 'ДДС');
+  const d = idx.filter(i => REP.months[i] <= REP.factTo && dl.some(l => l.fact[i] !== null && l.fact[i] !== undefined && !/^Остаток/.test(l.grp)));
+  const sum = (l, f) => d.reduce((a, i) => a + (f ? f(l, i) : l.fact[i] || 0), 0), G = g => dl.filter(l => l.grp === g).reduce((a, l) => a + sum(l, g === 'Финансы' ? n1Fin : null), 0);
+  const bal = (g, i) => { const l = dl.find(x => x.grp === g), v = l && i !== undefined ? l.fact[i] : null; return v === undefined ? null : v; };
+  const D = { in: G('Поступления'), out: G('Выплаты'), inv: G('Инвестиции'), fin: G('Финансы'), beg: bal('Остаток на начало', d[0]), end: bal('Остаток на конец', d[d.length - 1]) };
+  D.ch = D.in - D.out - D.inv + D.fin; D.gap = D.beg === null || D.end === null ? 0 : Math.round(D.end - D.beg - D.ch);
+  return { idx, X, d, D, sum, hasF: X.hasFact, hasD: d.length > 0 };
+}
+const n1Idx = () => REP.months.map((m, i) => i).filter(i => REP.months[i] >= PFROM && REP.months[i] <= PTO);
+// строки отчёта: n название, k направление (1 больше лучше, -1 меньше лучше), v(контекст) = [факт, план]
+function n1Rows(kind, T) {
+  const L = REP.lines, ord = (a, b) => (a.order || 0) - (b.order || 0);
+  if (kind === 'pl') {
+    const f = k => c => [c.hasF ? c.X.F[k] : null, c.X.P[k]];
+    const g = (grp, n, k, fld) => ({ key: 'p:' + grp, n, k, cls: 'g', v: f(fld), ch: L.filter(l => l.sec === 'ОПиУ' && l.grp === grp).sort(ord).filter(l => Math.abs(T.X.val(l, 'f')) + Math.abs(T.X.val(l, 'p')) > 0).map(l => {
+      const z = T.hasF ? zpPeople(REP, l, T.X) : null;
+      return { key: 'l:' + l.name, n: l.name, k, op: l.name, v: c => [c.hasF ? c.X.val(l, 'f') : null, c.X.val(l, 'p')],
+        ch: (z || []).map(x => ({ n: x.n, k, v: c => { const r = c.hasF && (zpPeople(REP, l, c.X) || []).find(y => y.n === x.n); return r ? [r.f, r.p] : [c.hasF ? 0 : null, null]; } })) }; }) });
+    return [g('Выручка', 'Выручка', 1, 'rev'), g('Переменные', 'Переменные расходы', -1, 'vr'), { n: 'Осталось после переменных', k: 1, cls: 's', v: c => [c.hasF ? c.X.F.rev - c.X.F.vr : null, c.X.P.rev - c.X.P.vr] },
+      g('Постоянные', 'Постоянные расходы', -1, 'fx'), g('Амортизация и налог', 'Налог и износ', -1, 'bt'), { n: 'Чистая прибыль', k: 1, cls: 'net', v: f('net') },
+      { n: 'Прибыль от выручки', k: 1, cls: 'm', pct: 1, v: c => [c.hasF && c.X.F.rev ? Math.round(c.X.F.net / c.X.F.rev * 100) : null, c.X.P.rev ? Math.round(c.X.P.net / c.X.P.rev * 100) : null] }]
+      .concat(PODO() ? [{ n: 'ЗП собственника (35%)', k: -1, cls: 'm', v: f('zp') }].concat(T.X.F.adj || T.X.P.adj ? [{ n: 'ЗП вне журнала', k: -1, cls: 'm', v: f('adj') }] : []).concat([{ n: 'Прибыль после ЗП собственника', k: 1, cls: 's', v: f('norm') }]) : []);
+  }
+  const d = k => c => [c.hasD ? c.D[k] : null, null];
+  const g = (grp, n, k, fld) => { const ch = L.filter(l => l.sec === 'ДДС' && l.grp === grp).sort(ord).filter(l => T.d.some(i => l.fact[i])).map(l => ({ n: l.name, k, op: l.name, v: c => [c.hasD ? c.sum(l, grp === 'Финансы' ? n1Fin : null) : null, null] })); return ch.length ? { key: 'd:' + grp, n, k, cls: 'g', v: d(fld), ch } : null; };
+  return [{ n: 'Остаток на начало', cls: 'm', bal: 1, v: d('beg') }, g('Поступления', 'Пришло', 1, 'in'), g('Выплаты', 'Ушло на работу бизнеса', -1, 'out'), { n: 'Осталось от работы бизнеса', k: 1, cls: 's', v: c => [c.hasD ? c.D.in - c.D.out : null, null] },
+    g('Инвестиции', 'Купили оборудование', -1, 'inv'), g('Финансы', 'Кредиты и собственник', 1, 'fin'), { n: PFROM === PTO ? 'Изменение за месяц' : 'Изменение за период', k: 1, cls: 'net', v: d('ch') }, { n: 'Остаток на конец', cls: 'm', bal: 1, v: d('end') }]
+    .concat(Math.abs(T.D.gap) > 1 ? [{ n: 'Разница с остатком по выпискам', cls: 'm', gap: 1, v: d('gap') }] : []).filter(Boolean);
+}
+const n1C = (v, x) => v === null || v === undefined ? '' : x.pct ? v + '%' : nb(v);
+function n1Dev(x, f, p) {
+  if (x.bal || x.gap || f === null || p === null || (!p && !f)) return '<td></td>';
+  const d = f - p;
+  if (x.pct) return `<td class="n1-p">${d > 0 ? '+' : ''}${d}</td>`;
+  if (Math.abs(d) < 1) return '<td class="n1-p">0</td>';
+  if (!p) return `<td class="n1-p">${n1Sg(d)}<small>нет в плане</small></td>`;
+  const q = Math.round(d / Math.abs(p) * 100), big = Math.abs(d / p) >= .02;
+  return `<td class="${big ? (d * (x.k || 1) > 0 ? 'n1-ok' : 'n1-bad') : 'n1-p'}">${n1Sg(d)}<small>${q > 0 ? '+' : ''}${q}%</small></td>`;
+}
+function n1Bar(kind, hasP) {
+  const R = REP, yr = [...new Set(R.months.map(m => m.slice(0, 4)))], fm = R.months.filter(m => m <= R.factTo), q3 = fm.slice(-3)[0], yA = y => { const a = R.months.filter(m => m.slice(0, 4) === y), b = a.filter(m => m <= R.factTo); return b.length ? b : a; };
+  const on = (a, b) => PFROM === a && PTO === b ? 'on' : '', sel = (id, v) => `<select data-n1s="${id}" aria-label="${id === 'a' ? 'С месяца' : 'По месяц'}">${R.months.map(m => `<option value="${m}"${m === v ? ' selected' : ''}>${mLabel(m)}${m > R.factTo ? ' (план)' : ''}</option>`).join('')}</select>`;
+  const tb = N1.tab === 'tab' || N1.wide;
+  return `<div class="n1-bar">${N1.wide ? '<button class="n1-btn pr" data-n1x>✕ Закрыть</button>' : ''}<h1>${kind === 'pl' ? 'Прибыли и убытки' : 'Движение денег'}</h1>
+    ${n1pc() ? `<div class="n1-seg"><button data-n1tab="sh" class="${tb ? '' : 'on'}">Кратко</button><button data-n1tab="tab" class="${tb ? 'on' : ''}">Таблица</button></div>` : ''}
+    <div class="n1-seg"><button data-n1p="1" class="${on(R.factTo, R.factTo)}">Месяц</button><button data-n1p="3" class="${fm.length > 1 ? on(q3, R.factTo) : ''}">3 мес.</button>${yr.map(y => { const a = yA(y); return `<button data-n1p="${y}" class="${a.length > 1 ? on(a[0], a[a.length - 1]) : ''}">${y} год</button>`; }).join('')}</div>
+    <span class="n1-sels"><label>с ${sel('a', PFROM)}</label><label>по ${sel('b', PTO)}</label></span>
+    ${tb && hasP ? `<div class="n1-seg"><button data-n1c="all" class="${N1.col === 'all' ? 'on' : ''}">С планом</button><button data-n1c="f" class="${N1.col === 'f' ? 'on' : ''}">Факт</button></div>` : ''}
+    ${N1.wide ? '' : `<button class="n1-btn" data-rx="${kind === 'pl' ? 'pl' : 'dds'}">📥 Excel</button>`}</div>`;
+}
+function n1Draw() {
+  const ms = REP.months, last = REP.factTo || ms[ms.length - 1];
+  if (!PTO || ms.indexOf(PTO) < 0) PTO = last;
+  if (!PFROM || ms.indexOf(PFROM) < 0 || PFROM > PTO) PFROM = PTO;
+  const kind = n1key(), T = n1Ctx(n1Idx()), rows = n1Rows(kind, T), hasP = kind === 'pl' && REP.lines.some(l => l.sec === 'ОПиУ' && l.plan && T.idx.some(i => l.plan[i]));
+  const tb = N1.wide || (n1pc() && N1.tab === 'tab'), old = $app.querySelector('.n1-tw'), sx = old ? old.scrollLeft : null, sy = old ? old.scrollTop : 0;
+  const nf = kind === 'pl' ? (!T.hasF ? `<div class="n1-mk">За ${esc(n1Per())} факта ещё нет${hasP ? ', показан только план' : ''}. Факт есть по ${esc(n1Mn(last))}.</div>` : T.idx.length > T.X.factIdx.length ? `<div class="n1-mk">Факт есть по ${esc(n1Mn(last))}. План сравнивается только за месяцы с фактом.</div>` : '') : !T.hasD ? `<div class="n1-mk">За ${esc(n1Per())} движения денег ещё нет. Факт есть по ${esc(n1Mn(last))}.</div>` : '';
+  const src = REP.src === 'ops' ? (kind === 'pl' ? 'Собрано из операций по выпискам. Прибыль считается по месяцу, за который платёж, деньги в «Движении денег» по дате оплаты.' : 'Собрано из операций по выпискам, по дате оплаты.') + (REP.notDone ? ` Ещё не разнесены операции: ${REP.notDone}, в отчёт они пока не вошли.` : '') : kind === 'pl' ? 'По записанным расходам, возможна погрешность.' : PODO() ? 'Остаток это счёт Kaspi Pay: выручка с него каждый день уходит на карту собственника.' : '';
+  const foot = `<div class="n1-foot">${src} Факт по ${esc(n1Mn(last))}.</div>`;
+  $app.innerHTML = tb ? `<div class="n1-full">${n1Bar(kind, hasP)}${n1Mark()}${nf}${n1Table(rows, T, hasP, kind)}${foot}</div>` : n1Bar(kind, hasP) + napChips() + n1Mark() + nf + n1Short(kind, rows, T, hasP) + foot;
+  const w = $app.querySelector('.n1-tw'); if (w) { w.scrollLeft = sx === null ? w.scrollWidth : sx; w.scrollTop = sy; }
+  n1Bind();
+}
+function n1Table(rows, T, hasP, kind) {
+  const all = hasP && N1.col === 'all', sp = all ? 3 : 1, C = T.idx.map(i => n1Ctx([i])), one = C.length === 1;
+  const cell = (x, c, i) => { const [f, p] = x.v(c), op = x.op && f ? ` data-n1op="${esc(x.op)}" data-m="${i === null ? '' : REP.months[i]}" title="Показать операции"` : '';
+    return (all ? `<td class="ms n1-p">${x.bal ? '' : n1C(p, x)}</td>` : '') + `<td class="${all ? '' : 'ms'}${x.gap && f ? ' n1-bad' : ''}"${op}>${n1C(f, x)}</td>` + (all ? n1Dev(x, f, p) : ''); };
+  const row = (x, lv) => { const h = x.ch && x.ch.length, o = h && N1.open[x.key];
+    return `<tr class="${lv ? 'l' + lv : x.cls || ''}${o ? ' op' : ''}"><td class="n">${h ? `<button data-n1t="${esc(x.key)}" aria-expanded="${!!o}"><i>›</i>${esc(x.n)}</button>` : esc(x.n)}</td>${C.map((c, j) => cell(x, c, T.idx[j])).join('')}${one ? '' : cell(x, T, null)}</tr>` + (o ? x.ch.map(y => row(y, lv + 1)).join('') : ''); };
+  const sub = all ? '<th class="ms">План</th><th>Факт</th><th>Откл.</th>' : '<th class="ms">Факт</th>', mc = REP.mcheck || {};
+  const chk = kind === 'dds' && T.d.some(i => mc[REP.months[i]]) ? `<tr class="m"><td class="n">Проверка остатков</td>${T.idx.map(i => { const c = mc[REP.months[i]]; return `<td class="ms${c && c.st === 'bad' ? ' n1-bad' : ''}">${c ? chkText(c) : ''}</td>`; }).join('')}${one ? '' : '<td class="ms"></td>'}</tr>` : '';
+  return `<div class="n1-tw" tabindex="0"><table><thead><tr><th class="n">Статья, тг</th>${T.idx.map(i => `<th class="ms" colspan="${sp}">${MONTHS[+REP.months[i].slice(5) - 1]} ${REP.months[i].slice(0, 4)}</th>`).join('')}${one ? '' : `<th class="ms" colspan="${sp}">Итого</th>`}</tr><tr><th class="n"></th>${T.idx.map(() => sub).join('')}${one ? '' : sub}</tr></thead><tbody>${rows.map(x => row(x, 0)).join('')}${chk}</tbody></table></div>`;
+}
+const n1Tile = (t, v, u) => `<div class="card"><div class="muted">${t}</div><div class="n1-v">${v}</div><div class="muted">${u || '&nbsp;'}</div></div>`;
+function n1Parts(t, a, tot) {
+  const c = ['#E36B4F', '#E0B25A', '#9AA0A8', '#2F6F8F'];
+  return `<div class="card"><b>${t}</b><div class="n1-st">${a.map(x => `<i style="flex:${x[1]};background:${c[x[2]]}"></i>`).join('')}</div>${a.map(x => `<div class="n1-lg"><span><i style="background:${c[x[2]]}"></i>${x[0]}</span><span><b>${nb(x[1])}</b> <span class="muted">${Math.round(x[1] / tot * 100)}%</span></span></div>`).join('')}</div>`;
+}
+function n1Short(kind, rows, T, hasP) {
+  const F = T.X.F, P = T.X.P, D = T.D, kp = (f, p) => !hasP || !T.hasF ? '' : `<span style="color:var(--${f - p < 0 ? 'bad' : 'ok'})">${n1Sg(f - p)}</span> к плану`;
+  const per = esc(n1Per()), btn = n1pc() ? '<button class="n1-btn" data-n1tab="tab" style="margin-top:12px">Раскрыть по статьям</button>' : '<button class="n1-btn pr" data-n1w style="width:100%;margin-top:12px;padding:13px">Таблица на весь экран</button>';
+  const tab = `<div class="card"><b>Итоги, ${per}</b><table class="n1-bt"><thead><tr><th>тг</th><th>Факт</th>${hasP ? '<th>План</th><th>Откл.</th>' : ''}</tr></thead><tbody>${rows.map(x => { const [f, p] = x.v(T); return `<tr class="${x.cls === 'g' ? '' : x.cls}"><td>${esc(x.n)}</td><td class="${x.gap ? 'n1-bad' : ''}"><b>${n1C(f, x)}</b></td>${hasP ? `<td class="n1-p">${n1C(p, x)}</td>${n1Dev(x, f, p)}` : ''}</tr>`; }).join('')}</tbody></table>${btn}</div>`;
+  let tiles, right = '';
+  if (kind === 'pl') {
+    const S = T.hasF ? F : P, mg = S.rev ? Math.round(S.net / S.rev * 100) : null, mp = P.rev ? Math.round(P.net / P.rev * 100) : null, w = T.hasF ? '' : 'по плану';
+    tiles = n1Tile('Выручка', tg0(S.rev), kp(F.rev, P.rev) || w) + n1Tile('Чистая прибыль', tg0(S.net), kp(F.net, P.net) || w) + n1Tile('Прибыль от выручки', mg === null ? 'нет выручки' : mg + '%', T.hasF && hasP && mp !== null ? 'по плану ' + mp + '%' : w);
+    const parts = [['Переменные расходы', F.vr, 0], ['Постоянные расходы', F.fx, 1], ['Налог и износ', F.bt, 2]];
+    if (T.hasF && F.net >= 0 && F.rev > 0) right = n1Parts('Куда ушла выручка', parts.concat([['Прибыль', F.net, 3]]).filter(x => x[1] > 0), F.rev);
+    else if (T.hasF && F.net < 0) right = n1Parts('На что ушли деньги бизнеса', parts.filter(x => x[1] > 0), F.vr + F.fx + F.bt) + `<div class="n1-ver no" style="margin:0"><b>Убыток ${tg0(-F.net)}</b><br>Расходов больше, чем выручки.</div>`;
+    const bad = hasP && T.hasF ? T.X.alerts.slice(0, 4) : [];
+    if (bad.length) right += `<div class="card"><b>Хуже плана</b>${bad.map(a => `<div class="n1-lg"><span>${esc(a.t)}</span><span style="color:var(--bad)"><b>${n1Sg(a.d)}</b></span></div>`).join('')}<button class="n1-btn" data-n1g="plan" style="margin-top:8px">План и факт</button></div>`;
+  } else {
+    let own = 0, loan = 0, fin = 0;
+    REP.lines.filter(l => l.sec === 'ДДС' && l.grp === 'Финансы').forEach(l => T.d.forEach(i => { const v = n1Fin(l, i); if (v > 0) fin += v; else if (/собственни|личн|учредит|дивиденд/i.test(l.name)) own -= v; else loan -= v; }));
+    const out = Math.max(0, D.out) + Math.max(0, D.inv) + own + loan, L = loansCalc(REP);
+    tiles = n1Tile('Пришло', T.hasD ? tg0(D.in + fin) : 'нет данных', fin ? 'из них кредиты и взносы ' + nb(fin) : 'за период') + n1Tile('Ушло', T.hasD ? tg0(out) : 'нет данных', 'вместе с кредитами и собственником') + n1Tile('Осталось на конец', !T.hasD || D.end === null ? 'нет данных' : tg0(D.end), T.hasD ? n1Sg(D.ch) + ' за период' : '');
+    if (T.hasD && out > 0) right = n1Parts('Куда ушли деньги', [['Работа бизнеса', D.out, 0], ['Кредиты и рассрочки', loan, 1], ['Оборудование', D.inv, 2], ['Забрал собственник', own, 3]].filter(x => x[1] > 0), out);
+    right += `<div class="card"><b>Рассрочки</b>${L.loans.length ? L.loans.map(x => `<div style="margin-top:10px"><div class="row"><span>${esc(x.name)}</span><b style="white-space:nowrap">осталось ${nb(x.left)}</b></div><div class="n1-rbar"><i style="width:${x.count ? Math.round(x.paid / x.count * 100) : 0}%"></i></div><div class="muted">${x.paid} из ${x.count} платежей по ${nb(x.pay)}${x.lastM ? ', последний ' + esc(mLabel(x.lastM)) : ''}</div>${x.note ? `<div class="muted">${esc(x.note)}</div>` : ''}</div>`).join('') + `<div class="n1-lg" style="margin-top:10px"><span>Всего осталось</span><span><b>${tg0(L.left)}</b></span></div><div class="n1-lg"><span>Платёж в месяц</span><span><b>${tg0(L.pay)}</b></span></div>` : '<div class="muted" style="margin-top:6px">Рассрочек нет</div>'}</div>`;
+    const ck = chkRows(REP, T.d); if (ck) right += `<div class="card"><table class="rep"><tbody>${ck}</tbody></table></div>`;
+  }
+  return `<div class="n1-t3">${tiles}</div><div class="n1-b2">${tab}<div class="n1-col">${right}</div></div>`;
+}
+function n1Bind() {
+  const on = (q, f) => $app.querySelectorAll(q).forEach(b => b.onclick = () => f(b)), fm = REP.months.filter(m => m <= REP.factTo);
+  // таблицу за один месяц открываем сразу за три, чтобы было с чем сравнить; обратно в «Кратко» возвращаем прежний период
+  const tab = t => { if (t === 'tab') { if (PFROM === PTO && PTO <= REP.factTo) { const j = fm.indexOf(PTO); N1.sv = [PFROM, PTO]; PFROM = fm[Math.max(0, j - 2)]; } } else if (N1.sv) { [PFROM, PTO] = N1.sv; N1.sv = null; } };
+  on('[data-n1tab]', b => { if (b.dataset.n1tab === N1.tab) return; tab(b.dataset.n1tab); N1.tab = b.dataset.n1tab; n1Draw(); window.scrollTo(0, 0); });
+  on('[data-n1w]', () => { tab('tab'); N1.wide = true; n1Draw(); }); on('[data-n1x]', () => { N1.wide = false; tab('sh'); n1Draw(); });
+  on('[data-n1p]', b => { const k = b.dataset.n1p; N1.sv = null; if (k === '1') PFROM = PTO = REP.factTo; else if (k === '3') { PFROM = fm.slice(-3)[0]; PTO = REP.factTo; } else { const a = REP.months.filter(m => m.slice(0, 4) === k), f = a.filter(m => m <= REP.factTo), u = f.length ? f : a; PFROM = u[0]; PTO = u[u.length - 1]; } n1Draw(); });
+  $app.querySelectorAll('[data-n1s]').forEach(s => s.onchange = () => { N1.sv = null; if (s.dataset.n1s === 'a') { PFROM = s.value; if (PTO < PFROM) PTO = PFROM; } else { PTO = s.value; if (PFROM > PTO) PFROM = PTO; } n1Draw(); });
+  on('[data-n1c]', b => { N1.col = b.dataset.n1c; n1Draw(); }); on('[data-n1t]', b => { const k = b.dataset.n1t; N1.open[k] = !N1.open[k]; n1Draw(); });
+  on('[data-n1g]', b => n1Go(b.dataset.n1g)); on('[data-rx]', b => repExcel(b.dataset.rx));
+  on('[data-n1op]', b => n1Drill(b.dataset.n1op, b.dataset.m ? [b.dataset.m] : n1Idx().map(i => REP.months[i])));
+  if ($app.querySelector('[data-tg]')) bindToggles(n1Draw);
+}
+// Нажали на сумму статьи: её платежи из выписок. Отчёт о прибыли считает и то, чего в выписках нет (износ, налог начислением), об этом говорим прямо.
+function n1OpsGet() { const code = CLIENT; return N1.ops && N1.ops.code === code && Date.now() - N1.ops.at < 300000 ? Promise.resolve(N1.ops.r) : api('opsView').then(r => { N1.ops = { code, at: Date.now(), r }; return r; }); }
+function n1Drill(name, ms) {
+  toast('Загружаю операции…', 1200);
+  n1OpsGet().then(r => { const L = (r.ops || []).filter(o => o.item === name && ms.indexOf(popsKey(o.date).slice(0, 4) + '-' + popsKey(o.date).slice(4, 6)) >= 0);
+    if (!L.length) return toast('Платежей по выписке с такой статьёй за этот период нет: сумма посчитана начислением или внесена не из выписки', 5000);
+    popsOpen(name + ', по дате оплаты', L); Object.assign(POPS, { kind: 'biz', cats: r.cats || null, closed: r.closed || [] }); popsDraw(); }).catch(e => toast(e.message));
+}
+function n1Ops() {
+  const bg = document.getElementById('popsBg'); if (bg) bg.remove();
+  $app.innerHTML = '<h1>Все операции</h1><div id="popsBg" class="n1-ops"><div class="card muted">Загружаю операции…</div></div>';
+  n1OpsGet().then(r => { if (n1key() !== 'ops') return; popsOpen('Все операции по счёту', r.ops || [], true); Object.assign(POPS, { kind: 'biz', cats: r.cats || null, closed: r.closed || [] }); popsDraw(); })
+    .catch(e => { const x = document.getElementById('popsBg'); if (x && n1key() === 'ops') x.innerHTML = `<div class="card muted">${esc(e.message)}</div>`; });
+}
+// ---- Деньги сейчас и хватит ли до конца месяца: данные те же, что в «Деньги и мастера». Личные карты в деньги бизнеса не берём (решение 12.12.2026, как в «Счетах»)
+function n1Load(cb) {
+  if (N1.code !== CLIENT) Object.assign(N1, { code: CLIENT, money: cget(ckey('money', {})), tax: null, chat: undefined, at: 0, ops: null });
+  if (Date.now() - N1.at < 60000) return; N1.at = Date.now(); const code = CLIENT, ok = () => code === CLIENT && N1.code === code;
+  if (!COMPDATA || COMPDATA.code !== code) api('company', {}).then(r => { if (!ok()) return; COMPDATA = Object.assign(r, { code }); cb(); }).catch(() => {});
+  api('money').then(r => { if (!ok()) return; N1.money = r; cput(ckey('money', {}), r); cb(); }).catch(e => { if (ok() && !N1.money) { N1.money = { error: e.message }; N1.at = 0; cb(); } });
+  apiFor(code, 'chatList', { peek: true }).then(r => { if (!ok()) return; N1.chat = (r.messages || []).filter(m => m.side !== r.me).pop() || null; n1Chat(); }).catch(() => { if (ok() && N1.chat === undefined) { N1.chat = null; n1Chat(); } });
+}
+function n1Cash() {
+  const x = N1.money; if (!x || x.error) return x ? { err: x.error } : null;
+  const ps = {}; if (COMPDATA && COMPDATA.code === CLIENT) (COMPDATA.accounts || []).forEach(a => { if (a.pers) ps[a.name] = 1; });
+  const B = (x.balances || []).filter(b => !ps[b.acc]), have = B.reduce((a, b) => a + b.sum, 0) + (x.cash ? x.cash.sum : 0), o = { x, B, have, none: !B.length && !x.cash, last: `${x.days}.${x.month.slice(5)}`, plan: x.plan !== null && x.plan !== undefined };
+  if (o.plan) { const rem = x.days - x.day + 1, sh = rem / x.days; o.rem = rem; o.zp = Math.round((x.planZp || 0) * sh); o.other = Math.max(0, (x.plan || 0) - (x.spent || 0)); o.need = o.zp + o.other; o.free = have - o.need; o.rev = Math.round((x.planRev || 0) * sh); o.end = o.free + o.rev; }
+  return o;
+}
+function n1Verd(c) {
+  return c.free >= 0 ? ['', 'Хватает', `Обязательные платежи до ${c.last} покрыты деньгами, которые уже есть: после них останется ${tg0(c.free)}.`]
+    : c.end >= 0 ? ['q', 'Хватит, если будет выручка', `Без новой выручки не хватит ${tg0(-c.free)}. С выручкой по плану на ${c.last} останется ${tg0(c.end)}.`]
+      : ['no', 'Может не хватить', `Даже с выручкой по плану на ${c.last} не хватит ${tg0(-c.end)}.`];
+}
+function n1Pay() {
+  const put = () => {
+    if (n1key() !== 'pay') return;
+    const c = n1Cash(), kv = (a, b, m) => `<div class="kv"><span${m ? ' class="muted"' : ''}>${a}</span><b>${b}</b></div>`; let h = '';
+    if (!c) h = '<div class="card muted">Считаю…</div>';
+    else if (c.err) h = `<div class="card muted">${esc(c.err)}</div>`;
+    else {
+      const x = c.x, inst = (x.installments || []).length ? `<div class="card"><b>Рассрочки в этом месяце</b>${x.installments.map(i => kv(esc(i.name), tg0(i.sum))).join('')}</div>` : '', have = c.none ? 'нет данных' : tg0(c.have);
+      const accs = `<div class="card"><b>Где деньги</b>${c.B.map(b => kv(`${esc(b.acc)} <span class="muted">на ${esc(b.at.slice(0, 5))}</span>`, tg0(b.sum))).join('')}${x.cash ? kv(`Касса <span class="muted">подсчёт ${esc(x.cash.at.slice(0, 5))}</span>`, tg0(x.cash.sum)) : ''}${c.none ? '<div class="muted" style="margin-top:6px">Остатки появятся после первой выписки.</div>' : ''}</div>`;
+      if (c.plan) { const v = n1Verd(c);
+        h = `<div class="n1-t3">${n1Tile('Денег сейчас', have, 'счета бизнеса и касса') + n1Tile('Нужно заплатить', tg0(c.need), 'до ' + c.last + ', по плану') + n1Tile('Останется на ' + c.last, tg0(c.end), 'если выручка будет по плану')}</div><div class="n1-ver ${v[0]}"><b>${v[1]}</b><br>${v[2]}</div>
+          <div class="n1-b2" style="margin-top:0"><div class="card"><b>Что заплатить до ${c.last}</b>${x.planZp ? kv(`Зарплата мастерам за ${c.rem} дн.`, tg0(c.zp)) : ''}${kv(`Остальные расходы месяца${x.spent ? `<div class="muted">план ${tg0(x.plan)}, уже потрачено ${tg0(x.spent)}</div>` : ''}`, tg0(c.other))}${(x.planLines || []).length ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">из чего план расходов месяца</summary>${x.planLines.map(l => kv(esc(l.name), tg0(l.sum), 1)).join('')}</details>` : ''}${kv(`Выручка до ${c.last} по плану`, '+' + tg0(c.rev))}</div><div class="n1-col">${accs}${inst}</div></div>
+          <div class="n1-foot">Это оценка: остатки по последним загруженным выпискам (дата рядом со счётом), расходы и выручка по плану.${x.planTax ? ` На налог откладывайте около ${tg0(x.planTax)} в месяц.` : ''}</div>`; }
+      else h = `<div class="n1-t3" style="margin-bottom:12px">${n1Tile('Денег сейчас', have, 'счета бизнеса и касса')}</div><div class="n1-ver q"><b>План платежей ещё не заполнен</b><br>Поэтому точно сказать, хватит ли денег, пока нельзя. План вносит финансист. Ниже оценка по прошлому месяцу.</div><div class="n1-b2" style="margin-top:0"><div>${payCardHtml(REP) || '<div class="card muted">За прошлый месяц расходов ещё нет.</div>'}</div><div class="n1-col">${accs}${inst}</div></div>`;
+    }
+    $app.innerHTML = '<h1>Платежи</h1>' + h; };
+  n1Load(() => { put(); n1Blocks(); }); put();
+}
+// ---- Аналитика: график выручки и из чего она сложилась, ниже прежние выводы
+{ const _an = renderAn; renderAn = function () { const r = _an.apply(this, arguments); try { n1An(); } catch (e) { console.error(e); } n1Sync(); return r; }; }
+function n1An() {
+  if (!N1ON() || TAB !== 'an' || ANV !== 'biz' || !REP || !REP.months.length || $app.querySelector('.n1-ch')) return; const at = $app.querySelector('.grid2'); if (!at) return;
+  const ms = REP.months.map((m, i) => i).filter(i => REP.months[i] <= REP.factTo).slice(-12), D = ms.map(i => { const X = plCalc(REP, [i]); return { m: REP.months[i], f: X.F.rev, p: X.P.rev, X }; }); if (!D.length) return;
+  const hp = D.some(d => d.p > 0), top = Math.max(1, ...D.map(d => Math.max(d.f, d.p)));
+  const st = [1, 2, 2.5, 5, 10].map(k => k * Math.pow(10, Math.floor(Math.log10(top / 4)))).find(s => s * 4 >= top), mx = st * 4, mln = mx >= 1e6, gl = g => String(Math.round(st * g / (mln ? 1e4 : 10)) / 100).replace('.', ',');
+  const last = D[D.length - 1], it = last.X.pl.filter(l => l.grp === 'Выручка').map(l => [l.name, last.X.val(l, 'f')]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), big = it.slice(0, 6), rest = it.slice(6).reduce((a, x) => a + x[1], 0); if (rest) big.push(['Остальное', rest]);
+  at.insertAdjacentHTML('beforebegin', `<div class="n1-ch"><div class="card"><b>Выручка по месяцам${hp ? ': план и факт' : ''}</b><div class="n1-lgd"><span><b></b>Факт</span>${hp ? '<span><b class="l"></b>План</span>' : ''}<span>${mln ? 'млн тг' : 'тыс. тг'}</span></div><div class="n1-plot">${[0, 1, 2, 3, 4].map(g => `<div class="n1-gl" style="bottom:${g * 25}%"><span>${gl(g)}</span></div>`).join('')}<div class="n1-bars">${D.map(d => `<button aria-label="${mLabel(d.m)}: факт ${tg0(d.f)}${hp ? ', план ' + tg0(d.p) : ''}"><i style="height:${Math.max(0, d.f / mx * 100)}%"></i>${hp && d.p > 0 ? `<u style="bottom:${d.p / mx * 100}%"></u>` : ''}<em>${MSHORT[+d.m.slice(5) - 1]}</em><span class="n1-tip"><b>${mLabel(d.m)}</b><br>Факт ${nb(d.f)}${hp ? `<br>План ${nb(d.p)}<br>Отклонение ${n1Sg(d.f - d.p)}` : ''}</span></button>`).join('')}</div></div></div>
+    <div class="card"><b>Из чего выручка, ${esc(n1Mn(last.m))}</b>${big.map(x => `<div class="n1-hb"><span><span>${esc(x[0])}</span><span style="white-space:nowrap">${nb(x[1])} <span class="muted">${last.f ? Math.round(x[1] / last.f * 100) : 0}%</span></span></span><i style="width:${x[1] / Math.max(...big.map(y => y[1])) * 100}%"></i></div>`).join('') || '<div class="muted" style="margin-top:6px">Выручки за месяц нет.</div>'}</div></div>`);
+}
+// ---- Главная: 6 блоков сверху, остальные нынешние блоки (касса, неделя, зарплата, деньги за месяц, документы, «Клиенты за день») ниже
+{ const _dh = drawHome; drawHome = function () { const r = _dh.apply(this, arguments); if (N1ON() && !(ME.client && ME.client.mode === 'invoices')) { try { n1Home(); } catch (e) { console.error(e); } } return r; }; }
+{ const _bt = bindHomeTop; bindHomeTop = function () { const r = _bt.apply(this, arguments); if (document.getElementById('n1Home')) n1Blocks(); return r; }; }
+{ const _ft = fillToday; fillToday = async function () { const r = await _ft.apply(this, arguments); if (document.getElementById('n1Home')) n1Blocks(); return r; }; }
+{ const _vc = vatCard; vatCard = async function (id) { if (!N1ON() || id !== 'tdVat') return _vc(id); const c = CLIENT; try { const r = await api('vatLimit'); if (c === CLIENT) { N1.tax = r; N1.taxC = c; } } catch (e) { if (N1.taxC !== c) { N1.tax = { err: 1 }; N1.taxC = c; } } n1Blocks(); }; }
+function n1Home() {
+  const C = deskCfg('approver'), on = k => !C.saved || (C.blocks.find(b => b.k === k) || { on: true }).on, box = document.createElement('div'); box.id = 'n1Home';
+  const b = (id, t, cls) => `<section class="n1-b ${cls || ''}" id="${id}"><h2>${t}</h2><div class="muted">Загружаю…</div></section>`;
+  box.innerHTML = b('n1M', 'Денег сейчас', 'mon') + (on('pay') ? b('n1F', 'Хватит ли денег') : '') + (on('kpi') ? b('n1E', 'Сколько заработали') : '') + (on('attn') ? '<section class="n1-b" id="n1A"><h2>Ждёт вас</h2></section>' : '') + b('n1X', 'Сроки налогов') + b('n1C', 'Ваш финансист');
+  const h = $app.querySelector('h1'), hd = h && h.nextElementSibling && h.nextElementSibling.classList.contains('muted') ? h.nextElementSibling : h;
+  if (hd) hd.after(box); else $app.prepend(box);
+  const at = document.getElementById('tdAttn'); if (at && on('attn')) document.getElementById('n1A').appendChild(at);   // сам блок «Требует внимания» переехал, его заполняют прежние функции
+  ['attn', 'kpi', 'pay'].forEach(k => { const e = $app.querySelector(`.dblk[data-b="${k}"]`); if (e) e.style.display = 'none'; });
+  let a = box; ['botTip', 'visitsEntry', 'moneyEntry'].forEach(i => { const e = document.getElementById(i); if (e) { a.after(e); a = e; } });
+  n1Load(n1Blocks); n1Blocks(); n1Chat();
+}
+function n1Put(id, h, small) {
+  const e = document.getElementById(id); if (!e) return null;
+  const t = e.querySelector('h2'); if (small !== undefined) t.innerHTML = t.firstChild.textContent.trim() + (small ? ` <small>${small}</small>` : '');
+  while (t.nextSibling) t.nextSibling.remove();
+  t.insertAdjacentHTML('afterend', h); return e;
+}
+const n1Ft = a => `<div class="n1-ft">${a.map(x => `<button class="${x[2] || ''}" data-n1h="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+function n1Blocks() {
+  if (TAB !== 'home' || !document.getElementById('n1Home')) return;
+  const c = n1Cash(), r = (a, b) => `<div class="n1-r"><span>${a}</span><span>${b}</span></div>`;
+  if (c && c.err) { n1Put('n1M', `<div class="muted">${esc(c.err)}</div>` + n1Ft([['accs', 'Все счета']])); n1Put('n1F', `<div class="muted">${esc(c.err)}</div>`); }
+  else if (c) {
+    const B = c.B.slice().sort((a, b) => Math.abs(b.sum) - Math.abs(a.sum)), more = B.slice(3);
+    n1Put('n1M', (c.none ? '<div class="muted">Остатки появятся после первой выписки.</div>' : `<div class="n1-big">${tg0(c.have)}</div>${B.slice(0, 3).map(b => r(`${esc(b.acc)} <span class="muted">на ${esc(b.at.slice(0, 5))}</span>`, nb(b.sum))).join('')}${more.length ? r(`Ещё ${more.length} ${plural(more.length, 'счёт', 'счёта', 'счетов')}`, nb(more.reduce((a, b) => a + b.sum, 0))) : ''}${c.x.cash ? r(`Касса, наличные <span class="muted">на ${esc(c.x.cash.at.slice(0, 5))}</span>`, nb(c.x.cash.sum)) : ''}`) + n1Ft([['accs', 'Все счета'], ['exp', '+ Расход']]), 'счета бизнеса и касса');
+    if (c.plan) { const v = n1Verd(c); n1Put('n1F', `<div class="n1-v" style="white-space:normal;color:var(--${v[0] === 'no' ? 'bad' : v[0] === 'q' ? 'warn' : 'ok'})">${v[1]}</div><div class="muted" style="margin:4px 0 10px">${v[2]}</div>${r('Нужно заплатить', nb(c.need))}${r('Ждём выручку по плану', nb(c.rev))}` + n1Ft([['pay', 'Что впереди']]), 'до ' + c.last); }
+    else n1Put('n1F', '<div class="n1-v" style="white-space:normal">План ещё не заполнен</div><div class="muted" style="margin-top:4px">Когда финансист внесёт план платежей, здесь будет видно, хватит ли денег до конца месяца. Пока есть оценка по прошлому месяцу.</div>' + n1Ft([['pay', 'Посмотреть оценку']]), '');
+  }
+  let B = null; try { B = REP && bizItems(REP); } catch (e) { B = null; }
+  if (B) {
+    const a = B.X.alerts[0], T = TODAY, now = new Date(), ms = T && T.days ? T.days.filter(d => d.date.slice(0, 7) === monthNow()) : [], cur = ms.reduce((s, d) => s + d.sum, 0) + (T && T.goods && T.goods.sum ? T.goods.sum : 0), pm = B.i > 0 ? (MONTHS[+REP.months[B.i - 1].slice(5) - 1] || '').toLowerCase() : '';
+    const open = Array.isArray(REP.closed) && REP.closed.indexOf(B.m) < 0;
+    n1Put('n1E', `<div class="n1-two"><div><div class="muted">Выручка</div><div class="n1-v">${nb(B.F.rev)}</div><div class="muted">${B.rc === null || B.rc === undefined ? '&nbsp;' : `<span style="color:var(--${B.rc < 0 ? 'bad' : 'ok'})">${B.rc > 0 ? '+' : ''}${B.rc}%</span> к ${{ 'март': 'марту', 'август': 'августу', 'май': 'маю' }[pm] || pm.replace(/ь$/, 'ю')}`}</div></div><div><div class="muted">Прибыль</div><div class="n1-v"${B.F.net < 0 ? ' style="color:var(--bad)"' : ''}>${nb(B.F.net)}</div><div class="muted">${B.F.rev ? B.mg + '% выручки' : '&nbsp;'}</div></div></div>`
+      + (ms.length && B.m < monthNow() ? r(`${MONTHS[now.getMonth()]} по сегодня, выручка`, `<b>${nb(cur)}</b>`) : '') + (a ? r(esc(a.t), `<b style="color:var(--bad)">${n1Sg(a.d)}</b>`) : '') + (open ? '<div class="muted" style="margin-top:6px">Месяц ещё не закрыт, цифры могут измениться.</div>' : '') + n1Ft([['rep', 'Отчёт за ' + (MONTHS[+B.m.slice(5) - 1] || '').toLowerCase()]]), n1Mn(B.m) + ', тг');
+  } else if (REP) n1Put('n1E', '<div class="muted">Отчёт появится, когда финансист разнесёт операции первого месяца.</div>', '');
+  if (N1.tax && N1.taxC === CLIENT) {
+    const L = N1.tax.err ? [] : taxDeadlines(45, N1.tax.tax).slice(0, 4), vat = !N1.tax.err && vatHtml(N1.tax.vat);
+    n1Put('n1X', (L.map(x => r(esc(x.t), `<span style="color:${x.left <= 3 ? 'var(--bad)' : x.left <= 10 ? 'var(--warn)' : 'var(--hint)'}">${esc(x.ds)}${x.left <= 10 ? ', ' + (x.left ? x.left + ' дн.' : 'сегодня') : ''}</span>`)).join('') || `<div class="muted">${N1.tax.err ? 'Не удалось загрузить сроки.' : N1.tax.tax ? 'В ближайшие 45 дней сроков нет.' : 'Сроки появятся, когда финансист укажет ваш налоговый режим.'}</div>`) + (vat ? `<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">${vat}</div>` : ''), L.length ? 'платит бухгалтер' : '');
+  }
+  $app.querySelectorAll('#n1Home [data-n1h]').forEach(b => b.onclick = () => n1Home2(b.dataset.n1h));
+}
+function n1Chat() {
+  if (TAB !== 'home' || !document.getElementById('n1C') || N1.chat === undefined) return; const m = N1.chat, t = m ? String(m.text || (m.file ? 'Файл' : '')) : '';
+  n1Put('n1C', (m ? `<div class="n1-msg">${esc(t.length > 180 ? t.slice(0, 180).replace(/\s+\S*$/, '') + '…' : t)}<div class="muted" style="margin-top:4px">${esc([m.who, m.at].filter(Boolean).join(', '))}</div></div>` : '<div class="muted">Сообщений от финансиста пока нет. Спросите про отчёт, платёж или налог.</div>') + n1Ft([['chat', 'Написать финансисту', 'pr']]));
+  $app.querySelectorAll('#n1C [data-n1h]').forEach(b => b.onclick = () => n1Home2('chat'));
+}
+function n1Home2(k) {
+  if (k === 'chat') { CHATN = 0; askBadge(); N1.at = 0; openChatOwner(); }
+  else if (k === 'exp') goFrom('manual');
+  else if (k === 'accs') { const f = () => { goFrom('me'); compAccounts(); }; if (COMPDATA && COMPDATA.code === CLIENT) f(); else api('company', {}).then(r => { COMPDATA = Object.assign(r, { code: CLIENT }); f(); }).catch(e => toast(e.message)); }
+  else { REPSEG = 'biz'; REPVIEW = k === 'pay' ? 'pay' : 'fin'; REPONE = k === 'pay' ? null : 'opiu'; goFrom('reports'); }
+}
+matchMedia('(min-width:1000px)').addEventListener('change', () => { const k = n1key(); N1.wide = false; if ((k === 'pl' || k === 'dds') && REP) n1Draw(); n1Sync(); });
 
 viewAsBar();
 start();
