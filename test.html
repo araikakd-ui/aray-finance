@@ -716,6 +716,40 @@
     .n1-full .n1-bar { padding: 10px 20px; flex-wrap: wrap; overflow: visible; border-bottom: 1px solid var(--line); } .n1-full .n1-bar h1 { display: block; }
     .n1-full .n1-mk { display: block; margin: 8px 20px; } .n1-full .n1-foot { display: block; padding: 8px 20px; border-top: 1px solid var(--line); }
   }
+
+  /* ====== n2 (17.12.2026, «Да, переноси» Арайлым, макет «Макет места руководителя, одно меню»): одно меню без режимов, «Главная», «Моя работа», «Управление» группами ====== */
+  html.n2 .fin-hd .fin-tabs, html.n2 .fin-hd.n2-np > div:first-child > :first-child { display: none !important; }
+  html.n2 .fin-hd.n2-np > div:first-child { justify-content: flex-end; }
+  html.n2 .fin-hd { margin-bottom: 10px; }
+  .n2-h { margin: 4px 0 14px; } .n2-h small { font: 400 14px var(--sans); color: var(--hint); margin-left: 8px; letter-spacing: 0; }
+  .n2-b h2 { margin: 0 0 4px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 16px; } .n2-b h2 small { font: 400 13px var(--sans); color: var(--hint); text-transform: none; letter-spacing: 0; } .n2-b h2 .n2-lk { text-transform: none; letter-spacing: 0; }
+  .n2-b h2.n2-nm { text-transform: none; letter-spacing: 0; font-size: 17px; color: var(--text); }
+  html.n2 #finNav .n2nb { background: var(--coral); color: #1c1010; }
+  .n2-w { display: flex; width: 100%; align-items: center; gap: 14px; border: 0; background: none; border-top: 1px solid var(--line); padding: 12px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  h2 + .n2-w { border-top: 0; } .n2-w > b { font: 600 25px/1 var(--serif); color: var(--bad); min-width: 24px; } .n2-w > span { flex: 1; min-width: 0; }
+  .n2-w em { font-style: normal; display: block; font-size: 13px; color: var(--hint); } .n2-w u { text-decoration: none; color: var(--hint); white-space: nowrap; font-size: 14px; } .n2-w:hover u { color: var(--text); }
+  .n2-w u.bad, .n2-t .bad { color: var(--bad); } .n2-w u.warn, .n2-t .warn { color: var(--warn); } .n2-t .ok { color: var(--ok); }
+  .n2-t table { width: 100%; border-collapse: collapse; } .n2-t th { font-weight: 400; font-size: 13px; color: var(--hint); text-align: left; padding: 6px 8px; } .n2-t td { border-top: 1px solid var(--line); padding: 11px 8px; vertical-align: top; text-align: left; }
+  .n2-t th:first-child, .n2-t td:first-child { padding-left: 0; } .n2-t th:last-child, .n2-t td:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
+  .n2-t tr[data-c] { cursor: pointer; } .n2-t tr[data-c]:hover td { background: var(--field); } .n2-t td button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
+  .n2-lk { border: 0; background: none; padding: 10px 0 0; color: var(--label); font: inherit; font-weight: 600; cursor: pointer; text-align: left; } h2 .n2-lk { padding: 0; font-size: 14px; white-space: nowrap; }
+  .n2-kv { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 9px 0; } h2 + .n2-kv { border-top: 0; } .n2-kv[onclick] { cursor: pointer; }
+  .n2-none { border-top: 1px solid var(--line); padding-top: 10px; } h2 + .n2-none { border-top: 0; padding-top: 4px; }
+  .n2-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; } .n2-two > * { margin: 0 0 12px; }
+  .n2-gr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; } .n2-gr .card { margin: 0; }
+  .n2-gr .n2-kv { width: 100%; border-width: 1px 0 0; border-style: solid; border-color: var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 12px 0; } .n2-gr h2 + .n2-kv { border-top-width: 0; }
+  .n2-n { background: var(--coral); color: #1c1010; border-radius: 9px; font-size: 12.5px; font-weight: 700; padding: 1px 7px; }
+  .n2-as { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--field); border: 1px solid var(--warn); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
+  .n2-w:focus-visible, .n2-lk:focus-visible, .n2-t button:focus-visible, .n2-gr button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+  @media (max-width: 999px) {
+    .n2-two, .n2-gr { display: block; } .n2-gr .card { margin-bottom: 12px; } .n2-h small { display: block; margin: 4px 0 0; }
+    .n2-b h2 { flex-wrap: wrap; gap: 2px 10px; } .n2-b h2.n2-nm { flex-wrap: nowrap; }
+    html.n2 .fin-sect-top, html.n2 #s1All { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } html.n2 .fin-sect-top::-webkit-scrollbar, html.n2 #s1All::-webkit-scrollbar { display: none; } html.n2 .fin-sect-top .chip, html.n2 #s1All .chip { flex: none; }
+    html.n2 .fin-hd.n2-cl button[title="Обновить"] { display: none; }
+    .n2-t thead { display: none; } .n2-t tr { display: block; border-top: 1px solid var(--line); padding: 10px 0; } .n2-t tbody tr:first-child { border-top: 0; } .n2-t td { display: block; border: 0; padding: 1px 0 !important; text-align: left !important; } .n2-t .hp { display: none; }
+    html.n2 #finNav button { font-size: 11px; line-height: 1.2; padding-left: 1px; padding-right: 1px; min-width: 0; }
+  }
+  @media (min-width: 1000px) { html.n2 #finNav button { padding-top: 8px; padding-bottom: 8px; } html.n2 #finNav .fn-g { padding-top: 12px; padding-bottom: 4px; } #finNav .n2-back { font-size: 14px; color: var(--text); } html.n2 .fin-hd.n2-np { justify-content: flex-end; } html.n2 .fin-hd.n2-np:has(+ .n2-h) { float: right; margin: 0; } }
 </style>
 </head>
 <body>
@@ -804,14 +838,17 @@ function impFull() { try { return !!(ME && ME.user && ME.user.admin && !VIEW_AS 
 function impBar() {
   let bar = document.getElementById('viewAsBar');
   const full = impFull();
-  if (!VIEW_AS && !full) { if (bar) bar.remove(); document.body.style.paddingTop = ''; return; }
+  if (!VIEW_AS && !full) { if (bar) bar.remove(); document.body.style.paddingTop = ''; $nav.style.top = ''; return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'viewAsBar'; document.body.insertBefore(bar, document.body.firstChild); }
   const cn = full ? ((ME.clients || []).find(c => c.code === CLIENT) || {}).name || (ME.client && ME.client.name) || CLIENT : '';
   bar.innerHTML = (VIEW_AS
     ? `<div style="min-width:0;flex:1"><div>Вы вошли как: <b>${esc(VIEW_AS.name)}</b></div><div style="font-size:13px;opacity:.8">${esc(VIEW_AS.role)}, ${esc(VIEW_AS.clientName)} · ${VIEW_AS.role === 'собственник' ? 'можно менять' : 'только просмотр'}</div></div>`
     : `<div style="min-width:0;flex:1"><div>Приложение клиента: <b>${esc(cn)}</b></div><div style="font-size:13px;opacity:.8">вы, полный доступ</div></div>`)
     + '<button class="imp-x" onclick="impExit()">✕ Выйти</button>';
-  document.body.style.paddingTop = bar.offsetHeight + 'px';   // полоса закреплена сверху, страница начинается под ней
+  // v248 на компьютере меню вверху: ставим его под полосу, иначе полоса закрывала меню и «+»
+  const wide = matchMedia('(min-width: 1000px)').matches, bh = bar.offsetHeight;
+  $nav.style.top = wide ? bh + 'px' : '';
+  document.body.style.paddingTop = (bh + (wide && !$nav.hidden ? $nav.offsetHeight : 0)) + 'px';   // полоса закреплена сверху, страница начинается под ней
 }
 function impExit() {
   try { sessionStorage.removeItem('esepdosFull'); } catch (e) { /* не критично */ }
@@ -4184,7 +4221,7 @@ function dpPay(s) { const t = s.toLowerCase(); return /нал/.test(t) ? 'Нал
 function dpParse(text) {
   const now = new Date(), days = []; let d = null, sec = '';
   const iso = (dd, mm, yy) => { let y = yy ? (String(yy).length === 2 ? 2000 + +yy : +yy) : now.getFullYear(); if (!yy && +mm > now.getMonth() + 1) y--; return y + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0'); };
-  const day = () => { if (!d) { d = { date: '', start: null, inc: {}, end: null, exps: [], takes: [], bad: [] }; days.push(d); } return d; };
+  const day = () => { if (!d) { d = { date: '', start: null, inc: {}, end: null, exps: [], takes: [], puts: [], bad: [] }; days.push(d); } return d; };
   String(text || '').replace(/\r/g, '').split('\n').map(l => l.replace(/[ёЁ]/g, 'е').replace(/\s+/g, ' ').trim()).filter(Boolean).forEach(l0 => {
     const dm = l0.match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\.?$/);
     if (dm) { d = null; sec = ''; day().date = iso(dm[1], dm[2], dm[3]); return; }
@@ -4194,19 +4231,36 @@ function dpParse(text) {
     if (/^приход/.test(lo)) { sec = 'inc'; if (dpNum(l0) === null) return; }
     let l = l0;
     if (/^расход/.test(lo)) { sec = 'exp'; l = l0.replace(/^расходы?\s*:?\s*/i, ''); if (!l) return; }
-    const v = dpNum(l), ll = l.toLowerCase();
-    if (/^итог/.test(ll)) { x.inc.total = v; return; }
-    if (sec === 'inc' && /^(каспи|kaspi|нал|халык|halyk|qr)/.test(ll)) {
-      if (v === null) { x.bad.push(l0); return; }
-      const k = /^нал/.test(ll) ? 'cash' : /^(халык|halyk)/.test(ll) ? 'halyk' : 'kaspi'; x.inc[k] = (x.inc[k] || 0) + v; return;
-    }
-    if (v === null || !(v > 0)) { x.bad.push(l0); return; }
-    const what = l.replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').replace(/\d+(?:[.,]\d{1,2})?\s*(тг|тенге|т)?\.?/gi, ' ').replace(/(^|\s)(нал[а-я]*|каспи|kaspi|халык|halyk|qr)\.?(?=\s|$)/gi, ' ').replace(/[:\-–]+/g, ' ').replace(/\s+/g, ' ').trim();
-    if (/забрал/i.test(l)) { x.takes.push({ who: what.replace(/забрала?/i, '').trim(), sum: v }); return; }
-    if (sec !== 'exp' && !dpPay(l)) { x.bad.push(l0); return; }
-    if (!what) { x.bad.push(l0); return; }
-    x.exps.push({ what: what.charAt(0).toUpperCase() + what.slice(1), sum: v, pay: dpPay(l) || '' });
+    // v249 «Зарплата 76000 нал + 785 каспи»: одна строка, несколько оплат; у части без названия название первой части
+    // v250 «… итого 76785» в конце строки: убрать и сверить с суммой частей; если хоть одна часть непонятна, на правку вся строка
+    let tot = null; const tm = /^итог/i.test(l) ? null : l.match(/[\s,;(]*итого\s*:?\s*([\d\s ]+)\s*(тг|тенге)?[\s.)]*$/i);
+    if (tm) { tot = dpNum(tm[1]); l = l.slice(0, tm.index).replace(/[\s,;(]+$/, ''); }
+    const parts = l.split(/\s*\+\s*/), s0 = { e: x.exps.length, p: x.puts.length, t: x.takes.length, b: x.bad.length, inc: JSON.stringify(x.inc) };
+    if (parts.length > 1 && parts.every(p => dpNum(p) !== null)) { const nm = parts[0].match(/^\D*/)[0].trim(); parts.forEach(p => dpLine(x, l0, /^\d/.test(p) && nm ? nm + ' ' + p : p)); }
+    else dpLine(x, l0, l);
+    const got = x.exps.slice(s0.e).concat(x.puts.slice(s0.p), x.takes.slice(s0.t)).reduce((s, e) => s + e.sum, 0);
+    const why = x.bad.length > s0.b ? x.bad[s0.b].why : tot !== null && tot !== got ? 'части дают ' + got + ', а итого ' + tot + ': проверьте суммы' : null;
+    if (why !== null) { x.exps.length = s0.e; x.puts.length = s0.p; x.takes.length = s0.t; x.inc = JSON.parse(s0.inc); x.bad.length = s0.b; x.bad.push({ l: l0, why: why }); }
   });
+  function dpLine(x, l0, l) {
+    const v = dpNum(l), ll = l.toLowerCase(), bad = why => { x.bad.push({ l: l0, why: why || '' }); };
+    if (/^итог/.test(ll)) { x.inc.total = v; return; }
+    // v249 несколько сумм в строке без «+»: не угадываем, просим переписать
+    if ((l.replace(/(\d)[\s ]\d{3}\b/g, m => m.replace(/\D/g, '')).match(/\d+/g) || []).filter(n => +n >= 100).length > 1) return bad('несколько сумм в одной строке: напишите через «+» или на двух строках');
+    if (sec === 'inc' && /^(каспи|kaspi|нал|халык|halyk|народ|qr)/.test(ll)) {   // v248 «Народный» это Halyk
+      if (v === null) return bad();
+      const k = /^нал/.test(ll) ? 'cash' : /^(халык|halyk|народ)/.test(ll) ? 'halyk' : 'kaspi'; x.inc[k] = (x.inc[k] || 0) + v; return;
+    }
+    if (v === null || !(v > 0)) return bad('нет суммы');
+    const what = l.replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').replace(/\d+(?:[.,]\d{1,2})?\s*(тг|тенге|т)?\.?/gi, ' ').replace(/(^|\s)(нал[а-я]*|каспи|kaspi|халык|halyk|народ[а-я]*|qr)\.?(?=\s|$)/gi, ' ').replace(/[:\-–()]+/g, ' ').replace(/\s+/g, ' ').trim();
+    // v248 чаевые и размен: лишние наличные в кассе, «Внесли в кассу», не расход
+    // v250 «добавила», «положила», «сняла с Халыка (Каспи, карты, счёта)»: тоже внесли в кассу
+    if (/^(чаев|внесл|внесен|размен)/i.test(ll) || /(^|\s)(добавил|положил)/i.test(ll) || /(^|\s)снял[аи]?\s+(с|со)\s+(халык|halyk|народ|каспи|kaspi|карт|банк|сч[её]т)/i.test(ll)) { x.puts.push({ who: /^чаев/i.test(ll) ? 'Чаевые' : what, sum: v }); return; }
+    if (/забрал/i.test(l)) { x.takes.push({ who: what.replace(/забрала?/i, '').trim(), sum: v }); return; }
+    if (sec !== 'exp' && !dpPay(l)) return bad('не видно, расход это или приход');
+    if (!what) return bad('не написано, на что расход');
+    x.exps.push({ what: what.charAt(0).toUpperCase() + what.slice(1), sum: v, pay: dpPay(l) || '' });
+  }
   return days.filter(x => x.date || x.exps.length || x.end !== null);
 }
 // подбор оплат на сумму (какие безналичные оплаты пришли на Kaspi): все варианты до двух, чтобы понять, однозначно ли
@@ -4227,25 +4281,30 @@ function dpOpen() {
 Каспи 20000
 Нал 30000
 Халык 15000
-На конец дня наличными 68000
+На конец дня наличными 53000
 Расходы:
 Вода 2000 нал
 Такси 3000 каспи
-Собственник забрала 10000 нал</div>
-    <div class="muted" style="font-size:12px;margin:-4px 0 8px">На начало и на конец дня пишите, сколько наличных в кассе. В каждом расходе: на что, сумма и чем платили (нал, каспи, халык). Кто забрал деньги из кассы, пишите «забрала».</div>
+Зарплата 20000 нал + 500 каспи
+Собственник забрала 10000 нал
+Внесла 5000</div>
+    <div class="muted" style="font-size:12px;margin:-4px 0 8px">На начало и на конец дня пишите, сколько наличных в кассе. В строке одна сумма: на что, сумма и чем платили (нал, каспи, халык). Если платили частями, через «+». Кто забрал деньги из кассы, пишите «забрала», кто положил, «внесла».</div>
     <div class="card"><textarea id="dpT" rows="12" style="width:100%;resize:vertical;font-size:15px" placeholder="вставьте текст сюда">${esc(DP.text)}</textarea>
       <label style="display:block;text-align:center;cursor:pointer;padding:10px;border-radius:12px;border:1.5px dashed var(--line);font-weight:600;margin-top:8px">📷 Фото страницы (необязательно)<input id="dpF" type="file" accept="image/*" capture="environment" hidden></label>
       <div id="dpFt" class="muted" style="font-size:12px;margin-top:4px"></div>
       <button class="btn" id="dpGo" style="margin-top:8px">Разобрать</button></div>`;
   const $ = id => document.getElementById(id);
   $('dpF').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { DP.files = [await prepareFile(f)]; $('dpFt').textContent = 'Фото прикреплено, сохранится к первому расходу.'; } catch (x) { toast(x.message); } e.target.value = ''; };
-  $('dpGo').onclick = () => { DP.text = $('dpT').value; const days = dpParse(DP.text);
+  $('dpGo').onclick = () => { DP.text = $('dpT').value; dpStart(); };
+}
+function dpStart() {   // v249 разобрать DP.text (с первого экрана или после правки строк на экране проверки)
+    const days = dpParse(DP.text);
     if (!days.length) return toast('Не нашёл ни одного дня. Начните с даты, например 10.12');
     const now = ymd(new Date()), lim = ymd(new Date(Date.now() - 2 * 864e5));
     for (const x of days) { if (!x.date) x.date = DCDAY || now;
       if (x.date > now) return toast('Дата ' + x.date.slice(8) + '.' + x.date.slice(5, 7) + ' ещё не наступила');
       if (x.date < lim && !ME.user.admin) return toast('День ' + x.date.slice(8) + '.' + x.date.slice(5, 7) + ' старше двух дней: его вносит финансист'); }
-    days.sort((a, b) => a.date.localeCompare(b.date)); DP.days = days; dpLoad(); };
+    days.sort((a, b) => a.date.localeCompare(b.date)); DP.days = days; dpLoad();
 }
 async function dpLoad() {
   $app.innerHTML = `<h1>Отчёт дня текстом</h1><div class="card muted">Сверяю с Altegio и кассой…</div>`;
@@ -4264,8 +4323,9 @@ function dpCalc() {
     const have = c.todayDocs || [];
     x.exps.forEach(e => { e.dup = have.some(h => Math.round(h.sum) === e.sum && (!e.pay || h.payment === (PAY_ACC.find(p => p[0] === e.pay) || [])[1])); });
     x.takes.forEach(t => { t.dup = (c.taken || []).some(h => Math.round(h.sum) === t.sum); });
+    x.puts.forEach(t => { t.dup = (c.putIn || []).some(h => Math.round(h.sum) === t.sum); });
     x.appStart = k ? prevEnd : c.first || !c.last ? null : c.last.sum;   // следующий день начнётся с конца предыдущего из текста
-    const newOut = x.exps.filter(e => !e.dup && e.pay === 'Наличные').reduce((s, e) => s + e.sum, 0) + x.takes.filter(t => !t.dup).reduce((s, t) => s + t.sum, 0);
+    const newOut = x.exps.filter(e => !e.dup && e.pay === 'Наличные').reduce((s, e) => s + e.sum, 0) + x.takes.filter(t => !t.dup).reduce((s, t) => s + t.sum, 0) - x.puts.filter(t => !t.dup).reduce((s, t) => s + t.sum, 0);
     // первый день: «должно быть» считает сервер (с прошлого пересчёта); следующий: от конца предыдущего по тетради + нал Altegio − что уже есть за этот день
     const dayOut = (c.todayDocs || []).filter(d => d.payment === 'Наличные').reduce((s, d) => s + d.sum, 0) + (c.taken || []).filter(t => t.date === x.date).reduce((s, t) => s + t.sum, 0);
     const rangeOut = (c.expenses || []).reduce((s, e) => s + e.sum, 0) + (c.taken || []).reduce((s, e) => s + e.sum, 0) + (c.gave || []).reduce((s, e) => s + e.sum, 0) - (c.putIn || []).reduce((s, e) => s + e.sum, 0);
@@ -4303,17 +4363,23 @@ function dpDraw() {
       ${x.pickK ? `<div style="font-size:13px;margin:4px 0">Какие оплаты пришли на Каспи (нужно ${tg0(x.pickK)}, выбрано ${tg0(x.un.filter(p => x.sel[p.tx]).reduce((s, p) => s + p.sum, 0))}${x.pickBad ? '' : ' ✓'}):</div><div class="chips" style="margin:0 0 4px;flex-wrap:wrap">${x.un.map(p => `<button class="chip ${x.sel[p.tx] ? 'on' : ''}" style="padding:2px 8px;font-size:12px" data-sk="${k}" data-tx="${esc(p.tx)}">${esc(String(p._c || '').split(' ')[0])} ${tg0(p.sum)}</button>`).join('')}</div><div class="muted" style="font-size:12px">Остальные отмечу Halyk.</div>` : ''}
       ${x.marks.length ? `<div class="muted" style="font-size:13px">Отмечу безнал: ${DP.kacc} ${x.marks.filter(m => m.acc !== 'Halyk').length} опл., Halyk ${x.marks.filter(m => m.acc === 'Halyk').length} опл.</div>` : ''}${x.markNote ? `<div class="check-bad" style="font-size:13px">${esc(x.markNote)}</div>` : ''}
       <div style="margin-top:8px"><b>Расходы</b></div>${x.exps.length ? x.exps.map((e, i) => `<div style="margin:4px 0"><div class="kv"><span>${esc(e.what)}${e.dup ? ' <span class="muted">· уже внесён, пропущу</span>' : ''}</span><b>${tg0(e.sum)}</b></div>${e.dup ? '' : `<div class="chips" style="margin:0;flex-wrap:wrap">${PA.map(a => `<button class="chip ${e.pay === a ? 'on' : ''}" style="padding:2px 8px;font-size:12px" data-e="${k}:${i}" data-a="${a}">${a === 'Наличные' ? '💵 нал' : esc(a)}</button>`).join('')}${e.pay ? '' : '<span class="check-bad" style="font-size:12px;align-self:center">чем платили?</span>'}</div>`}</div>`).join('') : '<div class="muted">нет</div>'}
+      ${x.puts.map(t => `<div class="kv"><span>Внесли в кассу: ${esc(t.who)}${t.dup ? ' <span class="muted">· уже внесено</span>' : ''}</span><b>+${tg0(t.sum)}</b></div>`).join('')}
       ${x.takes.map(t => `<div class="kv"><span>Забрал собственник${t.who ? ': ' + esc(t.who) : ''}${t.dup ? ' <span class="muted">· уже внесено</span>' : ''}</span><b>${tg0(t.sum)}</b></div>`).join('')}
       ${x.have.n || x.have.take ? `<div class="muted" style="font-size:12px;margin-top:4px">Уже было в приложении за ${dm(x.date)}: ${x.have.n ? 'расходов ' + x.have.n + ' на ' + tg0(x.have.sum) : ''}${x.have.n && x.have.take ? ', ' : ''}${x.have.take ? 'забрал собственник ' + tg0(x.have.take) : ''}. Они тоже учтены.</div>` : ''}
       <div class="kv" style="margin-top:6px"><span>Должно быть в кассе</span><b>${x.should === null ? '?' : tg0(x.should)}</b></div>
       <div class="kv"><span>На конец по тетради</span><b>${x.end === null ? '<span class="check-bad">нет строки «На конец дня»</span>' : tg0(x.end)}${x.end !== null && x.should !== null ? (Math.round(x.end) === Math.round(x.should) ? ' <span style="color:var(--green,#16a34a)">✓</span>' : ` <span class="check-bad">${x.end > x.should ? 'лишние' : 'не хватает'} ${tg0(Math.abs(x.end - x.should))}</span>`) : ''}</b></div>
-      ${x.bad.length ? `<div class="check-bad" style="margin-top:6px;font-size:13px">Не понял строки, поправьте текст:<br>${x.bad.map(esc).join('<br>')}</div>` : ''}</div>`;
+      ${x.bad.length ? `<div class="check-bad" style="margin-top:8px;font-size:13px">Не понял строки, поправьте прямо здесь (одна сумма в строке или через «+»):</div>${x.bad.map(b => `<div style="margin:4px 0">${b.why ? `<div class="muted" style="font-size:12px">${esc(b.why)}</div>` : ''}<textarea class="dpFix" data-l="${esc(b.l)}" rows="2" style="width:100%;resize:vertical;font-size:15px">${esc(b.l)}</textarea></div>`).join('')}<button class="btn sec" data-refix style="margin-top:4px">Разобрать заново</button>` : ''}</div>`;
   });
   h += `<button class="btn" id="dpRun" ${bad ? 'disabled' : ''}>✅ Внести и закрыть ${DP.days.length > 1 ? DP.days.length + ' дня' : 'смену'}</button>${bad ? '<div class="muted" style="font-size:13px;margin-top:4px">Сначала поправьте то, что отмечено красным.</div>' : ''}<div id="dpRes" style="margin-top:8px"></div>`;
   $app.innerHTML = h;
   document.getElementById('dpK').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { DP.kacc = b.dataset.k; dpDraw(); } };
   $app.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { const x = DP.days[+b.dataset.sk]; x.sel[b.dataset.tx] = !x.sel[b.dataset.tx]; dpDraw(); });
   $app.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.e.split(':'); DP.days[+k].exps[+i].pay = b.dataset.a; dpDraw(); });
+  // v249 правка непонятых строк на месте: заменить их в тексте и разобрать заново
+  $app.querySelectorAll('[data-refix]').forEach(b => b.onclick = () => {
+    const norm = s => s.replace(/[ёЁ]/g, 'е').replace(/\s+/g, ' ').trim(), L = String(DP.text || '').replace(/\r/g, '').split('\n'), used = {};
+    $app.querySelectorAll('.dpFix').forEach(t => { const i = L.findIndex((s, j) => !used[j] && norm(s) === t.dataset.l); if (i >= 0) { used[i] = 1; L[i] = t.value.trim(); } });
+    DP.text = L.join('\n'); dpStart(); });
   const run = document.getElementById('dpRun'); if (run) run.onclick = dpRun;
 }
 async function dpRun() {
@@ -4326,6 +4392,7 @@ async function dpRun() {
         await api('manual', { amount: e.sum, description: e.what + ' (' + e.pay + ')', payment: PAY_ACC.find(p => p[0] === e.pay)[1], date: dd, category: '', counterparty: '', files: files }); files = [];
         e.dup = true; log(`${dm}: расход ${esc(e.what)} ${tg0(e.sum)} ✓`); }
       for (const t of x.takes.filter(t => !t.dup)) { await api('cashSave', { kind: 'take', sum: t.sum, note: t.who, date: x.date }); t.dup = true; log(`${dm}: забрал собственник ${tg0(t.sum)} ✓`); }
+      for (const t of x.puts.filter(t => !t.dup)) { await api('cashSave', { kind: 'put', sum: t.sum, note: t.who, date: x.date }); t.dup = true; log(`${dm}: внесли в кассу ${esc(t.who)} ${tg0(t.sum)} ✓`); }
       for (const m of x.marks) await api('bankAcc', { date: x.date, tx: m.p.tx, acc: m.acc, sum: m.p.sum, who: m.p._c || '' });
       if (x.marks.length) log(`${dm}: безнал отмечен ✓`); x.marks = [];
       const r = await api('dayClose', { cash: String(x.end), facts: [], kgold: '', note: 'по отчёту из тетради', date: x.date });
@@ -6725,7 +6792,7 @@ function finNavSectHtml() {
 function finNavSectGo(code, tab) { FIN.view = 'panel'; FIN.cur = code; FIN.pick = code; finTabGo(tab); window.scrollTo(0, 0); }
 // ----- s1 ТЕСТ (Арайлым 14.12.2026 «да, делай шаг 1»; макет «Разделы клиента как в 1С», вариант 1): разделы как в 1С, раздел открывается списком листов.
 // Работает только на test.html; в index.html выключено. Шаг 1: существующие экраны на новых местах, данные не трогаются; null = листа пока нет («новое»).
-const SEC1C = /test\.html$/.test(location.pathname), S1DESK = () => matchMedia('(min-width:1000px)').matches;
+const SEC1C = /test\.html$/.test(location.pathname) || /test-api/.test(API_URL), S1DESK = () => matchMedia('(min-width:1000px)').matches;
 FIN.s1 = { sec: 'glav', sheet: '' };
 // s1 размер бизнеса (Арайлым 14.12.2026): у малого клиента не показываем листы, нужные только среднему. На тесте выбор хранится в этом браузере; настоящую настройку клиента сделает сессия приложения.
 const S1_MID = ['Подотчёт: выдано и отчитались', 'Акты сверки с покупателями', 'Акты сверки с поставщиками', 'Инвентаризация'];
@@ -8542,6 +8609,14 @@ function n1Nz(idx) {
 const n1NzT = a => a.length ? `Нет данных по услугам собственника за ${a.map(i => n1Mn(REP.months[i])).join(', ')}, поэтому его ЗП и прибыль после неё не показаны.` : '';
 const n1V = (f, x, c) => x.nd && c.nz.length && f === null ? '<span class="muted" style="font-weight:400;white-space:nowrap">нет данных</span>' : n1C(f, x);
 { const _dm = drawMain; drawMain = function () { const r = _dm.apply(this, arguments); if (N1A() && PODO() && n1Nz([REP.months.indexOf(MMONTH)]).length) $app.querySelectorAll('.kv').forEach(e => { const b = e.querySelector('b'); if (b && /^(ЗП собственника|Прибыль после ЗП собственника)/.test(e.innerText.trim())) { b.textContent = 'нет данных'; b.className = 'muted'; } }); return r; }; }
+// «да, исправь» Арайлым 17.12.2026: «Услуги собственника: ниже плана» только по месяцам, где услуги внесены; порог прежний, остальной расчёт не трогаем
+{ const _pc = plCalc; plCalc = function (R, idx) {
+  const X = _pc.apply(this, arguments); if (R !== REP || !N1A()) return X;
+  const nz = n1Nz(X.factIdx || []), A = 'Услуги собственника: ниже плана'; if (!nz.length || !X.alerts.some(a => a.t === A)) return X;
+  const L = R.lines.find(l => l.sec === 'Собственница' && l.grp === 'Услуги'), ok = X.factIdx.filter(i => nz.indexOf(i) < 0), f = sumRange(L.fact, ok) || 0, p = sumRange(L.plan, ok) || 0;
+  const al = X.alerts.filter(a => a.t !== A); if (p && f < p - Math.max(50000, p * 0.05)) al.push({ t: A, d: f - p });
+  X.alerts.splice(0, X.alerts.length, ...al.sort((a, b) => Math.abs(b.d) - Math.abs(a.d))); return X; }; }
+const n1NzA = T => T.nz.length ? `<div class="muted" style="margin-top:8px">Услуги собственника за ${esc(T.nz.map(i => n1Mn(REP.months[i])).join(', '))} не внесены, в сравнение не вошли.</div>` : '';
 function n1Ctx(idx) {
   const X = plCalc(REP, idx), dl = REP.lines.filter(l => l.sec === 'ДДС');
   const d = idx.filter(i => REP.months[i] <= REP.factTo && dl.some(l => l.fact[i] !== null && l.fact[i] !== undefined && !/^Остаток/.test(l.grp)));
@@ -8621,7 +8696,7 @@ function n1Plan(last) {
   const al = has ? T.X.alerts.slice(0, 6) : [];
   $app.innerHTML = n1Bar('plan', false) + napChips() + n1Mark() + note
     + `<div class="n1-t3">${tile('Выручка', F.rev, P.rev, 1)}${tile('Расходы', ex(F), ex(P), -1)}${tile('Чистая прибыль', F.net, P.net, 1)}</div><div class="n1-b2"><div class="card"><b>Статьи, ${esc(n1Per())}</b>${has ? '<div class="muted">Сверху те, где отклонение от плана хуже всего</div>' : ''}<table class="n1-bt n1-pt"><thead><tr><th>тг</th>${has ? '<th class="n1-pb"></th>' : ''}<th>План</th>${has ? '<th>Факт</th><th>Откл.</th>' : ''}</tr></thead><tbody>${show.map(x => `<tr><td>${esc(x.n)}</td>${has ? bar(x) : ''}<td class="n1-p">${nb(x.p)}</td>${has ? `<td${x.f ? ` data-n1op="${esc(x.n)}" data-m="" title="Показать операции"` : ''}><b>${nb(x.f)}</b></td>${n1Dev(x, x.f, x.p)}` : ''}</tr>`).join('')}</tbody></table>${L.length > N ? `<button class="n1-btn" data-n1all style="margin-top:12px">${N1.planAll ? 'Свернуть' : 'Показать все статьи: ещё ' + (L.length - N)}</button>` : ''}</div>
-      <div class="n1-col">${has ? `<div class="card"><b>Хуже плана</b>${al.length ? al.map(a => `<div class="n1-lg"><span>${esc(a.t)}</span><span style="color:var(--bad)"><b>${n1Sg(a.d)}</b></span></div>`).join('') : '<div class="muted" style="margin-top:6px">Больших отклонений нет.</div>'}</div>` : ''}</div></div>
+      <div class="n1-col">${has ? `<div class="card"><b>Хуже плана</b>${al.length ? al.map(a => `<div class="n1-lg"><span>${esc(a.t)}</span><span style="color:var(--bad)"><b>${n1Sg(a.d)}</b></span></div>`).join('') : '<div class="muted" style="margin-top:6px">Больших отклонений нет.</div>'}${n1NzA(T)}</div>` : ''}</div></div>
       <div class="n1-foot">${has ? 'В строке: полоса это факт, черта это план. ' : ''}Факт по ${esc(n1Mn(last))}.${REP.src === 'ops' ? '' : ' План 2026: средний месяц 2026 года с сезонностью; 2027: бюджет из модели.'}</div>`;
   n1Bind();
 }
@@ -8662,7 +8737,7 @@ function n1Short(kind, rows, T, hasP) {
     if (T.hasF && F.net >= 0 && F.rev > 0) right = n1Parts('Куда ушла выручка', parts.concat([['Прибыль', F.net, 3]]).filter(x => x[1] > 0), F.rev);
     else if (T.hasF && F.net < 0) right = n1Parts('На что ушли деньги бизнеса', parts.filter(x => x[1] > 0), F.vr + F.fx + F.bt) + `<div class="n1-ver no" style="margin:0"><b>Убыток ${tg0(-F.net)}</b><br>Расходов больше, чем выручки.</div>`;
     const bad = hasP && T.hasF ? T.X.alerts.slice(0, 4) : [];
-    if (bad.length) right += `<div class="card"><b>Хуже плана</b>${bad.map(a => `<div class="n1-lg"><span>${esc(a.t)}</span><span style="color:var(--bad)"><b>${n1Sg(a.d)}</b></span></div>`).join('')}<button class="n1-btn" data-n1g="plan" style="margin-top:8px">План и факт</button></div>`;
+    if (bad.length) right += `<div class="card"><b>Хуже плана</b>${bad.map(a => `<div class="n1-lg"><span>${esc(a.t)}</span><span style="color:var(--bad)"><b>${n1Sg(a.d)}</b></span></div>`).join('')}${n1NzA(T)}<button class="n1-btn" data-n1g="plan" style="margin-top:8px">План и факт</button></div>`;
   } else {
     let own = 0, loan = 0, fin = 0;
     REP.lines.filter(l => l.sec === 'ДДС' && l.grp === 'Финансы').forEach(l => T.d.forEach(i => { const v = n1Fin(l, i); if (v > 0) fin += v; else if (/собственни|личн|учредит|дивиденд/i.test(l.name)) own -= v; else loan -= v; }));
@@ -8890,6 +8965,175 @@ function n1XFile(kind) {
   let f; try { f = n1XFile(kind); } catch (e) { console.error(e); return _rx(kind); }
   b64save(f, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }; }
+
+// ====== n2 (17.12.2026, «Да, переноси» Арайлым по макету «Макет места руководителя, одно меню»): у руководителя одно меню без режимов «Я руководитель / Я финансист». Только тестовая версия. ======
+// Меню: Руководитель (Главная, Клиенты, Управление; «Агенты» в «Управлении», группа «Настройки», Арайлым 17.12.2026 «агенты не нужны»), Финансист (Моя работа, Поток дел), ниже разделы открытого клиента. Цифры берутся теми же функциями, что и раньше (finStatus, finAuto, finTeamRows), здесь только вид.
+FIN.n2 = { from: 'clients', day: '', as: '' };
+const N2ON = () => !!(N1.on && ME && ME.user && ME.user.admin && !VIEW_AS), N2AS = () => IS_BOSS() && FIN_MODE === 'fin', N2B = () => N2ON() && BOSS();
+const n2Desk = () => matchMedia('(min-width:1000px)').matches, n2Ok = d => !!(d && !d.error && d.mode !== 'invoices');
+if (N1.on) { FIN_MODE = 'boss'; document.documentElement.classList.add('n2'); DESK_ROLES[0][2] = 'ваше меню и «Главная»'; DESK_ROLES[1][2] = 'нанятый финансист'; DESK_DEF.admin.nav = DESK_DEF.admin.nav.filter(x => x[0] !== 'agents'); }
+// кто ведёт клиента: те же строки «Финансист», что в «Команде»; клиентов без нанятого финансиста ведёт руководитель
+const n2Me = name => (FIN.team.users || []).some(u => /финанс/i.test(u.role) && String(u.id) === String(ME.user.id) && (u.name || u.id) === name);
+const n2Fins = () => FIN.team.users ? finTeamRows().filter(r => !r.me && !n2Me(r.name)) : [];
+function n2Mine() {
+  const all = ME.clients || []; if (!IS_BOSS()) return all;
+  if (!FIN.team.users) return FIN.team.error ? all : null;
+  const as = N2AS() && FIN.n2.as, set = {}; finTeamRows().filter(r => as ? r.name === as : r.me || n2Me(r.name)).forEach(r => r.cl.forEach(c => { set[c.code] = 1; }));
+  return all.filter(c => set[c.code]);
+}
+// «Посмотреть как финансист»: на время отрисовки в списках остаются только его клиенты, сам список клиентов не меняется
+function n2With(f) { const L = N2ON() && N2AS() && n2Mine(); if (!L) return f(); const c0 = ME.clients; ME.clients = L; try { return f(); } finally { ME.clients = c0; } }
+// открытый клиент: раздел клиента, «Закрытие месяца» из его меню или его «Сегодня»
+const n2Cli = () => FIN.view === 'panel' && FIN.cur && FIN.cur !== '*' ? FIN.cur : FIN.view === 'close' && FIN.s1close ? FIN.s1close.code : FIN.view === 'today' && FIN.n2.day ? FIN.n2.day : '';
+const N2_BK = { today: 'Моя работа', flow: 'Поток дел', clients: 'Все клиенты' };
+function n2Flow() { FIN.view = 'flow'; finDraw(); window.scrollTo(0, 0); }
+function n2Back() { const f = FIN.n2.from; if (f === 'flow') n2Flow(); else finNavGo(f); }
+function n2Open(code) {
+  if (n2Ok(FIN.data[code])) { FIN.view = 'today'; FIN.n2.day = FIN.cur = FIN.pick = code; }
+  else { FIN.view = 'panel'; FIN.cur = FIN.pick = code; FIN.tab = 'over'; FIN.s1 = { sec: 'glav', sheet: '', tab: 'over' }; }
+  finDraw(); window.scrollTo(0, 0);
+}
+function n2Tab(k) { FIN.view = 'panel'; finTabGo(k); window.scrollTo(0, 0); }
+// дело ведёт сразу в нужный лист фирмы
+const N2_GO = { vyp: ['bank', 'Загрузить выписку', 'ops', 'open'], ops: ['oper', 'Не разнесены', 'ops', 'open'], rec: ['bank', 'Сверка остатков', 'rec'], docs: ['oper', 'Документы поставщиков', 'docs'], chat: ['glav', 'Переписка', 'chat'], tlate: ['glav', 'Задачи', 'tasks'], q: ['glav', 'Вопросы клиенту', 'qs'] };
+function n2Go(code, key) {
+  FIN.view = 'panel'; FIN.cur = FIN.pick = FIN.s1code = code; FIN.s1close = null;
+  if (/^rep:/.test(key)) { FIN.close.month = key.slice(4); FIN.close.data = null; FIN.s1 = { sec: 'oper', sheet: '', tab: 's1' }; s1Out('close'); window.scrollTo(0, 0); return; }
+  const g = N2_GO[key]; FIN.s1 = { sec: key === 'docs' && s1Size(code) === 'mid' ? 'buy' : g[0], sheet: g[1], tab: g[2] }; s1Go(g[2], g[3]);
+}
+function n2Tasks(c) {
+  const d = FIN.data[c.code], pm = finPrevMonth(), n = d.opsNew || 0, k = (d.wait || 0) + (d.err || 0), T = { ops: `Разнести ${n} ${s1pl(n, 'операцию', 'операции', 'операций')}`, docs: `Проверить ${k} ${s1pl(k, 'чек', 'чека', 'чеков')}` };
+  const L = finAuto(c, d).map(t => [t.w, T[t.key] || t.t, t.sub, t.key]), q = (d.questions || []).filter(x => x.days >= 3).length;
+  if (new Date().getDate() > 10 && !(d.checksMonth || {}).send && (d.closedMonths || []).indexOf(pm.ym) < 0) L.push([3, `Отчёт за ${pm.name} не отправлен`, `срок был 10.${pm.mm}`, 'rep:' + pm.ym]);   // после 10 числа общий список отчёт уже не показывает
+  if (q) L.push([1, `Напомнить клиенту: ${q} ${s1pl(q, 'вопрос', 'вопроса', 'вопросов')} без ответа 3 дня и больше`, '', 'q']);
+  return L.sort((a, b) => b[0] - a[0]);
+}
+const n2Urg = L => L.reduce((s, t) => s + (t[0] === 3 ? 100 : t[0] === 2 ? 10 : 1), 0);
+const n2TRow = (c, t) => `<button class="n2-w" onclick="n2Go('${esc(c.code)}','${esc(t[3])}')"><span>${t[1]}${t[2] && t[2] !== 'сегодня' ? `<em>${esc(t[2])}</em>` : ''}</span><u class="${t[0] === 3 ? 'bad' : t[0] === 2 ? 'warn' : ''}">${t[0] === 3 ? 'срочно' : t[0] === 2 ? 'сегодня' : 'открыть'} ›</u></button>`;
+const n2Date = () => { const t = new Date(); return t.getDate() + ' ' + ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][t.getMonth()]; };
+function n2Tax(acc) {
+  const L = taxAll(acc, 10); if (!L.length) return '';
+  return `<div class="card n2-b"><h2>Налоговые сроки, ближайшие 10 дней<small>сдаёт и платит бухгалтер клиента</small></h2>${L.map(x => `<div class="n2-kv"><span>${esc(x.t)} <span class="muted">· ${esc(x.cname)}</span></span><span style="white-space:nowrap;color:${x.left <= 3 ? 'var(--bad)' : 'var(--hint)'}">${esc(x.ds)}${x.left ? ' · ' + x.left + ' дн.' : ' · сегодня'}</span></div>`).join('')}</div>`;
+}
+function n2WorkHtml() {
+  const day = FIN.n2.day, c1 = day && (ME.clients || []).find(c => c.code === day);
+  if (c1) { const d = FIN.data[day], L = n2Ok(d) ? n2Tasks(c1) : [];
+    const tabs = n2Desk() ? '' : finSectHtml([]).replace(/<div class="chips" style="margin:-4px[\s\S]*$/, '').replace(/finTabGo\(/g, 'n2Tab(').replace(/class="chip on"/g, 'class="chip"');
+    return `${tabs}<h1 class="n2-h">Сегодня<small>${esc(c1.name)}</small></h1><div class="card n2-b"><h2>Что сделать сегодня</h2>${L.map(t => n2TRow(c1, t)).join('') || `<div class="muted">${d ? 'На сегодня всё сделано ✓' : 'Загружаю…'}</div>`}</div>${n2Ok(d) ? n2Tax([c1]) : ''}`; }
+  const mine = n2Mine(), head = `<h1 class="n2-h">Моя работа<small>что сделать сегодня по ${N2AS() ? 'клиентам финансиста' : 'вашим клиентам'}, ${n2Date()}</small></h1>`;
+  if (!mine) { if (!FIN.n2.tl) { FIN.n2.tl = 1; finTeamLoad(); } return head + '<div class="card muted">Загружаю, кто ведёт клиентов…</div>'; }
+  const acc = mine.filter(c => n2Ok(FIN.data[c.code])).map(c => [c, n2Tasks(c)]).sort((a, b) => n2Urg(b[1]) - n2Urg(a[1])), chk = finChkQueue().length, bad = mine.filter(c => (FIN.data[c.code] || {}).error);
+  return head + finLoadingHtml() + (FIN.team.error && IS_BOSS() ? '<div class="card muted">Не загрузилось, кто ведёт клиентов, поэтому показаны все.</div>' : '') +
+    (chk > 1 ? `<div class="chips" style="margin:0 0 12px"><button class="chip" onclick="finNavGo('checks')">Проверить чеки подряд: ${chk}</button></div>` : '') +
+    (acc.map(([c, L]) => `<div class="card n2-b"><h2 class="n2-nm"><span>${esc(c.name)}</span><button class="n2-lk" onclick="n2Open('${esc(c.code)}')">Открыть фирму ›</button></h2>${L.map(t => n2TRow(c, t)).join('') || '<div class="muted">На сегодня всё сделано ✓</div>'}</div>`).join('') || (mine.some(c => !FIN.data[c.code]) ? '' : '<div class="card muted">Клиентов с учётом здесь пока нет.</div>')) +
+    bad.map(c => `<div class="card muted"><b>${esc(c.name)}</b>: ${esc(FIN.data[c.code].error)}</div>`).join('') + n2Tax(acc.map(x => x[0]));
+}
+// ----- таблица клиентов: что не сделано, выписка, отчёт, статус (статус считает прежняя finStatus) -----
+function n2Left(d) {
+  const n = (v, a, b, c) => v ? v + ' ' + s1pl(v, a, b, c) : '', k = (d.wait || 0) + (d.err || 0);
+  return [d.opsNew ? d.opsNew + ' без статьи' : '', n(k, 'чек', 'чека', 'чеков'), n(d.chatNew, 'сообщение', 'сообщения', 'сообщений'), n(d.qOpen, 'вопрос', 'вопроса', 'вопросов'), n((d.tasks || []).length, 'задача', 'задачи', 'задач') + (d.tasksLate ? ` (просрочено ${d.tasksLate})` : ''), /не сходится/.test(d.recon || '') ? 'остаток не сходится' : ''].filter(Boolean).join(', ');
+}
+function n2Rows(list) {
+  const pm = finPrevMonth(), boss = N2B(), dk = n2Desk(), R = FIN.team.users ? finTeamRows() : [];
+  const who = c => { const r = R.filter(x => x.cl.some(y => y.code === c.code)); return r.length ? r.map(x => x.me || n2Me(x.name) ? 'вы' : x.name).join(', ') : (FIN.data[c.code] || {}).fin || ''; };
+  return `<div class="n2-t"><table><thead><tr><th>Клиент</th>${boss ? '<th>Финансист</th>' : ''}<th>Что не сделано</th><th>Выписка по</th><th>Отчёт за ${esc(pm.name)}</th><th></th></tr></thead><tbody>${list.map(c => {
+    const d = FIN.data[c.code], s = finStatus(d), top = `<tr data-c="${esc(c.code)}" onclick="n2Open(this.dataset.c)"><td><button>${esc(c.name)}</button></td>${boss ? `<td class="hp">${esc(who(c))}</td>` : ''}`;
+    if (!n2Ok(d)) return `${top}<td colspan="3" class="muted">${!d ? 'загружаю…' : esc(d.error || 'только счета')}</td><td></td></tr>`;
+    const m = d.checksMonth || {}, k = FIN_M.filter(x => m[x[0]]).length, old = d.opDays == null || d.opDays > 7;
+    const rep = (d.closedMonths || []).indexOf(pm.ym) >= 0 ? 'закрыт' : m.send ? 'отправлен' : k ? `${k} из ${FIN_M.length} шагов` : 'не начат';
+    return `${top}<td>${esc(n2Left(d)) || 'всё сделано'}</td><td class="${old ? 'bad' : 'hp'}">${dk ? '' : 'выписка '}${d.opDays == null ? (dk ? 'нет' : 'не загружена') : (dk ? '' : 'по ') + esc(String(d.lastOp).slice(0, 5))}</td><td class="hp">${rep}</td><td class="${{ ls: 'bad', at: 'warn', ok: 'ok' }[s[1]] || ''}">${esc(s[0])}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+const n2Sort = L => { const r = c => { const d = FIN.data[c.code], s = finStatus(d)[1]; return (s === 'ls' ? 1e6 : s === 'at' ? 1e5 : 0) + (n2Ok(d) ? n2Urg(n2Tasks(c)) : 0); }; return L.slice().sort((a, b) => r(b) - r(a)); };
+function n2BossHtml() {
+  const cl = ME.clients || [], D = c => FIN.data[c.code], st = c => finStatus(D(c))[1], on = {}; deskCfg('admin').blocks.forEach(b => { on[b.k] = b.on; });
+  const late = cl.filter(c => st(c) === 'ls'), ev = cl.filter(c => D(c) && D(c).noEavr), evN = ev.reduce((a, c) => a + D(c).noEavr, 0), one = L => L.length === 1 ? `n2Open('${esc(L[0].code)}')` : "finNavGo('clients')";
+  const no = [], w = (n, t, e, js) => `<button class="n2-w" onclick="${js}"><b>${n}</b><span>${t}<em>${e}</em></span><u>Открыть ›</u></button>`, put = (k, n, html, none) => { if (!on[k]) return ''; if (n) return html(); no.push(none); return ''; };
+  const R = put('t_leads', LEAD_NEW, () => w(LEAD_NEW, s1pl(LEAD_NEW, 'Новая заявка', 'Новые заявки', 'Новых заявок') + ' с сайта', s1pl(LEAD_NEW, 'ждёт', 'ждут', 'ждут') + ' звонка', "finNavGo('leads')"), 'новых заявок нет') +
+    put('t_fb', FB_UNREAD, () => w(FB_UNREAD, 'Предложения с сайта', 'не прочитаны', 'finLeave();openFeedback()'), 'новых предложений нет') +
+    put('t_late', late.length, () => w(late.length, s1pl(late.length, 'Клиент отстаёт', 'Клиента отстают', 'Клиентов отстают'), late.map(c => esc(c.name)).join(', '), one(late)), 'отстающих клиентов нет') +
+    put('t_eavr', evN, () => w(evN, 'Счета без ЭАВР', ev.map(c => esc(c.name) + (ev.length > 1 ? ' ' + D(c).noEavr : '')).join(', '), one(ev)), 'счета все с актами');
+  const t = no.join(', '), wait = R || t ? `<div class="card n2-b"><h2>Ждёт вас</h2>${R}${t ? `<div class="muted n2-none">${t.charAt(0).toUpperCase() + t.slice(1)}</div>` : ''}</div>` : '';
+  const todo = n2Sort(cl.filter(c => (D(c) || {}).error || n2Ok(D(c)) && (st(c) !== 'ok' || n2Tasks(c).length))), okN = cl.filter(c => n2Ok(D(c)) && todo.indexOf(c) < 0).length, inv = cl.filter(c => s1Inv(c.code)).length;
+  const rest = [okN ? `${okN} без дел на сегодня` : '', inv ? `${inv} только счета` : ''].filter(Boolean).join(', '), pm = finPrevMonth();
+  const team = !on.team ? '' : `<div class="card n2-b"><h2>Команда<small>отчёты за ${esc(pm.name)}</small></h2>${FIN.team.error ? `<div class="muted">Не загрузилось: ${esc(FIN.team.error)}</div>` : !FIN.team.users ? '<div class="muted">Загружаю команду…</div>'
+    : finTeamRows().map(r => `<div class="n2-kv"><span>${r.me || n2Me(r.name) ? 'Вы' : esc(r.name)}, ${r.cl.length} ${s1pl(r.cl.length, 'клиент', 'клиента', 'клиентов')}</span><span>${r.acc.length ? r.rep + ' из ' + r.acc.length : 'учёта нет'}</span></div>`).join('')}<button class="n2-lk" onclick="finNavGo('team')">Подробно ›</button></div>`, ai = on.aibal ? aiBalHtml() : '';
+  return `<h1 class="n2-h">Главная<small>${n2Date()}</small></h1>${finLoadingHtml()}${wait}
+    <div class="card n2-b"><h2>Клиенты, где есть что делать<small>сначала самые отстающие</small></h2>${todo.length ? n2Rows(todo) : '<div class="muted">По всем клиентам всё сделано ✓</div>'}<button class="n2-lk" onclick="finNavGo('clients')">${rest ? 'Ещё ' + rest + '. ' : ''}Все клиенты ›</button></div>${team && ai ? `<div class="n2-two">${team}${ai}</div>` : team + ai}`;
+}
+function n2ClientsHtml() {
+  const cl = ME.clients || [], inv = N2B() ? cl.filter(c => s1Inv(c.code)) : [], L = n2Sort(cl.filter(c => !s1Inv(c.code)));
+  return `<h1 class="n2-h">Клиенты<small>нажмите на клиента, чтобы начать работу</small></h1>${finLoadingHtml()}<div class="card n2-b">${L.length ? n2Rows(L) : '<div class="muted">Клиентов с учётом нет.</div>'}</div>` +
+    (inv.length ? `<div class="card n2-b"><h2>Только счета<small>учёта нет</small></h2>${inv.map(c => `<div class="n2-kv" data-c="${esc(c.code)}" onclick="n2Open(this.dataset.c)"><span>${esc(c.name)}</span><span class="muted">${FIN.data[c.code].noEavr ? 'счета без ЭАВР: ' + FIN.data[c.code].noEavr : 'все с актами'} ›</span></div>`).join('')}</div>` : '');
+}
+function n2MgHtml() {
+  const G = [['Продажи', [['Заявки', "finNavGo('leads')", LEAD_NEW], ['Предложения с сайта', 'finLeave();openFeedback()', FB_UNREAD]]],
+    ['Клиенты и люди', [['Новый клиент', 'finLeave();openUsers().then(()=>clientForm())'], ['Пользователи и доступы', 'finLeave();openUsers()'], ['Команда', "finNavGo('team')"]]],
+    ['Настройки', [['Администрирование', 'admOpen()'], ['Агенты', "finNavGo('agents')"], ['Таблицы (Excel)', 'finLeave();openSheets()'], ['Конструктор столов', 'deskOpen()'], ['Ассистент', "FIN.view='assist';finDraw();finAsLoad()"]]]];
+  return `<h1 class="n2-h">Управление</h1><div class="n2-gr">${G.map(g => `<div class="card n2-b"><h2>${g[0]}</h2>${g[1].map(x => `<button class="n2-kv" onclick="${x[1]}"><span>${x[0]}</span>${x[2] ? `<span class="n2-n">${x[2]}</span>` : '<span class="muted">›</span>'}</button>`).join('')}</div>`).join('')}</div>`;
+}
+// ----- меню -----
+const n2Keys = () => N2B() ? deskCfg('admin').nav.filter(x => x.on && x.k !== 'today').map(x => x.k) : [];
+function n2Cur(show) {
+  const v = FIN.view, sum = ['bank', 'ops', 'qs', 'rep', 'close'].indexOf(v) >= 0;
+  if (n2Cli()) return FIN.n2.from;
+  return v === 'checks' ? 'today' : v === 'panel' ? 'clients' : show.indexOf(v) >= 0 ? v : sum ? 'clients' : 'manage';
+}
+function n2NavDraw() {
+  const n = document.getElementById('finNav'); if (!n) return; n.hidden = !FIN.on; if (!FIN.on) return;
+  const boss = N2B(), A = n2Keys(), W = boss ? ['today', 'flow'] : ['today', 'flow', 'clients'], show = A.concat(W), dc = deskCfg(boss ? 'admin' : 'fin'), cur = n2Cur(show), code = n2Cli(), desk = n2Desk();
+  if (!document.getElementById('s1Flow')) { const b = document.createElement('button'); b.id = 's1Flow'; b.dataset.fv = 'flow'; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Поток дел'; b.onclick = n2Flow; n.querySelector('button[data-fv="today"]').after(b); }
+  const mine = n2Mine() || [], cnt = { clients: boss ? (ME.clients || []).filter(c => finStatus(FIN.data[c.code])[1] === 'ls').length : 0, manage: LEAD_NEW + FB_UNREAD, today: mine.filter(c => n2Ok(FIN.data[c.code])).reduce((a, c) => a + n2Tasks(c).length, 0) };
+  n.querySelectorAll('button[data-fv]').forEach(b => { const k = b.dataset.fv, i = show.indexOf(k), it = dc.nav.find(x => x.k === k);
+    b.hidden = i < 0; b.style.order = W.indexOf(k) >= 0 ? 21 + W.indexOf(k) : 1 + i; b.classList.toggle('on', k === cur && !(code && desk));
+    if (it) deskLabel(b, it.label || (k === 'today' ? 'Моя работа' : it.def));
+    if (k in cnt) { let e = b.querySelector('.n2nb'); if (!e) { e = document.createElement('span'); e.className = 'nb n2nb'; b.appendChild(e); } e.hidden = !cnt[k]; e.textContent = cnt[k] > 99 ? '99+' : cnt[k]; } });
+  n.querySelectorAll('.fn-g:not(.fn-gc)').forEach(h => { const g = h.dataset.g === 'boss'; h.hidden = !boss; h.style.order = g ? 0 : 20; h.textContent = g ? 'Руководитель' : 'Финансист'; });
+  n.querySelectorAll('.fn-gc').forEach(h => { h.hidden = !code; });
+  const fs = document.getElementById('finNavSect');
+  if (fs) fs.innerHTML = !code ? '' : `<div class="fn-s n2-back" onclick="n2Back()">‹ ${N2_BK[FIN.n2.from]}</div>` + (s1Inv(code) ? s1NavHtml() : s1NavHtml().replace(/<div class="fn-s/, m => `<div class="fn-s${FIN.view === 'today' ? ' on' : ''}" onclick="n2Open('${esc(code)}')">Сегодня</div>` + m));
+  const ln = document.getElementById('finLeadNb'); if (ln) { ln.hidden = !LEAD_NEW; ln.textContent = LEAD_NEW; }
+}
+function n2After() {
+  const hd = $app.querySelector('.fin-hd'), code = n2Cli(), desk = n2Desk(), v = FIN.view, allV = ['bank', 'ops', 'qs', 'rep'].indexOf(v) >= 0, sum = v === 'panel' && !code ? 'clients' : allV ? v : '';
+  if (hd) {
+    hd.classList.toggle('n2-np', code ? desk : !allV && v !== 'close');
+    hd.classList.toggle('n2-cl', !!code);
+    if (code && !desk) hd.firstElementChild.insertAdjacentHTML('afterbegin', `<button class="chip" style="flex:none" onclick="n2Back()">‹ ${N2_BK[FIN.n2.from]}</button>`);
+    if (!desk && sum && !document.getElementById('s1All')) hd.insertAdjacentHTML('afterend', `<div id="s1All" class="chips" style="margin:0 0 12px">${[['clients', 'Клиенты'], ['bank', 'Банк и касса'], ['ops', 'Операции'], ['qs', 'Вопросы'], ['rep', 'Отчёты']].map(([k, t]) => `<button class="chip ${sum === k ? 'on' : ''}" onclick="FIN.pick='';finNavGo('${k}')">${t}</button>`).join('')}</div>`);
+    if (N2AS()) hd.insertAdjacentHTML('beforebegin', `<div class="n2-as"><span>Так видит финансист${FIN.n2.as ? ' ' + esc(FIN.n2.as) : ''}</span><button class="chip" onclick="finModeSet('boss')">Вернуться к себе</button></div>`);
+  }
+  const ph = !desk && code && n2Ok(FIN.data[code]) && $app.querySelector('.fin-sect-top');
+  if (ph) ph.insertAdjacentHTML('afterbegin', `<button class="chip${v === 'today' ? ' on' : ''}" style="font-weight:600" onclick="n2Open('${esc(code)}')">Сегодня</button>`);
+  if (!desk) $app.querySelectorAll('.fin-sect-top, #s1All').forEach(t => { const a = t.querySelector('.on'); if (a) t.scrollLeft = a.offsetLeft - t.offsetLeft - 60; });   // выбранный раздел виден сразу
+  if (v === 'checks') { const b = $app.querySelector('button[onclick="finNavGo(\'today\')"]'); if (b) b.textContent = '‹ Моя работа'; }
+  if (v === 'desk') { const b = $app.querySelector('button[onclick="finNavGo(\'boss\')"]'); if (b) { b.textContent = '‹ Управление'; b.setAttribute('onclick', "finNavGo('manage')"); } }
+  n2NavDraw();
+}
+if (N1.on) {
+  const bm = finBossMode; finBossMode = function () { return N2ON() ? false : bm(); };
+  const nd = finNavDraw; finNavDraw = function () { return N2ON() ? n2NavDraw() : nd(); };
+  const td = finTodayHtml; finTodayHtml = function () { return N2ON() ? n2WorkHtml() : td(); };
+  const bh = finBossHtml; finBossHtml = function () { return N2ON() ? n2BossHtml() : bh(); };
+  const mg = finMgHtml; finMgHtml = function () { return N2ON() ? n2MgHtml() : mg(); };
+  const sh = finStartHtml; finStartHtml = function () { return N2ON() ? n2ClientsHtml() : sh(); };
+  const cq = finChkQueue; finChkQueue = function () { const q = cq(), L = N2ON() && n2Mine(); return L ? q.filter(x => L.some(c => c.code === x.code)) : q; };   // «Чеки подряд»: только клиенты, которых ведёт этот человек
+  const ng = finNavGo; finNavGo = function (v) { if (!N2ON()) return ng(v); FIN.n2.day = ''; if (v === 'clients') FIN.pick = ''; if (v !== 'close') FIN.cur = '*'; return n2With(() => ng(v)); };
+  const po = finPickOpen; finPickOpen = function () { return n2With(po); };
+  const ps = finPickSet; finPickSet = function (c) { if (N2ON()) { if (!c && n2Cli()) return finNavGo('clients'); if (c && FIN.view === 'today') return n2Open(c); } return ps(c); };
+  const fo = finOpen; finOpen = function () { FIN.n2.day = ''; return fo(); };
+  finModeSet = function (m, i) { const F = n2Fins(); FIN_MODE = m; FIN.n2.as = m === 'fin' && F[i] ? F[i].name : ''; FIN.n2.day = FIN.pick = ''; FIN.cur = '*'; FIN.view = m === 'fin' ? 'today' : 'boss'; finDraw(); window.scrollTo(0, 0); };   // просмотр на один раз, в браузере не запоминается
+  const dm = dotsMenu; dotsMenu = function (btn) {
+    dm(btn); const m = document.getElementById('dotsPop'); if (!m || !FIN.on || !N2ON() || !IS_BOSS()) return;
+    const bs = [...m.querySelectorAll('button[onclick*="finModeSet"]')]; if (bs[0] && bs[0].previousElementSibling) bs[0].previousElementSibling.remove(); bs.forEach(b => b.remove());
+    const F = n2Fins(), b = (t, js) => `<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="document.getElementById('dotsPop').remove();${js}">${t}</button>`;
+    m.insertAdjacentHTML('afterbegin', N2AS() ? b('Вернуться к себе', "finModeSet('boss')") : F.length > 1 ? F.map((r, i) => b('Посмотреть как ' + esc(r.name), `finModeSet('fin',${i})`)).join('') : b('Посмотреть как финансист', "finModeSet('fin',0)")); };
+  const fd = finDraw; finDraw = function () {
+    if (!N2ON()) return fd();
+    if (FIN.view !== 'today') FIN.n2.day = '';
+    if (!n2Cli()) FIN.n2.from = { today: 'today', checks: 'today', flow: 'flow' }[FIN.view] || 'clients';
+    n2With(() => { fd(); if (!FIN.on) return; try { n2After(); } catch (e) { console.error(e); } }); };
+  matchMedia('(min-width:1000px)').addEventListener('change', () => { if (FIN.on && N2ON()) finDraw(); });
+}
 viewAsBar();
 start();
 </script>
