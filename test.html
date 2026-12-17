@@ -9001,10 +9001,14 @@ function n2Go(code, key) {
   if (/^rep:/.test(key)) { FIN.close.month = key.slice(4); FIN.close.data = null; FIN.s1 = { sec: 'oper', sheet: '', tab: 's1' }; s1Out('close'); window.scrollTo(0, 0); return; }
   const g = N2_GO[key]; FIN.s1 = { sec: key === 'docs' && s1Size(code) === 'mid' ? 'buy' : g[0], sheet: g[1], tab: g[2] }; s1Go(g[2], g[3]);
 }
+// «отстаёт» (Арайлым 17.12.2026 «Да, исправь»): ещё выписка старше недели, остаток не сходится, отчёт не отправлен после 10 числа; раньше только просроченные задачи
+const n2RepLate = d => d.opDays != null && new Date().getDate() > 10 && !(d.checksMonth || {}).send && (d.closedMonths || []).indexOf(finPrevMonth().ym) < 0;
+const n2Late = d => d.opDays > 7 || /не сходится/.test(d.recon || '') || n2RepLate(d);
+const n2Ld = () => (ME.clients || []).some(c => !FIN.data[c.code]);   // ещё не все клиенты загрузились
 function n2Tasks(c) {
   const d = FIN.data[c.code], pm = finPrevMonth(), n = d.opsNew || 0, k = (d.wait || 0) + (d.err || 0), T = { ops: `Разнести ${n} ${s1pl(n, 'операцию', 'операции', 'операций')}`, docs: `Проверить ${k} ${s1pl(k, 'чек', 'чека', 'чеков')}` };
   const L = finAuto(c, d).map(t => [t.w, T[t.key] || t.t, t.sub, t.key]), q = (d.questions || []).filter(x => x.days >= 3).length;
-  if (new Date().getDate() > 10 && !(d.checksMonth || {}).send && (d.closedMonths || []).indexOf(pm.ym) < 0) L.push([3, `Отчёт за ${pm.name} не отправлен`, `срок был 10.${pm.mm}`, 'rep:' + pm.ym]);   // после 10 числа общий список отчёт уже не показывает
+  if (n2RepLate(d)) L.push([3, `Отчёт за ${pm.name} не отправлен`, `срок был 10.${pm.mm}`, 'rep:' + pm.ym]);   // после 10 числа общий список отчёт уже не показывает
   if (q) L.push([1, `Напомнить клиенту: ${q} ${s1pl(q, 'вопрос', 'вопроса', 'вопросов')} без ответа 3 дня и больше`, '', 'q']);
   return L.sort((a, b) => b[0] - a[0]);
 }
@@ -9028,10 +9032,10 @@ function n2WorkHtml() {
     (acc.map(([c, L]) => `<div class="card n2-b"><h2 class="n2-nm"><span>${esc(c.name)}</span><button class="n2-lk" onclick="n2Open('${esc(c.code)}')">Открыть фирму ›</button></h2>${L.map(t => n2TRow(c, t)).join('') || '<div class="muted">На сегодня всё сделано ✓</div>'}</div>`).join('') || (mine.some(c => !FIN.data[c.code]) ? '' : '<div class="card muted">Клиентов с учётом здесь пока нет.</div>')) +
     bad.map(c => `<div class="card muted"><b>${esc(c.name)}</b>: ${esc(FIN.data[c.code].error)}</div>`).join('') + n2Tax(acc.map(x => x[0]));
 }
-// ----- таблица клиентов: что не сделано, выписка, отчёт, статус (статус считает прежняя finStatus) -----
+// ----- таблица клиентов: что не сделано, выписка, отчёт, статус (статус считает finStatus, правило «отстаёт» дополнено в n2Late) -----
 function n2Left(d) {
   const n = (v, a, b, c) => v ? v + ' ' + s1pl(v, a, b, c) : '', k = (d.wait || 0) + (d.err || 0);
-  return [d.opsNew ? d.opsNew + ' без статьи' : '', n(k, 'чек', 'чека', 'чеков'), n(d.chatNew, 'сообщение', 'сообщения', 'сообщений'), n(d.qOpen, 'вопрос', 'вопроса', 'вопросов'), n((d.tasks || []).length, 'задача', 'задачи', 'задач') + (d.tasksLate ? ` (просрочено ${d.tasksLate})` : ''), /не сходится/.test(d.recon || '') ? 'остаток не сходится' : ''].filter(Boolean).join(', ');
+  return [d.opsNew ? d.opsNew + ' без статьи' : '', n(k, 'чек', 'чека', 'чеков'), n(d.chatNew, 'сообщение', 'сообщения', 'сообщений'), n(d.qOpen, 'вопрос', 'вопроса', 'вопросов'), n((d.tasks || []).length, 'задача', 'задачи', 'задач') + (d.tasksLate ? ` (просрочено ${d.tasksLate})` : ''), /не сходится/.test(d.recon || '') ? 'остаток не сходится' : ''].filter(Boolean).join(', ') || [d.opDays == null ? 'нет выписок' : d.opDays > 7 ? 'загрузить выписку' : '', n2RepLate(d) ? 'отправить отчёт' : ''].filter(Boolean).join(', ');
 }
 function n2Rows(list) {
   const pm = finPrevMonth(), boss = N2B(), dk = n2Desk(), R = FIN.team.users ? finTeamRows() : [];
@@ -9041,7 +9045,7 @@ function n2Rows(list) {
     if (!n2Ok(d)) return `${top}<td colspan="3" class="muted">${!d ? 'загружаю…' : esc(d.error || 'только счета')}</td><td></td></tr>`;
     const m = d.checksMonth || {}, k = FIN_M.filter(x => m[x[0]]).length, old = d.opDays == null || d.opDays > 7;
     const rep = (d.closedMonths || []).indexOf(pm.ym) >= 0 ? 'закрыт' : m.send ? 'отправлен' : k ? `${k} из ${FIN_M.length} шагов` : 'не начат';
-    return `${top}<td>${esc(n2Left(d)) || 'всё сделано'}</td><td class="${old ? 'bad' : 'hp'}">${dk ? '' : 'выписка '}${d.opDays == null ? (dk ? 'нет' : 'не загружена') : (dk ? '' : 'по ') + esc(String(d.lastOp).slice(0, 5))}</td><td class="hp">${rep}</td><td class="${{ ls: 'bad', at: 'warn', ok: 'ok' }[s[1]] || ''}">${esc(s[0])}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `${top}<td>${esc(n2Left(d)) || 'всё сделано'}</td><td class="${old ? 'bad' : 'hp'}">${dk ? '' : 'выписка '}${d.opDays == null ? (dk ? 'нет' : 'не загружена') : (dk ? '' : 'по ') + esc(String(d.lastOp).slice(0, 5))}</td><td class="${n2RepLate(d) ? 'bad' : 'hp'}">${!dk && n2RepLate(d) ? `отчёт за ${esc(pm.name)} не отправлен` : rep}</td><td class="${{ ls: 'bad', at: 'warn', ok: 'ok' }[s[1]] || ''}">${esc(s[0])}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 const n2Sort = L => { const r = c => { const d = FIN.data[c.code], s = finStatus(d)[1]; return (s === 'ls' ? 1e6 : s === 'at' ? 1e5 : 0) + (n2Ok(d) ? n2Urg(n2Tasks(c)) : 0); }; return L.slice().sort((a, b) => r(b) - r(a)); };
 function n2BossHtml() {
@@ -9052,13 +9056,13 @@ function n2BossHtml() {
     put('t_fb', FB_UNREAD, () => w(FB_UNREAD, 'Предложения с сайта', 'не прочитаны', 'finLeave();openFeedback()'), 'новых предложений нет') +
     put('t_late', late.length, () => w(late.length, s1pl(late.length, 'Клиент отстаёт', 'Клиента отстают', 'Клиентов отстают'), late.map(c => esc(c.name)).join(', '), one(late)), 'отстающих клиентов нет') +
     put('t_eavr', evN, () => w(evN, 'Счета без ЭАВР', ev.map(c => esc(c.name) + (ev.length > 1 ? ' ' + D(c).noEavr : '')).join(', '), one(ev)), 'счета все с актами');
-  const t = no.join(', '), wait = R || t ? `<div class="card n2-b"><h2>Ждёт вас</h2>${R}${t ? `<div class="muted n2-none">${t.charAt(0).toUpperCase() + t.slice(1)}</div>` : ''}</div>` : '';
+  const ld = n2Ld(), t = ld ? (R ? '' : 'загружаю…') : no.join(', '), wait = R || t ? `<div class="card n2-b"><h2>Ждёт вас</h2>${R}${t ? `<div class="muted n2-none">${t.charAt(0).toUpperCase() + t.slice(1)}</div>` : ''}</div>` : '';
   const todo = n2Sort(cl.filter(c => (D(c) || {}).error || n2Ok(D(c)) && (st(c) !== 'ok' || n2Tasks(c).length))), okN = cl.filter(c => n2Ok(D(c)) && todo.indexOf(c) < 0).length, inv = cl.filter(c => s1Inv(c.code)).length;
   const rest = [okN ? `${okN} без дел на сегодня` : '', inv ? `${inv} только счета` : ''].filter(Boolean).join(', '), pm = finPrevMonth();
   const team = !on.team ? '' : `<div class="card n2-b"><h2>Команда<small>отчёты за ${esc(pm.name)}</small></h2>${FIN.team.error ? `<div class="muted">Не загрузилось: ${esc(FIN.team.error)}</div>` : !FIN.team.users ? '<div class="muted">Загружаю команду…</div>'
-    : finTeamRows().map(r => `<div class="n2-kv"><span>${r.me || n2Me(r.name) ? 'Вы' : esc(r.name)}, ${r.cl.length} ${s1pl(r.cl.length, 'клиент', 'клиента', 'клиентов')}</span><span>${r.acc.length ? r.rep + ' из ' + r.acc.length : 'учёта нет'}</span></div>`).join('')}<button class="n2-lk" onclick="finNavGo('team')">Подробно ›</button></div>`, ai = on.aibal ? aiBalHtml() : '';
+    : finTeamRows().map(r => `<div class="n2-kv"><span>${r.me || n2Me(r.name) ? 'Вы' : esc(r.name)}, ${r.cl.length} ${s1pl(r.cl.length, 'клиент', 'клиента', 'клиентов')}</span><span>${r.cl.some(c => !D(c)) ? 'загружаю…' : r.acc.length ? r.rep + ' из ' + r.acc.length : 'учёта нет'}</span></div>`).join('')}<button class="n2-lk" onclick="finNavGo('team')">Подробно ›</button></div>`, ai = on.aibal ? aiBalHtml() : '';
   return `<h1 class="n2-h">Главная<small>${n2Date()}</small></h1>${finLoadingHtml()}${wait}
-    <div class="card n2-b"><h2>Клиенты, где есть что делать<small>сначала самые отстающие</small></h2>${todo.length ? n2Rows(todo) : '<div class="muted">По всем клиентам всё сделано ✓</div>'}<button class="n2-lk" onclick="finNavGo('clients')">${rest ? 'Ещё ' + rest + '. ' : ''}Все клиенты ›</button></div>${team && ai ? `<div class="n2-two">${team}${ai}</div>` : team + ai}`;
+    <div class="card n2-b"><h2>Клиенты, где есть что делать<small>сначала самые отстающие</small></h2>${todo.length ? n2Rows(todo) : `<div class="muted">${ld ? 'Загружаю…' : 'По всем клиентам всё сделано ✓'}</div>`}<button class="n2-lk" onclick="finNavGo('clients')">${rest ? 'Ещё ' + rest + '. ' : ''}Все клиенты ›</button></div>${team && ai ? `<div class="n2-two">${team}${ai}</div>` : team + ai}`;
 }
 function n2ClientsHtml() {
   const cl = ME.clients || [], inv = N2B() ? cl.filter(c => s1Inv(c.code)) : [], L = n2Sort(cl.filter(c => !s1Inv(c.code)));
@@ -9111,6 +9115,7 @@ function n2After() {
 }
 if (N1.on) {
   const bm = finBossMode; finBossMode = function () { return N2ON() ? false : bm(); };
+  const fs0 = finStatus; finStatus = function (d) { const s = fs0(d); return !N2ON() || !n2Ok(d) || s[1] === 'ls' ? s : n2Late(d) ? ['отстаёт', 'ls'] : s[1] === 'ok' && d.opDays == null ? ['внимание', 'at'] : s; };
   const nd = finNavDraw; finNavDraw = function () { return N2ON() ? n2NavDraw() : nd(); };
   const td = finTodayHtml; finTodayHtml = function () { return N2ON() ? n2WorkHtml() : td(); };
   const bh = finBossHtml; finBossHtml = function () { return N2ON() ? n2BossHtml() : bh(); };
