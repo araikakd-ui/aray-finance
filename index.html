@@ -4069,21 +4069,29 @@ function dpParse(text) {
     if (/^приход/.test(lo)) { sec = 'inc'; if (dpNum(l0) === null) return; }
     let l = l0;
     if (/^расход/.test(lo)) { sec = 'exp'; l = l0.replace(/^расходы?\s*:?\s*/i, ''); if (!l) return; }
-    const v = dpNum(l), ll = l.toLowerCase();
+    // v249 «Зарплата 76000 нал + 785 каспи»: одна строка, несколько оплат; у части без названия название первой части
+    const parts = l.split(/\s*\+\s*/);
+    if (parts.length > 1 && parts.every(p => dpNum(p) !== null)) { const nm = parts[0].match(/^\D*/)[0].trim(); parts.forEach(p => dpLine(x, l0, /^\d/.test(p) && nm ? nm + ' ' + p : p)); return; }
+    dpLine(x, l0, l);
+  });
+  function dpLine(x, l0, l) {
+    const v = dpNum(l), ll = l.toLowerCase(), bad = why => { x.bad.push({ l: l0, why: why || '' }); };
     if (/^итог/.test(ll)) { x.inc.total = v; return; }
+    // v249 несколько сумм в строке без «+»: не угадываем, просим переписать
+    if ((l.replace(/(\d)[\s ]\d{3}\b/g, m => m.replace(/\D/g, '')).match(/\d+/g) || []).filter(n => +n >= 100).length > 1) return bad('несколько сумм в одной строке: напишите через «+» или на двух строках');
     if (sec === 'inc' && /^(каспи|kaspi|нал|халык|halyk|народ|qr)/.test(ll)) {   // v248 «Народный» это Halyk
-      if (v === null) { x.bad.push(l0); return; }
+      if (v === null) return bad();
       const k = /^нал/.test(ll) ? 'cash' : /^(халык|halyk|народ)/.test(ll) ? 'halyk' : 'kaspi'; x.inc[k] = (x.inc[k] || 0) + v; return;
     }
-    if (v === null || !(v > 0)) { x.bad.push(l0); return; }
-    const what = l.replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').replace(/\d+(?:[.,]\d{1,2})?\s*(тг|тенге|т)?\.?/gi, ' ').replace(/(^|\s)(нал[а-я]*|каспи|kaspi|халык|halyk|народ[а-я]*|qr)\.?(?=\s|$)/gi, ' ').replace(/[:\-–]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (v === null || !(v > 0)) return bad('нет суммы');
+    const what = l.replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').replace(/\d+(?:[.,]\d{1,2})?\s*(тг|тенге|т)?\.?/gi, ' ').replace(/(^|\s)(нал[а-я]*|каспи|kaspi|халык|halyk|народ[а-я]*|qr)\.?(?=\s|$)/gi, ' ').replace(/[:\-–()]+/g, ' ').replace(/\s+/g, ' ').trim();
     // v248 чаевые и размен: лишние наличные в кассе, «Внесли в кассу», не расход
     if (/^(чаев|внесл|внесен|размен)/i.test(ll)) { x.puts.push({ who: /^чаев/i.test(ll) ? 'Чаевые' : what, sum: v }); return; }
     if (/забрал/i.test(l)) { x.takes.push({ who: what.replace(/забрала?/i, '').trim(), sum: v }); return; }
-    if (sec !== 'exp' && !dpPay(l)) { x.bad.push(l0); return; }
-    if (!what) { x.bad.push(l0); return; }
+    if (sec !== 'exp' && !dpPay(l)) return bad('не видно, расход это или приход');
+    if (!what) return bad('не написано, на что расход');
     x.exps.push({ what: what.charAt(0).toUpperCase() + what.slice(1), sum: v, pay: dpPay(l) || '' });
-  });
+  }
   return days.filter(x => x.date || x.exps.length || x.end !== null);
 }
 // подбор оплат на сумму (какие безналичные оплаты пришли на Kaspi): все варианты до двух, чтобы понять, однозначно ли
@@ -4104,25 +4112,30 @@ function dpOpen() {
 Каспи 20000
 Нал 30000
 Халык 15000
-На конец дня наличными 68000
+На конец дня наличными 53000
 Расходы:
 Вода 2000 нал
 Такси 3000 каспи
-Собственник забрала 10000 нал</div>
-    <div class="muted" style="font-size:12px;margin:-4px 0 8px">На начало и на конец дня пишите, сколько наличных в кассе. В каждом расходе: на что, сумма и чем платили (нал, каспи, халык). Кто забрал деньги из кассы, пишите «забрала».</div>
+Зарплата 20000 нал + 500 каспи
+Собственник забрала 10000 нал
+Внесла 5000</div>
+    <div class="muted" style="font-size:12px;margin:-4px 0 8px">На начало и на конец дня пишите, сколько наличных в кассе. В строке одна сумма: на что, сумма и чем платили (нал, каспи, халык). Если платили частями, через «+». Кто забрал деньги из кассы, пишите «забрала», кто положил, «внесла».</div>
     <div class="card"><textarea id="dpT" rows="12" style="width:100%;resize:vertical;font-size:15px" placeholder="вставьте текст сюда">${esc(DP.text)}</textarea>
       <label style="display:block;text-align:center;cursor:pointer;padding:10px;border-radius:12px;border:1.5px dashed var(--line);font-weight:600;margin-top:8px">📷 Фото страницы (необязательно)<input id="dpF" type="file" accept="image/*" capture="environment" hidden></label>
       <div id="dpFt" class="muted" style="font-size:12px;margin-top:4px"></div>
       <button class="btn" id="dpGo" style="margin-top:8px">Разобрать</button></div>`;
   const $ = id => document.getElementById(id);
   $('dpF').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { DP.files = [await prepareFile(f)]; $('dpFt').textContent = 'Фото прикреплено, сохранится к первому расходу.'; } catch (x) { toast(x.message); } e.target.value = ''; };
-  $('dpGo').onclick = () => { DP.text = $('dpT').value; const days = dpParse(DP.text);
+  $('dpGo').onclick = () => { DP.text = $('dpT').value; dpStart(); };
+}
+function dpStart() {   // v249 разобрать DP.text (с первого экрана или после правки строк на экране проверки)
+    const days = dpParse(DP.text);
     if (!days.length) return toast('Не нашёл ни одного дня. Начните с даты, например 10.12');
     const now = ymd(new Date()), lim = ymd(new Date(Date.now() - 2 * 864e5));
     for (const x of days) { if (!x.date) x.date = DCDAY || now;
       if (x.date > now) return toast('Дата ' + x.date.slice(8) + '.' + x.date.slice(5, 7) + ' ещё не наступила');
       if (x.date < lim && !ME.user.admin) return toast('День ' + x.date.slice(8) + '.' + x.date.slice(5, 7) + ' старше двух дней: его вносит финансист'); }
-    days.sort((a, b) => a.date.localeCompare(b.date)); DP.days = days; dpLoad(); };
+    days.sort((a, b) => a.date.localeCompare(b.date)); DP.days = days; dpLoad();
 }
 async function dpLoad() {
   $app.innerHTML = `<h1>Отчёт дня текстом</h1><div class="card muted">Сверяю с Altegio и кассой…</div>`;
@@ -4186,13 +4199,18 @@ function dpDraw() {
       ${x.have.n || x.have.take ? `<div class="muted" style="font-size:12px;margin-top:4px">Уже было в приложении за ${dm(x.date)}: ${x.have.n ? 'расходов ' + x.have.n + ' на ' + tg0(x.have.sum) : ''}${x.have.n && x.have.take ? ', ' : ''}${x.have.take ? 'забрал собственник ' + tg0(x.have.take) : ''}. Они тоже учтены.</div>` : ''}
       <div class="kv" style="margin-top:6px"><span>Должно быть в кассе</span><b>${x.should === null ? '?' : tg0(x.should)}</b></div>
       <div class="kv"><span>На конец по тетради</span><b>${x.end === null ? '<span class="check-bad">нет строки «На конец дня»</span>' : tg0(x.end)}${x.end !== null && x.should !== null ? (Math.round(x.end) === Math.round(x.should) ? ' <span style="color:var(--green,#16a34a)">✓</span>' : ` <span class="check-bad">${x.end > x.should ? 'лишние' : 'не хватает'} ${tg0(Math.abs(x.end - x.should))}</span>`) : ''}</b></div>
-      ${x.bad.length ? `<div class="check-bad" style="margin-top:6px;font-size:13px">Не понял строки, поправьте текст:<br>${x.bad.map(esc).join('<br>')}</div>` : ''}</div>`;
+      ${x.bad.length ? `<div class="check-bad" style="margin-top:8px;font-size:13px">Не понял строки, поправьте прямо здесь (одна сумма в строке или через «+»):</div>${x.bad.map(b => `<div style="margin:4px 0">${b.why ? `<div class="muted" style="font-size:12px">${esc(b.why)}</div>` : ''}<textarea class="dpFix" data-l="${esc(b.l)}" rows="2" style="width:100%;resize:vertical;font-size:15px">${esc(b.l)}</textarea></div>`).join('')}<button class="btn sec" data-refix style="margin-top:4px">Разобрать заново</button>` : ''}</div>`;
   });
   h += `<button class="btn" id="dpRun" ${bad ? 'disabled' : ''}>✅ Внести и закрыть ${DP.days.length > 1 ? DP.days.length + ' дня' : 'смену'}</button>${bad ? '<div class="muted" style="font-size:13px;margin-top:4px">Сначала поправьте то, что отмечено красным.</div>' : ''}<div id="dpRes" style="margin-top:8px"></div>`;
   $app.innerHTML = h;
   document.getElementById('dpK').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { DP.kacc = b.dataset.k; dpDraw(); } };
   $app.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { const x = DP.days[+b.dataset.sk]; x.sel[b.dataset.tx] = !x.sel[b.dataset.tx]; dpDraw(); });
   $app.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.e.split(':'); DP.days[+k].exps[+i].pay = b.dataset.a; dpDraw(); });
+  // v249 правка непонятых строк на месте: заменить их в тексте и разобрать заново
+  $app.querySelectorAll('[data-refix]').forEach(b => b.onclick = () => {
+    const norm = s => s.replace(/[ёЁ]/g, 'е').replace(/\s+/g, ' ').trim(), L = String(DP.text || '').replace(/\r/g, '').split('\n'), used = {};
+    $app.querySelectorAll('.dpFix').forEach(t => { const i = L.findIndex((s, j) => !used[j] && norm(s) === t.dataset.l); if (i >= 0) { used[i] = 1; L[i] = t.value.trim(); } });
+    DP.text = L.join('\n'); dpStart(); });
   const run = document.getElementById('dpRun'); if (run) run.onclick = dpRun;
 }
 async function dpRun() {
