@@ -5074,11 +5074,13 @@ function invEavrMark(r) { const st = invEavrSt(r), no = (String(r.eavr).match(/�
   return `<span class="badge ${L[0]}" style="margin-right:4px;${sty}" title="${esc(r.eavr)}">${L[1]}${no && st !== 'none' ? ' №' + esc(no) : ''}</span>`; }
 function invPass(r, f) {
   if (f === 'all') return true; if (f === 'unpaid') return !r.isPaid && r.kind !== 'Доверенность';
+  if (f === 'esfnone') return r.kind !== 'Доверенность' && invEsfSt(r) === 'none';
   return invEavrHas(r) && invEavrSt(r) === f; }
 function invAttn(j) {
   const R = j.rows || [], c = { unpaid: R.filter(r => invPass(r, 'unpaid') && (r.kind === 'Счёт' || ((r.kind === 'АВР' || r.kind === 'Накладная') && !r.link))).length };
   if (invEavrOn(j)) ['none', 'wait', 'bad'].forEach(k => c[k] = R.filter(r => invPass(r, k)).length);
-  const L = [['unpaid', 'не оплачены'], ['none', 'без ЭАВР'], ['wait', 'ЭАВР ждёт покупателя'], ['bad', 'ЭАВР отклонён']].filter(x => c[x[0]]);
+  if (j.esf) c.esfnone = R.filter(r => invPass(r, 'esfnone')).length;
+  const L = [['unpaid', 'не оплачены'], ['none', 'без ЭАВР'], ['wait', 'ЭАВР ждёт покупателя'], ['bad', 'ЭАВР отклонён'], ['esfnone', 'без ЭСФ']].filter(x => c[x[0]]);
   if (!L.length) return '';
   return `<h2>Что требует внимания</h2><div class="chips" style="margin-bottom:10px">${L.map(x => `<button class="chip" onclick="INVC.f='${x[0]}';INVC.lim=15;drawInvoices();const e=document.getElementById('invList');if(e)e.scrollIntoView()"><b>${c[x[0]]}</b>&nbsp;${x[1]}</button>`).join('')}</div>`; }
 function invSearch(j) {
@@ -5095,25 +5097,44 @@ function invListHtml(j, rows) {
   if (!rows.length) return (j.rows || []).length ? '<div class="card muted">Ничего не найдено</div>' : '<div class="card">Документов пока нет. Их делают в боте EsepDos Документы.</div>';
   const lim = INVC.lim || 15, mk = r => { const m = String(r.date).match(/^\d{2}\.(\d{2})\.(\d{4})/); return m ? m[2] + '-' + m[1] : ''; }, tot = {};
   rows.forEach(r => { const k = mk(r), t = tot[k] = tot[k] || { n: 0, s: 0 }; t.n++; if (r.kind !== 'Доверенность') t.s += Number(r.sum) || 0; });
-  let last = null, h = '';
+  let last = null, h = ''; const nm = {}; (j.rows || []).forEach(r => { const k = invBk(r); if (k && !nm[k]) nm[k] = invShort(r.buyer); });   // одно имя на БИН
   rows.slice(0, lim).forEach(r => { const k = mk(r);
     if (k !== last) { last = k; h += `<div class="inv-m"><b>${k ? INV_MON[Number(k.slice(5)) - 1] + ' ' + k.slice(0, 4) : 'Без даты'}</b><span class="muted">${tot[k].n} док. · ${money(tot[k].s)}</span></div>`; }
-    const pay = r.kind === 'Доверенность' ? '' : (r.isPaid ? `<span class="badge b-ok" style="margin-right:4px">Оплачен${r.paidSrc ? ' · ' + esc(r.paidSrc) : ''}</span>` : `<span class="badge b-wait" style="margin-right:4px">Не оплачен${r.paidSum ? ', оплачено ' + money(r.paidSum) : ''}</span>`);
-    const marks = invEavrHas(r) && (j.monthly || r.eavr) ? invEavrMark(r) : '', esf = j.monthly && r.kind !== 'Доверенность' ? (r.esf ? '<span class="badge b-ok" style="margin-right:4px">ЭСФ</span>' : '<span class="badge b-wait" style="margin-right:4px;opacity:.6">ЭСФ: нет</span>') : '';
-    const btn = (r.kind !== 'Доверенность' ? `<button class="chip" onclick="invPdfGet('${esc(r.n)}')">PDF</button>` : '') + ((r.kind === 'Счёт' || ((r.kind === 'АВР' || r.kind === 'Накладная') && !r.link)) && !r.isPaid ? `<button class="chip" onclick="invPayMark('${esc(r.n)}',${Number(r.sum) - Number(r.paidSum || 0)})">Оплачено</button>` : '');
-    h += `<div class="inv-r"><div class="inv-n"><b>${esc(r.kind)} № ${esc(r.n.replace(/^\D+-/, ''))}</b><span class="muted">${esc(r.date)}</span></div><div class="inv-b">${esc(invShort(r.buyer))}</div>
+    const pay = r.kind === 'Доверенность' ? '' : (r.isPaid ? `<span class="badge b-ok" style="margin-right:4px">Оплачен${r.paidSrc ? ' · ' + esc(r.paidSrc) : ''}</span>` : `<span class="badge" style="margin-right:4px;background:var(--bad);color:#fff">Не оплачен${r.paidSum ? ', оплачено ' + money(r.paidSum) : ''}</span>`);
+    const marks = invEavrHas(r) && (j.monthly || r.eavr) ? invEavrMark(r) : '', esf = j.esf && r.kind !== 'Доверенность' ? invEsfMark(r) : '';
+    const btn = (r.kind !== 'Доверенность' ? `<button class="chip" onclick="invPdfGet('${esc(r.n)}')">PDF</button>` : '') + ((r.kind === 'Счёт' || ((r.kind === 'АВР' || r.kind === 'Накладная') && !r.link)) && !r.isPaid ? `<button class="chip" onclick="invPayMark('${esc(r.n)}',${Number(r.sum) - Number(r.paidSum || 0)})">Оплачено</button>` : '')
+      + (j.esf && invBoss() && r.kind !== 'Доверенность' ? `<button class="chip" onclick="invEsfOne('${esc(r.n)}')">ЭСФ ✓</button>` : '');
+    h += `<div class="inv-r"><div class="inv-n"><b>${esc(r.kind)} № ${esc(r.n.replace(/^\D+-/, ''))}</b><span class="muted">${esc(r.date)}</span></div><div class="inv-b">${esc(nm[invBk(r)] || invShort(r.buyer))}</div>
       <div class="inv-s"><b>${r.sum ? money(r.sum) : ''}</b></div><div class="inv-t">${pay}${marks}${esf}</div><div class="inv-c chips">${btn}</div></div>`; });
   if (rows.length > lim) h += `<div style="text-align:center;margin:10px 0"><button class="chip" onclick="INVC.lim=(INVC.lim||15)+15;invListRedraw()">Показать ещё (осталось ${rows.length - lim})</button></div>`;
   return h; }
 (function () { const st = document.createElement('style'); st.textContent = `
   .inv-m { display:flex; justify-content:space-between; gap:8px; margin:14px 2px 6px; font-size:14px; }
-  .inv-r { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin-bottom:6px; display:grid; grid-template-columns: 175px minmax(140px,1fr) 115px auto auto; gap:4px 12px; align-items:center; }
+  .inv-r { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin-bottom:6px; display:grid; grid-template-columns: 175px minmax(140px,1fr) 115px 330px auto; gap:4px 12px; align-items:center; }
   .inv-r .inv-n { display:flex; flex-direction:column; line-height:1.25; } .inv-r .inv-b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .inv-r .inv-s { text-align:right; white-space:nowrap; }
-  .inv-r .inv-t { white-space:nowrap; } .inv-r .inv-c { justify-content:flex-end; margin:0; flex-wrap:nowrap; white-space:nowrap; }
+  .inv-r .inv-t { white-space:normal; } .inv-r .inv-c { justify-content:flex-end; margin:0; flex-wrap:nowrap; white-space:nowrap; }
   @media (max-width: 1100px) and (min-width: 701px) { .inv-r { grid-template-columns: 160px minmax(120px,1fr) 110px auto; } .inv-r .inv-c { grid-column: 1 / 5; justify-content:flex-start; } }
   @media (max-width: 700px) { .inv-r { grid-template-columns: 1fr auto; } .inv-r .inv-n { flex-direction:row; gap:8px; align-items:baseline; } .inv-r .inv-b { grid-column: 1 / 2; grid-row: 2; } .inv-r .inv-s { grid-row: 1; grid-column: 2; }
     .inv-r .inv-b { white-space:normal; } .inv-r .inv-t { grid-column: 1 / 3; white-space:normal; } .inv-r .inv-c { grid-column: 1 / 3; justify-content:flex-start; } }`; document.head.appendChild(st); })();
 document.addEventListener('input', e => { if (e.target && e.target.id === 'invQ') { INVC.q = e.target.value; INVC.lim = 15; invListRedraw(); } });
+// v262 (шаг «ЭСФ в кабинете», выбор Арайлым 18.12.2026): метка ЭСФ, «Без ЭСФ», отметка руководителем по одному и всех до даты
+function invBoss() { return !!(ME.user.admin && !ME.user.fin && !ME.user.viewAs); }
+function invEsfSt(r) { const t = String(r.esf || '').toLowerCase().replace(/ё/g, 'е').trim(); if (!t) return 'none';
+  const w = (t.replace(/^№\s*\S+\s*/, '').match(/^[а-яa-z]+/) || [''])[0]; return /^(отклон|отозван|аннулир)/.test(w) ? 'bad' : 'ok'; }
+function invEsfMark(r) { const st = invEsfSt(r);
+  if (st === 'none') return '<span class="badge b-wait" style="margin-right:4px">без ЭСФ</span>';
+  if (st === 'bad') return `<span class="badge" style="margin-right:4px;background:var(--bad);color:#fff" title="${esc(r.esf)}">ЭСФ отклонён</span>`;
+  return `<span class="badge b-ok" style="margin-right:4px" title="${esc(r.esf)}">ЭСФ выписан</span>`; }
+async function invEsfOne(no) {
+  const r = ((INVC.data || {}).rows || []).find(x => x.n === no) || {};
+  const v = await s1AskP('ЭСФ по документу №' + no + ': номер и статус, например «№ESF-… выписан 05.12.2026». Можно оставить «выписан». Пусто: снять отметку.', r.esf || 'выписан'); if (v === null) return;
+  try { await api('invEsf', { no, text: v.trim() }); toast(v.trim() ? 'ЭСФ отмечен' : 'Отметка ЭСФ снята'); renderInvoices(); } catch (e) { toast(e.message); } }
+async function invEsfAll() {
+  const d = await s1AskP('Отметить «ЭСФ выписан» у всех документов до даты включительно (ДД.ММ.ГГГГ). Доверенности и уже отмеченные не меняются.', new Date().toLocaleDateString('ru-RU')); if (d === null) return;
+  try { const c = await api('invEsf', { until: d.trim(), dry: true });
+    if (!c.count) return toast('Документов без ЭСФ до ' + d.trim() + ' нет');
+    if (!confirm('Будет отмечено «ЭСФ выписан» у ' + c.count + ' док. до ' + d.trim() + '. Отметить?')) return;
+    const r = await api('invEsf', { until: d.trim(), text: 'выписан' }); toast('ЭСФ отмечен у ' + r.count + ' док.'); renderInvoices(); } catch (e) { toast(e.message); } }
 function invVatTop() {   // v128 порог НДС над документами; ответ сервера запоминается на клиента, чтобы не спрашивать при каждой перерисовке
   if (!ME.user.approver || TAB !== 'home' || document.getElementById('invVat')) return;
   const code = ME.client.code, put = h => { if (h && ME.client.code === code && !document.getElementById('invVat')) { const sl = document.getElementById('invVatSlot'); (sl || $app).insertAdjacentHTML(sl ? 'beforeend' : 'afterbegin', `<div id="invVat" style="margin-bottom:2px">${h}</div>`); } };   // v259 после долга и «Кто должен»
@@ -5128,7 +5149,7 @@ function drawInvoices() {
   const T = j.totals || { issued: 0, paid: 0, debt: 0 }, rows = j.rows.filter(r => invPass(r, INVC.f));
   const kpi = `<div class="fin-k"><div><b>${money(T.issued)}</b><span class="muted">выставлено</span></div><div><b style="color:var(--ok)">${money(T.paid)}</b><span class="muted">оплачено</span></div><div><b style="color:${T.debt > 0 ? 'var(--bad)' : 'var(--ok)'}">${money(T.debt)}</b><span class="muted">долг покупателей</span></div><div><b>${j.rows.length}</b><span class="muted">документов</span></div></div>`;
   const deb = (j.debtors || []).length ? `<h2>Кто должен</h2><div class="card">${j.debtors.map(d => `<div class="row" style="padding:4px 0"><span>${esc(invShort(d.buyer))} <span class="muted" style="font-size:12px">· ${d.n} док., с ${esc(d.oldest)}</span></span><b style="color:var(--bad);white-space:nowrap">${money(d.sum)}</b></div>`).join('')}</div>` : '';
-  const tools = `<div class="chips" style="margin:6px 0 10px"><button class="chip ${INVC.f === 'all' ? 'on' : ''}" onclick="INVC.f='all';drawInvoices()">Все</button><button class="chip ${INVC.f === 'unpaid' ? 'on' : ''}" onclick="INVC.f='unpaid';drawInvoices()">Не оплачены</button>${invEavrOn(j) ? [['none', 'Без ЭАВР'], ['wait', 'ЭАВР ждёт покупателя'], ['bad', 'ЭАВР отклонён']].map(x => `<button class="chip ${INVC.f === x[0] ? 'on' : ''}" onclick="INVC.f='${x[0]}';drawInvoices()">${x[1]}</button>`).join('') : ''}
+  const tools = `<div class="chips" style="margin:6px 0 10px"><button class="chip ${INVC.f === 'all' ? 'on' : ''}" onclick="INVC.f='all';drawInvoices()">Все</button><button class="chip ${INVC.f === 'unpaid' ? 'on' : ''}" onclick="INVC.f='unpaid';drawInvoices()">Не оплачены</button>${invEavrOn(j) ? [['none', 'Без ЭАВР'], ['wait', 'ЭАВР ждёт покупателя'], ['bad', 'ЭАВР отклонён']].map(x => `<button class="chip ${INVC.f === x[0] ? 'on' : ''}" onclick="INVC.f='${x[0]}';drawInvoices()">${x[1]}</button>`).join('') : ''}${j.esf ? `<button class="chip ${INVC.f === 'esfnone' ? 'on' : ''}" onclick="INVC.f='esfnone';drawInvoices()">Без ЭСФ</button>` : ''}${j.esf && invBoss() ? '<button class="chip" onclick="invEsfAll()">✓ ЭСФ у всех до даты…</button>' : ''}
     <button class="chip" onclick="invExcel()">📥 Скачать в Excel</button>${ME.user.admin && !ME.user.fin && !ME.user.viewAs ? '<button class="chip" onclick="invCfgOpen()">⚙️ Настройки</button>' : ''}<label class="chip" style="cursor:pointer">🏦 Загрузить выписку<input type="file" accept=".xlsx,.pdf" hidden onchange="invStatementUp(this)"></label></div>`;
   const today = new Date().toISOString().slice(0, 10), y0 = today.slice(0, 4) + '-01-01';
   const rc = j.monthly ? `<h2>Акт сверки</h2><div class="card"><select id="rcB"><option value="">Покупатель…</option>${(j.buyerList || []).map(b => `<option value="${esc(b.bin)}"${b.bin === INVC.rb ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
