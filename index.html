@@ -561,7 +561,7 @@
   html.s1c button[onclick^="screenToggle"] { display: none !important; }
   @media (min-width: 1000px) { html.s1c .fin-hd .fin-tabs { display: none !important; } }
   .s1-g a.s1-off { color: var(--hint); } .s1-jc { display: flex; gap: 6px; align-items: center; min-width: 220px; }
-  #finNav .s1-q { width: calc(100% - 16px); margin: 4px 8px 6px; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; }
+  #finNav .s1-q { width: calc(100% - 16px); margin: 4px 8px 6px; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
   #s1QR a { display: block; padding: 6px 10px; margin: 0 8px; border-radius: 8px; cursor: pointer; font-size: 13.5px; } #s1QR a:hover { background: var(--field); } #s1QR small { display: block; color: var(--hint); font-size: 12.5px; }
   .s1-h { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--label); font-weight: 600; margin: 4px 0 6px; } .s1-j tr.tot td { font-weight: 700; border-top: 1px solid var(--line); } .s1-j tr.s1-gap td { background: #FBE3DC; color: #1B1B1F; }
   .s1-warn { border-left: 3px solid #E36B4F; background: #FFF7F3; padding: 9px 13px; margin: 0 0 12px; border-radius: 0 8px 8px 0; color: #1B1B1F; } .s1-okb { border-left: 3px solid #14A08F; background: #EEF8F5; padding: 9px 13px; margin: 0 0 12px; border-radius: 0 8px 8px 0; color: #1B1B1F; }
@@ -573,8 +573,8 @@
   .s1-mv tr[data-a] { cursor: pointer; } .s1-mv tr[data-a]:hover td { background: var(--field); } .s1-mv td:last-child { white-space: nowrap; }
   /* ширина меню слева: тянется за правую границу, двойное нажатие возвращает обычную (только test.html, html[data-s1nav] ставит s1NavInit) */
   #s1Rz { display: none; }
-  #s1QB { position: fixed; right: 24px; bottom: 76px; z-index: 70; border: 1px solid var(--line); background: var(--card); color: inherit; border-radius: 22px; padding: 9px 16px; font: inherit; font-size: 13.5px; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
-  #s1QM { position: fixed; inset: 0; z-index: 10001; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; } #s1QM > div { background: var(--card); color: inherit; border-radius: 14px; padding: 18px 20px; width: 560px; max-width: 94vw; } #s1QM textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: inherit; padding: 8px; }
+  #s1QB { position: fixed; right: 24px; bottom: 76px; z-index: 70; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 22px; padding: 9px 16px; font: inherit; font-size: 13.5px; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  #s1QM { position: fixed; inset: 0; z-index: 10001; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; } #s1QM > div { background: var(--bg); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.35); border-radius: 14px; padding: 18px 20px; width: 560px; max-width: 94vw; } #s1QM textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: inherit; padding: 8px; }
   .s1-form { margin: 10px 0; } .s1-fr { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; } .s1-f { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--label); } .s1-f input, .s1-f select { font: inherit; font-size: 14px; padding: 6px 8px; } .s1-act { white-space: nowrap; } .s1-act a { cursor: pointer; margin-right: 10px; text-decoration: underline; } td input.s1-q { width: 80px; padding: 4px 6px; font: inherit; text-align: right; }
   @media (min-width: 1000px) {
     html[data-s1nav] body.fin:has(#finNav:not([hidden])) { padding-left: calc(var(--fside, 0px) + var(--s1nav)); }
@@ -5466,7 +5466,7 @@ function dotsMenu(btn) {
   const old = document.getElementById('dotsPop'); if (old) { old.remove(); return; }
   const r = btn.getBoundingClientRect(), m = document.createElement('div');
   m.id = 'dotsPop';
-  m.style.cssText = `position:fixed;top:${r.bottom + 6}px;right:${Math.max(8, innerWidth - r.right)}px;z-index:9999;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px;min-width:170px`;
+  m.style.cssText = `position:fixed;top:${r.bottom + 6}px;right:${Math.max(8, innerWidth - r.right)}px;z-index:9999;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px;min-width:170px`;
   m.innerHTML = '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="location.reload()">🔄 Обновить</button>'
     + (ME && ME.user && ME.user.admin && !VIEW_AS && !window.DEMO ? '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="tgLinkForm()">🤖 Подключить Telegram</button>' : '')
     + (ME && ME.user && ME.user.admin && !VIEW_AS && FIN.on && FIN.cur && FIN.cur !== '*' ? '<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="document.getElementById(\'dotsPop\').remove();staffRightsOpen()">👥 Права сотрудников</button>' : '');
