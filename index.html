@@ -5060,9 +5060,58 @@ async function invCfgSave() {
   if (down && !confirm('«' + down + '» меньше прежнего: номера документов могут повториться. Сохранить?')) return;
   try { const r = await api('docsCfgSet', { changes: ch }); toast('Сохранено: ' + r.saved); INVC.data = null; renderInvoices(); } catch (e) { toast(e.message); }
 }
+// v259 (макет кабинета Документов, выбор Арайлым «Список и ЭАВР» 18.12.2026): документы по месяцам, поиск, покупатель, «Показать ещё»,
+// метка ЭАВР по статусу, фильтры и счётчики «Что требует внимания», короткие ИП и ТОО
+function invShort(n) { return String(n || '').replace(/Индивидуальный предприниматель/gi, 'ИП').replace(/Товарищество с ограниченной ответственностью/gi, 'ТОО').replace(/Акционерное общество/gi, 'АО').replace(/\s+/g, ' ').trim(); }
+function invEavrHas(r) { return r.kind === 'Счёт' || r.kind === 'АВР'; }
+function invEavrSt(r) { const t = String(r.eavr || '').toLowerCase().replace(/ё/g, 'е');
+  if (!t.trim()) return 'none'; if (/отклон|отозван|аннулир/.test(t)) return 'bad'; if (/подтвержд/.test(t)) return 'ok'; if (/бумажн/.test(t)) return 'paper'; return 'wait'; }
+function invEavrOn(j) { return !!(j.monthly || (j.rows || []).some(r => r.eavr)); }
+function invEavrMark(r) { const st = invEavrSt(r), no = (String(r.eavr).match(/№\s*(\S+)/) || [])[1];
+  const L = { none: ['b-wait', 'без ЭАВР'], wait: ['b-wait', 'ЭАВР ждёт покупателя'], ok: ['b-ok', 'ЭАВР подтверждён'], bad: ['b-bad', 'ЭАВР отклонён'], paper: ['', 'акт бумажный'] }[st];
+  const sty = st === 'bad' ? 'background:var(--bad);color:#fff;' : st === 'paper' ? 'background:var(--field);color:var(--muted,#888);' : '';
+  return `<span class="badge ${L[0]}" style="margin-right:4px;${sty}" title="${esc(r.eavr)}">${L[1]}${no && st !== 'none' ? ' №' + esc(no) : ''}</span>`; }
+function invPass(r, f) {
+  if (f === 'all') return true; if (f === 'unpaid') return !r.isPaid && r.kind !== 'Доверенность';
+  return invEavrHas(r) && invEavrSt(r) === f; }
+function invAttn(j) {
+  const R = j.rows || [], c = { unpaid: R.filter(r => invPass(r, 'unpaid') && (r.kind === 'Счёт' || ((r.kind === 'АВР' || r.kind === 'Накладная') && !r.link))).length };
+  if (invEavrOn(j)) ['none', 'wait', 'bad'].forEach(k => c[k] = R.filter(r => invPass(r, k)).length);
+  const L = [['unpaid', 'не оплачены'], ['none', 'без ЭАВР'], ['wait', 'ЭАВР ждёт покупателя'], ['bad', 'ЭАВР отклонён']].filter(x => c[x[0]]);
+  if (!L.length) return '';
+  return `<h2>Что требует внимания</h2><div class="chips" style="margin-bottom:10px">${L.map(x => `<button class="chip" onclick="INVC.f='${x[0]}';INVC.lim=15;drawInvoices();const e=document.getElementById('invList');if(e)e.scrollIntoView()"><b>${c[x[0]]}</b>&nbsp;${x[1]}</button>`).join('')}</div>`; }
+function invSearch(j) {
+  const bs = []; (j.rows || []).forEach(r => { if (r.buyer && bs.indexOf(r.buyer) < 0) bs.push(r.buyer); }); bs.sort((a, b) => invShort(a).localeCompare(invShort(b), 'ru'));
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="invQ" placeholder="Поиск: покупатель или номер" value="${esc(INVC.q || '')}" style="flex:2;min-width:180px">
+    <select id="invB" style="flex:1;min-width:160px" onchange="INVC.b=this.value;INVC.lim=15;invListRedraw()"><option value="">Все покупатели</option>${bs.map(b => `<option value="${esc(b)}"${b === INVC.b ? ' selected' : ''}>${esc(invShort(b))}</option>`).join('')}</select></div>`; }
+function invListRedraw() { const j = INVC.data, e = document.getElementById('invList'); if (!j || !e) return; e.innerHTML = invListHtml(j, j.rows.filter(r => invPass(r, INVC.f))); }
+const INV_MON = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+function invListHtml(j, rows) {
+  const q = String(INVC.q || '').trim().toLowerCase();
+  rows = rows.filter(r => (!INVC.b || r.buyer === INVC.b) && (!q || (r.buyer + ' ' + invShort(r.buyer) + ' ' + r.n + ' ' + (r.bin || '')).toLowerCase().indexOf(q) >= 0));
+  if (!rows.length) return (j.rows || []).length ? '<div class="card muted">Ничего не найдено</div>' : '<div class="card">Документов пока нет. Их делают в боте EsepDos Документы.</div>';
+  const lim = INVC.lim || 15, mk = r => { const m = String(r.date).match(/^\d{2}\.(\d{2})\.(\d{4})/); return m ? m[2] + '-' + m[1] : ''; }, tot = {};
+  rows.forEach(r => { const k = mk(r), t = tot[k] = tot[k] || { n: 0, s: 0 }; t.n++; if (r.kind !== 'Доверенность') t.s += Number(r.sum) || 0; });
+  let last = null, h = '';
+  rows.slice(0, lim).forEach(r => { const k = mk(r);
+    if (k !== last) { last = k; h += `<div class="inv-m"><b>${k ? INV_MON[Number(k.slice(5)) - 1] + ' ' + k.slice(0, 4) : 'Без даты'}</b><span class="muted">${tot[k].n} док. · ${money(tot[k].s)}</span></div>`; }
+    const pay = r.kind === 'Доверенность' ? '' : (r.isPaid ? `<span class="badge b-ok" style="margin-right:4px">Оплачен${r.paidSrc ? ' · ' + esc(r.paidSrc) : ''}</span>` : `<span class="badge b-wait" style="margin-right:4px">Не оплачен${r.paidSum ? ', оплачено ' + money(r.paidSum) : ''}</span>`);
+    const marks = invEavrHas(r) && (j.monthly || r.eavr) ? invEavrMark(r) : '', esf = j.monthly && r.kind !== 'Доверенность' ? (r.esf ? '<span class="badge b-ok" style="margin-right:4px">ЭСФ</span>' : '<span class="badge b-wait" style="margin-right:4px;opacity:.6">ЭСФ: нет</span>') : '';
+    const btn = (r.kind !== 'Доверенность' ? `<button class="chip" onclick="invPdfGet('${esc(r.n)}')">PDF</button>` : '') + ((r.kind === 'Счёт' || ((r.kind === 'АВР' || r.kind === 'Накладная') && !r.link)) && !r.isPaid ? `<button class="chip" onclick="invPayMark('${esc(r.n)}',${Number(r.sum) - Number(r.paidSum || 0)})">Оплачено</button>` : '');
+    h += `<div class="inv-r"><div class="inv-n"><b>${esc(r.kind)} № ${esc(r.n.replace(/^\D+-/, ''))}</b><span class="muted">${esc(r.date)}</span></div><div class="inv-b">${esc(invShort(r.buyer))}</div>
+      <div class="inv-s"><b>${r.sum ? money(r.sum) : ''}</b></div><div class="inv-t">${pay}${marks}${esf}</div><div class="inv-c chips">${btn}</div></div>`; });
+  if (rows.length > lim) h += `<div style="text-align:center;margin:10px 0"><button class="chip" onclick="INVC.lim=(INVC.lim||15)+15;invListRedraw()">Показать ещё (осталось ${rows.length - lim})</button></div>`;
+  return h; }
+(function () { const st = document.createElement('style'); st.textContent = `
+  .inv-m { display:flex; justify-content:space-between; gap:8px; margin:14px 2px 6px; font-size:14px; }
+  .inv-r { background:var(--card,#fff); border:1px solid var(--line,#eee); border-radius:12px; padding:10px 12px; margin-bottom:6px; display:grid; grid-template-columns: 150px 1fr 130px; gap:4px 12px; align-items:center; }
+  .inv-r .inv-n { display:flex; flex-direction:column; } .inv-r .inv-s { text-align:right; white-space:nowrap; } .inv-r .inv-t { grid-column: 1 / 3; } .inv-r .inv-c { justify-content:flex-end; margin:0; }
+  @media (max-width: 700px) { .inv-r { grid-template-columns: 1fr auto; } .inv-r .inv-n { flex-direction:row; gap:8px; align-items:baseline; } .inv-r .inv-b { grid-column: 1 / 2; grid-row: 2; } .inv-r .inv-s { grid-row: 1; grid-column: 2; }
+    .inv-r .inv-t { grid-column: 1 / 3; } .inv-r .inv-c { grid-column: 1 / 3; justify-content:flex-start; } }`; document.head.appendChild(st); })();
+document.addEventListener('input', e => { if (e.target && e.target.id === 'invQ') { INVC.q = e.target.value; INVC.lim = 15; invListRedraw(); } });
 function invVatTop() {   // v128 порог НДС над документами; ответ сервера запоминается на клиента, чтобы не спрашивать при каждой перерисовке
   if (!ME.user.approver || TAB !== 'home' || document.getElementById('invVat')) return;
-  const code = ME.client.code, put = h => { if (h && ME.client.code === code && !document.getElementById('invVat')) $app.insertAdjacentHTML('afterbegin', `<div id="invVat" style="margin-bottom:2px">${h}</div>`); };
+  const code = ME.client.code, put = h => { if (h && ME.client.code === code && !document.getElementById('invVat')) { const sl = document.getElementById('invVatSlot'); (sl || $app).insertAdjacentHTML(sl ? 'beforeend' : 'afterbegin', `<div id="invVat" style="margin-bottom:2px">${h}</div>`); } };   // v259 после долга и «Кто должен»
   if (INVC.vatFor === code) return put(INVC.vatH);
   api('vatLimit').then(r => { INVC.vatFor = code; INVC.vatH = ownTaxVatHtml(r); put(INVC.vatH); }).catch(() => {});
 }
@@ -5071,10 +5120,10 @@ function drawInvoices() {
   const j = INVC.data; if (!j) return;
   const mark = (t, v) => v ? `<span class="badge b-ok" style="margin-right:4px">${t}</span>` : `<span class="badge b-wait" style="margin-right:4px;opacity:.6">${t}: нет</span>`;
   const sel = ME.clients.length > 1 ? `<select id="client" style="margin-bottom:10px;font-weight:600">${ME.clients.map(c => `<option value="${esc(c.code)}" ${c.code === ME.client.code ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : '';
-  const T = j.totals || { issued: 0, paid: 0, debt: 0 }, rows = j.rows.filter(r => INVC.f === 'all' || (INVC.f === 'unpaid' && !r.isPaid && r.kind !== 'Доверенность'));
+  const T = j.totals || { issued: 0, paid: 0, debt: 0 }, rows = j.rows.filter(r => invPass(r, INVC.f));
   const kpi = `<div class="fin-k"><div><b>${money(T.issued)}</b><span class="muted">выставлено</span></div><div><b style="color:var(--ok)">${money(T.paid)}</b><span class="muted">оплачено</span></div><div><b style="color:${T.debt > 0 ? 'var(--bad)' : 'var(--ok)'}">${money(T.debt)}</b><span class="muted">долг покупателей</span></div><div><b>${j.rows.length}</b><span class="muted">документов</span></div></div>`;
-  const deb = (j.debtors || []).length ? `<h2>Кто должен</h2><div class="card">${j.debtors.map(d => `<div class="row" style="padding:4px 0"><span>${esc(d.buyer)} <span class="muted" style="font-size:12px">· ${d.n} док., с ${esc(d.oldest)}</span></span><b style="color:var(--bad)">${money(d.sum)}</b></div>`).join('')}</div>` : '';
-  const tools = `<div class="chips" style="margin:6px 0 10px"><button class="chip ${INVC.f === 'all' ? 'on' : ''}" onclick="INVC.f='all';drawInvoices()">Все</button><button class="chip ${INVC.f === 'unpaid' ? 'on' : ''}" onclick="INVC.f='unpaid';drawInvoices()">Не оплачены</button>
+  const deb = (j.debtors || []).length ? `<h2>Кто должен</h2><div class="card">${j.debtors.map(d => `<div class="row" style="padding:4px 0"><span>${esc(invShort(d.buyer))} <span class="muted" style="font-size:12px">· ${d.n} док., с ${esc(d.oldest)}</span></span><b style="color:var(--bad);white-space:nowrap">${money(d.sum)}</b></div>`).join('')}</div>` : '';
+  const tools = `<div class="chips" style="margin:6px 0 10px"><button class="chip ${INVC.f === 'all' ? 'on' : ''}" onclick="INVC.f='all';drawInvoices()">Все</button><button class="chip ${INVC.f === 'unpaid' ? 'on' : ''}" onclick="INVC.f='unpaid';drawInvoices()">Не оплачены</button>${invEavrOn(j) ? [['none', 'Без ЭАВР'], ['wait', 'ЭАВР ждёт покупателя'], ['bad', 'ЭАВР отклонён']].map(x => `<button class="chip ${INVC.f === x[0] ? 'on' : ''}" onclick="INVC.f='${x[0]}';drawInvoices()">${x[1]}</button>`).join('') : ''}
     <button class="chip" onclick="invExcel()">📥 Скачать в Excel</button>${ME.user.admin && !ME.user.fin && !ME.user.viewAs ? '<button class="chip" onclick="invCfgOpen()">⚙️ Настройки</button>' : ''}<label class="chip" style="cursor:pointer">🏦 Загрузить выписку<input type="file" accept=".xlsx,.pdf" hidden onchange="invStatementUp(this)"></label></div>`;
   const today = new Date().toISOString().slice(0, 10), y0 = today.slice(0, 4) + '-01-01';
   const rc = j.monthly ? `<h2>Акт сверки</h2><div class="card"><select id="rcB"><option value="">Покупатель…</option>${(j.buyerList || []).map(b => `<option value="${esc(b.bin)}"${b.bin === INVC.rb ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
@@ -5083,12 +5132,8 @@ function drawInvoices() {
     ${INVC.rc ? `<div style="margin-top:6px">Сальдо на ${esc(INVC.rc.from)}: <b>${money(INVC.rc.calc.open)}</b> · отгрузили ${money(INVC.rc.calc.deb)} · оплатили ${money(INVC.rc.calc.cred)} · на ${esc(INVC.rc.to)}: <b>${money(INVC.rc.calc.close)}</b>${INVC.rc.calc.noOpen ? '<div class="muted" style="font-size:12px">Сальдо на начало не вводили: если до бота были долги, напишите боту «сальдо Альфа 150 000 на 01.01.2026».</div>' : ''}</div>` : ''}
     <div class="muted" style="font-size:12px;margin-top:4px">Перед актом проверьте, что все оплаты отмечены («Оплачено» у счёта или загрузите выписку).</div></div>` : '';
   $app.innerHTML = sel + `<h1>Продажи и документы</h1>
-    ${j.need && j.need.length ? `<div class="card" style="color:var(--warn,#e0a030)">⚠️ Не заполнены реквизиты: ${esc(j.need.join(', '))}.</div>` : ''}${kpi}${deb}${rc}<h2>Документы</h2>${tools}` +
-    (rows.length ? rows.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.kind)} № ${esc(r.n.replace(/^\D+-/, ''))} от ${esc(r.date)}</b><b>${r.sum ? money(r.sum) : ''}</b></div>
-      <div style="margin-top:4px">${esc(r.buyer)}</div>
-      <div style="margin-top:6px">${r.kind === 'Доверенность' ? '' : (r.isPaid ? `<span class="badge b-ok" style="margin-right:4px">Оплачен${r.paidSrc ? ' · ' + esc(r.paidSrc) : ''}</span>` : `<span class="badge b-wait" style="margin-right:4px">Не оплачен${r.paidSum ? ', оплачено ' + money(r.paidSum) : ''}</span>`)}${j.monthly && r.kind !== 'Доверенность' ? mark('ЭАВР', r.eavr) + mark('ЭСФ', r.esf) : ''}</div>
-      <div class="chips" style="margin-top:6px">${r.kind !== 'Доверенность' ? `<button class="chip" onclick="invPdfGet('${esc(r.n)}')">PDF</button>` : ''}${(r.kind === 'Счёт' || ((r.kind === 'АВР' || r.kind === 'Накладная') && !r.link)) && !r.isPaid ? `<button class="chip" onclick="invPayMark('${esc(r.n)}',${Number(r.sum) - Number(r.paidSum || 0)})">Оплачено</button>` : ''}</div></div>`).join('')
-      : '<div class="card">Документов пока нет. Их делают в боте EsepDos Документы.</div>');
+    ${j.need && j.need.length ? `<div class="card" style="color:var(--warn,#e0a030)">⚠️ Не заполнены реквизиты: ${esc(j.need.join(', '))}.</div>` : ''}${kpi}${invAttn(j)}${deb}<div id="invVatSlot"></div>${rc}<h2>Документы</h2>${tools}${invSearch(j)}<div id="invList">` +
+    invListHtml(j, rows) + '</div>';
   const s2 = document.getElementById('client'); if (s2) s2.onchange = () => switchClient(s2.value);
   fbBanner(); usersEntry(); sheetsEntry();
   window.scrollTo(0, 0);
