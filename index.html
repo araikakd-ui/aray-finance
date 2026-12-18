@@ -4890,7 +4890,7 @@ function clientCloseForm(code) {
     this.disabled = true;
     try {
       USERS = await api('clientClose', { code: code, confirm: document.getElementById('clName').value.trim() });
-      if (ME && ME.clients) ME.clients = USERS.clients.slice();
+      if (ME && ME.clients) ME.clients = partFilter(USERS.clients);
       if (CLIENT === code && USERS.clients[0]) CLIENT = USERS.clients[0].code;
       toast('Клиент закрыт' + (USERS.dropOff === 'ok' ? ', ссылка для выписок отключена' : USERS.dropOff ? '. Ссылку для выписок отключить не получилось: ' + USERS.dropOff : '') + (USERS.shareErr ? '. Ссылка на файлы не создалась: ' + USERS.shareErr : ''));
       usersDraw();
@@ -4902,7 +4902,7 @@ async function clientReopen(code) {
   if (!await s1ConfirmP('Вернуть клиента «' + (c ? c.name : code) + '»? Его люди снова смогут войти. Ссылку для выписок финансист выдаст заново кнопкой «Новая ссылка».')) return;
   try {
     USERS = await api('clientReopen', { code: code });
-    if (ME && ME.clients) ME.clients = USERS.clients.slice();
+    if (ME && ME.clients) ME.clients = partFilter(USERS.clients);
     toast('Клиент возвращён' + (USERS.shareOff && USERS.shareOff !== 'ok' ? '. Ссылку на файлы отключить не получилось: ' + USERS.shareOff : '')); usersDraw();
   } catch (e) { toast(e.message); }
 }
@@ -4935,7 +4935,7 @@ function clientForm() {
     this.disabled = true;
     try {
       USERS = await api('clientAdd', { name: val('cName'), code: val('cCode'), mode: val('cMode'), template: val('cTpl'), activity: val('cAct'), feat: { alt: document.getElementById('cAlt').checked, os: document.getElementById('cOs').checked } });   // v222
-      if (ME && ME.clients) ME.clients = USERS.clients.slice();   // чтобы новый клиент сразу появился в выборе клиента
+      if (ME && ME.clients) ME.clients = partFilter(USERS.clients);   // чтобы новый клиент сразу появился в выборе клиента
       toast(USERS.cloud ? 'Клиент создан, папка в облаке готова' + (USERS.cloud.drop ? ', ссылка для выписок в карточке клиента' : '') : USERS.cloudErr ? 'Клиент создан, но папка в облаке не создалась: ' + USERS.cloudErr : 'Клиент создан'); usersDraw();
     } catch (e) { toast(e.message); this.disabled = false; }
   };
@@ -8609,6 +8609,86 @@ function stockOrder() {
   const items = Object.keys(STOCKV.sel).filter(k => STOCKV.sel[k]), note = (document.getElementById('stNote') || {}).value || '';
   api('stockOrder', { items, note }).then(r => { toast('Отправлено: ' + r.n + ' поз.'); STOCKV.sel = {}; drawStock(); }).catch(e => toast('Не отправилось: ' + e.message));
 }
+// v267 (решение Арайлым 18.12.2026): одна ссылка, две части: «EsepDos Финансы» (учёт) и «EsepDos Бухгалтерия» (клиенты «только счета»).
+// С одной частью человек сразу в ней, вторая в «⋯» с «подключить»; с двумя переключатель сверху, открывается та, где был; бот передаёт ?part=fin|buh.
+// ME.clients показывает только клиентов текущей части (весь список в PART_ALL), поэтому рабочее место, выбор фирмы и списки делятся сами.
+const LS_PART = 'esepdosPart' + LS_T;
+let PART = (() => { const q = new URLSearchParams(location.search).get('part'), ok = q === 'fin' || q === 'buh'; try { if (ok) { localStorage.setItem(LS_PART, q); return q; } return localStorage.getItem(LS_PART) || ''; } catch (e) { return ok ? q : ''; } })();
+let PART_ALL = null;
+const partOf = c => c && c.mode === 'invoices' ? 'buh' : 'fin';
+function partName(p) { return p === 'buh' ? 'EsepDos Бухгалтерия' : 'EsepDos Финансы'; }
+function partOn() { return !!PART_ALL && PART_ALL.some(c => c.mode); }   // сервер до v267 mode не присылал: тогда частей нет, всё как раньше
+function partList() { const L = PART_ALL || []; return partOn() ? ['fin', 'buh'].filter(p => L.some(c => partOf(c) === p)) : []; }
+function partFilter(L) {
+  PART_ALL = (L || []).slice(); if (!partOn()) return PART_ALL.slice();
+  const ps = partList(); if (ps.indexOf(PART) < 0) PART = ps[0] || 'fin';
+  return PART_ALL.filter(c => partOf(c) === PART);
+}
+function partLast(p) { let k = ''; try { k = localStorage.getItem(LS_PART + 'Cl_' + p) || ''; } catch (e) { /* не критично */ }
+  const L = (PART_ALL || []).filter(c => partOf(c) === p); return (L.find(c => c.code === k) || L[0] || {}).code || ''; }
+{ const _applyMe = applyMe; applyMe = function (me) {
+    if (!me || !me.clients) return _applyMe.apply(this, arguments);
+    if (!PART && me.client) PART = me.client.mode === 'invoices' ? 'buh' : 'fin';
+    const r = _applyMe.call(this, Object.assign({}, me, { clients: partFilter(me.clients) }));   // копия: в кэш boot() кладёт полный список
+    if (partOn()) {
+      try { localStorage.setItem(LS_PART, PART); if (partOf(ME.client) === PART) localStorage.setItem(LS_PART + 'Cl_' + PART, ME.client.code); } catch (e) { /* не критично */ }
+      // открыт клиент другой части (ссылка бота, прошлый выбор): переходим к клиенту этой части
+      if (partOf(ME.client) !== PART && !VIEW_AS) { const k = partLast(PART); if (k && k !== CLIENT) setTimeout(() => switchClient(k), 0); }
+    }
+    partBar();
+    return r;
+  }; }
+function partGo(p) {
+  const pop = document.getElementById('dotsPop'); if (pop) pop.remove();
+  if (!partOn()) return;
+  if (partList().indexOf(p) < 0) return partOffer(p);
+  if (p === PART) return;
+  PART = p; try { localStorage.setItem(LS_PART, p); } catch (e) { /* не критично */ }
+  ME.clients = partFilter(PART_ALL); FIN.pick = ''; FIN.cur = '*';
+  const k = partLast(p); partBar();
+  if (k && k !== CLIENT) { if (FIN.on) finLeave(); switchClient(k).then(() => { if (ME.user.admin && !VIEW_AS && !FIN.on) finOpen(); }); }
+  else if (FIN.on) finOpen(); else go('home');
+}
+// часть, которой у человека нет: что это и «Написать, чтобы подключить»
+function partOffer(p) {
+  const old = document.getElementById('partPop'); if (old) old.remove();
+  const w = document.createElement('div'); w.id = 'partPop';
+  w.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  const t = p === 'buh' ? 'Счета на оплату, акты и ЭСФ: создаёте в боте или в кабинете, документы уходят покупателю, а вы видите, кто оплатил и кто должен.'
+    : 'Учёт денег бизнеса и свой финансист: операции из выписок разнесены по статьям, отчёты о прибыли и движении денег, прогноз, сверка каждую неделю.';
+  const wa = 'https://wa.me/77015289393?text=' + encodeURIComponent('Здравствуйте! Хочу подключить ' + partName(p) + '.');
+  w.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;background:var(--bg);color:var(--text)"><b style="font-size:17px">${partName(p)}</b><div class="muted" style="margin:4px 0 2px;font-size:13px">не подключено</div>`
+    + `<p style="margin:10px 0 14px">${t}</p><div class="chips" style="margin:0"><a class="chip on" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">Написать, чтобы подключить</a><button class="chip" onclick="document.getElementById('partPop').remove()">Закрыть</button></div></div>`;
+  w.onclick = e => { if (e.target === w) w.remove(); };
+  document.body.appendChild(w);
+}
+// переключатель сверху: у кого обе части; на рабочем месте под логотипом, на экранах клиента в шапке
+function partSwHtml() {
+  if (partList().length < 2) return '';
+  return `<div class="part-sw" role="tablist" aria-label="Часть EsepDos"><span role="button" tabindex="0" class="ps fin${PART === 'fin' ? ' sel' : ''}" onclick="partGo('fin')">Финансы</span><span role="button" tabindex="0" class="ps buh${PART === 'buh' ? ' sel' : ''}" onclick="partGo('buh')">Бухгалтерия</span></div>`;
+}
+function partBar() {
+  const lg = document.querySelector('#finNav .fn-logo'); if (!lg) return;
+  let x = document.getElementById('partNav'); if (!x) { x = document.createElement('div'); x.id = 'partNav'; lg.parentNode.insertBefore(x, lg.nextSibling); }
+  x.innerHTML = partOn() ? (partSwHtml() || `<div class="part-one">${partName(PART)}</div>`) : '';
+}
+{ const _fbb = finBackBar; finBackBar = function (...a) { const r = _fbb.apply(this, a); const b = document.getElementById('finBack'); if (b && !b.querySelector('.part-sw')) { const h = partSwHtml(); if (h) b.insertAdjacentHTML('afterbegin', `<div class="part-row">${h}</div>`); } return r; }; }
+{ const _dm = dotsMenu; dotsMenu = function (btn) { _dm.call(this, btn); const m = document.getElementById('dotsPop'); if (!m || !partOn() || VIEW_AS || window.DEMO) return;
+    const o = PART === 'buh' ? 'fin' : 'buh', has = partList().indexOf(o) >= 0;
+    m.insertAdjacentHTML('beforeend', `<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="partGo('${o}')">${o === 'buh' ? '📑' : '📊'} ${partName(o)}${has ? '' : ' <span class="muted" style="font-size:12px">· подключить</span>'}</button>`); }; }
+// выход с рабочего места к клиенту «только счета», который уже выбран (без смены клиента): меню учёта не показываем, у кабинета своё
+{ const _fd = finDraw; finDraw = function (...a) { const r = _fd.apply(this, a); const h = $app.querySelector('.fin-hd'); if (h && !h.querySelector('.part-sw')) { const x = partSwHtml(); if (x) h.insertAdjacentHTML('afterbegin', `<div class="part-row">${x}</div>`); } return r; }; }
+{ const _fl = finLeave; finLeave = function (...a) { const r = _fl.apply(this, a); if (ME && ME.client && ME.client.mode === 'invoices') $nav.hidden = true; return r; }; }
+(function () { const st = document.createElement('style'); st.textContent = `
+  .part-sw { display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:2px; gap:2px; background:var(--bg); }
+  .part-sw .ps { display:inline-block; text-align:center; color:var(--text); font-size:13px; padding:5px 12px; border-radius:999px; cursor:pointer; user-select:none; }   /* не button: меню рабочего места прячет свои кнопки */
+  .part-sw .ps.sel.fin { background:#14907e; color:#fff; } .part-sw .ps.sel.buh { background:#e0663f; color:#fff; }
+  #partNav { padding:0 16px 8px; } #partNav .part-sw { display:flex; } #partNav .part-sw .ps { flex:1; }
+  #partNav .part-one { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted, #888); padding:2px 4px; }
+  #finBack .part-row { width:100%; margin-bottom:6px; } #finBack { flex-wrap:wrap; }
+  @media (max-width:999px) { #partNav { display:none; } } @media (min-width:1000px) { .fin-hd .part-row { display:none; } }   /* на телефоне меню рабочего места внизу: переключатель в шапке экрана */
+  .fin-hd .part-row { margin-bottom:8px; }
+`; document.head.appendChild(st); })();
 { const _dh = drawHome; drawHome = function (...a) { const r = _dh.apply(this, a); finEntry(); chatEntry(); homeExtraEntry(); return r; }; }
 
 viewAsBar();
