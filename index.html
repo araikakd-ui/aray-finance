@@ -5397,7 +5397,7 @@ function roleRow(b) {
 function finEntry() {
   const old = document.getElementById('finSw'); if (old) old.remove();
   finBackBar();
-  if (!ME || !ME.user || !ME.user.admin || TAB !== 'home' || CUR || VIEW_AS) return;
+  if (!ME || !ME.user || !ME.user.admin || TAB !== 'home' || CUR || VIEW_AS || FIN.going) return;   // v260
   try { if (sessionStorage.getItem('esepdosFull')) return; } catch (e) { /* не критично */ }   // v92 полный доступ: остаёмся в приложении клиента
   // v39 (решение Арайлым 01.12): «Я: администратор» убрано, главный экран администратора: рабочее место финансиста
   if (!FIN.on) setTimeout(finOpen, 0);
@@ -5414,7 +5414,9 @@ function finOpen() {
 function finLeave() { FIN.on = false; document.body.classList.remove('fin'); $nav.hidden = false; finNavDraw(); finBackBar(); }
 async function finGo(tab, docId) {
   finLeave();
-  if (FIN.cur && FIN.cur !== '*' && FIN.cur !== CLIENT) await switchClient(FIN.cur);
+  // v260 (ошибка из «Макетов», Арайлым 18.12.2026): при смене клиента boot() рисует главную, а finEntry() ставил возврат в рабочее место,
+  // и «Открыть счета» у клиента «только счета» срабатывало со второго раза. Пока finGo сам меняет клиента, finEntry молчит.
+  if (FIN.cur && FIN.cur !== '*' && FIN.cur !== CLIENT) { FIN.going = true; try { await switchClient(FIN.cur); } finally { FIN.going = false; } }
   if (docId) return openDoc(docId);
   if (tab === 'sheets') return openSheets();
   go(tab || 'home');
