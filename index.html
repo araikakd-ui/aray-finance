@@ -5064,8 +5064,9 @@ async function invCfgSave() {
 // метка ЭАВР по статусу, фильтры и счётчики «Что требует внимания», короткие ИП и ТОО
 function invShort(n) { return String(n || '').replace(/Индивидуальный предприниматель/gi, 'ИП').replace(/Товарищество с ограниченной ответственностью/gi, 'ТОО').replace(/Акционерное общество/gi, 'АО').replace(/\s+/g, ' ').trim(); }
 function invEavrHas(r) { return r.kind === 'Счёт' || r.kind === 'АВР'; }
-function invEavrSt(r) { const t = String(r.eavr || '').toLowerCase().replace(/ё/g, 'е');
-  if (!t.trim()) return 'none'; if (/отклон|отозван|аннулир/.test(t)) return 'bad'; if (/подтвержд/.test(t)) return 'ok'; if (/бумажн/.test(t)) return 'paper'; return 'wait'; }
+function invEavrSt(r) { const t = String(r.eavr || '').toLowerCase().replace(/ё/g, 'е').trim();   // v261 статус по первому слову после номера
+  if (!t) return 'none'; const w = (t.replace(/^№\s*\S+\s*/, '').match(/^[а-яa-z]+/) || [''])[0];
+  if (/^(отклон|отозван|аннулир)/.test(w)) return 'bad'; if (/^подтвержд/.test(w)) return 'ok'; if (/^бумажн/.test(w)) return 'paper'; return 'wait'; }
 function invEavrOn(j) { return !!(j.monthly || (j.rows || []).some(r => r.eavr)); }
 function invEavrMark(r) { const st = invEavrSt(r), no = (String(r.eavr).match(/№\s*(\S+)/) || [])[1];
   const L = { none: ['b-wait', 'без ЭАВР'], wait: ['b-wait', 'ЭАВР ждёт покупателя'], ok: ['b-ok', 'ЭАВР подтверждён'], bad: ['b-bad', 'ЭАВР отклонён'], paper: ['', 'акт бумажный'] }[st];
@@ -5081,14 +5082,16 @@ function invAttn(j) {
   if (!L.length) return '';
   return `<h2>Что требует внимания</h2><div class="chips" style="margin-bottom:10px">${L.map(x => `<button class="chip" onclick="INVC.f='${x[0]}';INVC.lim=15;drawInvoices();const e=document.getElementById('invList');if(e)e.scrollIntoView()"><b>${c[x[0]]}</b>&nbsp;${x[1]}</button>`).join('')}</div>`; }
 function invSearch(j) {
-  const bs = []; (j.rows || []).forEach(r => { if (r.buyer && bs.indexOf(r.buyer) < 0) bs.push(r.buyer); }); bs.sort((a, b) => invShort(a).localeCompare(invShort(b), 'ru'));
+  const bm = {}; (j.rows || []).forEach(r => { const k = invBk(r); if (k && !bm[k]) bm[k] = invShort(r.buyer); });   // v261 один покупатель = один БИН
+  const bs = Object.keys(bm).sort((a, b) => bm[a].localeCompare(bm[b], 'ru'));
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="invQ" placeholder="Поиск: покупатель или номер" value="${esc(INVC.q || '')}" style="flex:2;min-width:180px">
-    <select id="invB" style="flex:1;min-width:160px" onchange="INVC.b=this.value;INVC.lim=15;invListRedraw()"><option value="">Все покупатели</option>${bs.map(b => `<option value="${esc(b)}"${b === INVC.b ? ' selected' : ''}>${esc(invShort(b))}</option>`).join('')}</select></div>`; }
+    <select id="invB" style="flex:1;min-width:160px" onchange="INVC.b=this.value;INVC.lim=15;invListRedraw()"><option value="">Все покупатели</option>${bs.map(b => `<option value="${esc(b)}"${b === INVC.b ? ' selected' : ''}>${esc(bm[b])}</option>`).join('')}</select></div>`; }
+function invBk(r) { const b = String(r.bin || '').replace(/\D/g, ''); return b ? b.padStart(12, '0') : invShort(r.buyer).toLowerCase(); }
 function invListRedraw() { const j = INVC.data, e = document.getElementById('invList'); if (!j || !e) return; e.innerHTML = invListHtml(j, j.rows.filter(r => invPass(r, INVC.f))); }
 const INV_MON = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 function invListHtml(j, rows) {
   const q = String(INVC.q || '').trim().toLowerCase();
-  rows = rows.filter(r => (!INVC.b || r.buyer === INVC.b) && (!q || (r.buyer + ' ' + invShort(r.buyer) + ' ' + r.n + ' ' + (r.bin || '')).toLowerCase().indexOf(q) >= 0));
+  rows = rows.filter(r => (!INVC.b || invBk(r) === INVC.b) && (!q || (r.buyer + ' ' + invShort(r.buyer) + ' ' + r.n + ' ' + (r.bin || '')).toLowerCase().indexOf(q) >= 0));
   if (!rows.length) return (j.rows || []).length ? '<div class="card muted">Ничего не найдено</div>' : '<div class="card">Документов пока нет. Их делают в боте EsepDos Документы.</div>';
   const lim = INVC.lim || 15, mk = r => { const m = String(r.date).match(/^\d{2}\.(\d{2})\.(\d{4})/); return m ? m[2] + '-' + m[1] : ''; }, tot = {};
   rows.forEach(r => { const k = mk(r), t = tot[k] = tot[k] || { n: 0, s: 0 }; t.n++; if (r.kind !== 'Доверенность') t.s += Number(r.sum) || 0; });
@@ -5104,10 +5107,12 @@ function invListHtml(j, rows) {
   return h; }
 (function () { const st = document.createElement('style'); st.textContent = `
   .inv-m { display:flex; justify-content:space-between; gap:8px; margin:14px 2px 6px; font-size:14px; }
-  .inv-r { background:var(--card,#fff); border:1px solid var(--line,#eee); border-radius:12px; padding:10px 12px; margin-bottom:6px; display:grid; grid-template-columns: 150px 1fr 130px; gap:4px 12px; align-items:center; }
-  .inv-r .inv-n { display:flex; flex-direction:column; } .inv-r .inv-s { text-align:right; white-space:nowrap; } .inv-r .inv-t { grid-column: 1 / 3; } .inv-r .inv-c { justify-content:flex-end; margin:0; }
+  .inv-r { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin-bottom:6px; display:grid; grid-template-columns: 175px minmax(140px,1fr) 115px auto auto; gap:4px 12px; align-items:center; }
+  .inv-r .inv-n { display:flex; flex-direction:column; line-height:1.25; } .inv-r .inv-b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .inv-r .inv-s { text-align:right; white-space:nowrap; }
+  .inv-r .inv-t { white-space:nowrap; } .inv-r .inv-c { justify-content:flex-end; margin:0; flex-wrap:nowrap; white-space:nowrap; }
+  @media (max-width: 1100px) and (min-width: 701px) { .inv-r { grid-template-columns: 160px minmax(120px,1fr) 110px auto; } .inv-r .inv-c { grid-column: 1 / 5; justify-content:flex-start; } }
   @media (max-width: 700px) { .inv-r { grid-template-columns: 1fr auto; } .inv-r .inv-n { flex-direction:row; gap:8px; align-items:baseline; } .inv-r .inv-b { grid-column: 1 / 2; grid-row: 2; } .inv-r .inv-s { grid-row: 1; grid-column: 2; }
-    .inv-r .inv-t { grid-column: 1 / 3; } .inv-r .inv-c { grid-column: 1 / 3; justify-content:flex-start; } }`; document.head.appendChild(st); })();
+    .inv-r .inv-b { white-space:normal; } .inv-r .inv-t { grid-column: 1 / 3; white-space:normal; } .inv-r .inv-c { grid-column: 1 / 3; justify-content:flex-start; } }`; document.head.appendChild(st); })();
 document.addEventListener('input', e => { if (e.target && e.target.id === 'invQ') { INVC.q = e.target.value; INVC.lim = 15; invListRedraw(); } });
 function invVatTop() {   // v128 порог НДС над документами; ответ сервера запоминается на клиента, чтобы не спрашивать при каждой перерисовке
   if (!ME.user.approver || TAB !== 'home' || document.getElementById('invVat')) return;
