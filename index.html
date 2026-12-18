@@ -5039,6 +5039,27 @@ async function invReconRun(pdf) {
   INVC.rb = bin; INVC.rf = (document.getElementById('rcF') || {}).value || ''; INVC.rt = (document.getElementById('rcT') || {}).value || '';   // Документы 06.12.2026: после «Посчитать» выбор не сбрасывается
   try { const r = await api('invRecon', { bin, from, to, pdf: !!pdf }); if (pdf) b64save(r, 'application/pdf'); else { INVC.rc = r; drawInvoices(); } } catch (e) { toast(e.message); }
 }
+// v258 (решение Арайлым 18.12.2026): настройки клиента Документов, только руководителю EsepDos
+async function invCfgOpen() {
+  loading('Загружаю настройки…'); let j;
+  try { j = await api('docsCfgGet'); } catch (e) { toast(e.message); return drawInvoices(); }
+  const f = (it, gi, ii) => { const id = 'cf' + gi + '_' + ii;
+    if (it.yn) return `<label class="row" style="padding:6px 0"><span>${esc(it.key)}</span><select id="${id}" data-k="${esc(it.key)}" data-o="${esc(it.value)}" style="width:auto"><option value=""${/^да$/i.test(it.value) || /^нет$/i.test(it.value) ? '' : ' selected'}>не задано</option><option value="да"${/^да$/i.test(it.value) ? ' selected' : ''}>да</option><option value="нет"${/^нет$/i.test(it.value) ? ' selected' : ''}>нет</option></select></label>`;
+    return `<div style="padding:4px 0"><div class="muted" style="font-size:12.5px">${esc(it.key)}</div><input id="${id}" data-k="${esc(it.key)}" data-o="${esc(it.value)}" value="${esc(it.value)}" style="width:100%"></div>`; };
+  $app.innerHTML = `<button class="chip" onclick="drawInvoices()">‹ Назад</button><h1>Настройки: ${esc(j.client)}</h1>
+    <div class="muted" style="font-size:13px;margin-bottom:8px">Видите только вы. Меняйте и нажмите «Сохранить». Каждое изменение записывается в журнал. Номера документов не уменьшайте: номера повторятся.</div>` +
+    j.groups.map((g, gi) => `<h2>${esc(g.name)}</h2><div class="card">${g.items.map((it, ii) => f(it, gi, ii)).join('')}</div>`).join('') +
+    `<div class="chips" style="margin:10px 0"><button class="chip on" onclick="invCfgSave()">Сохранить</button><button class="chip" onclick="drawInvoices()">Отмена</button></div>` +
+    (j.log.length ? `<h2>Последние изменения</h2><div class="card">${j.log.map(r => `<div style="padding:3px 0;font-size:13px">${esc(r[0])} · ${esc(r[1])}: <b>${esc(r[2])}</b> «${esc(r[3])}» → «${esc(r[4])}»</div>`).join('')}</div>` : '');
+  window.scrollTo(0, 0);
+}
+async function invCfgSave() {
+  const ch = {}; let down = '';
+  document.querySelectorAll('[data-k]').forEach(el => { const v = el.value.trim(); if (v !== el.dataset.o) { ch[el.dataset.k] = v; if (/^Последний номер/.test(el.dataset.k) && Number(v) < Number(el.dataset.o)) down = el.dataset.k; } });
+  if (!Object.keys(ch).length) return toast('Ничего не изменилось');
+  if (down && !confirm('«' + down + '» меньше прежнего: номера документов могут повториться. Сохранить?')) return;
+  try { const r = await api('docsCfgSet', { changes: ch }); toast('Сохранено: ' + r.saved); INVC.data = null; renderInvoices(); } catch (e) { toast(e.message); }
+}
 function invVatTop() {   // v128 порог НДС над документами; ответ сервера запоминается на клиента, чтобы не спрашивать при каждой перерисовке
   if (!ME.user.approver || TAB !== 'home' || document.getElementById('invVat')) return;
   const code = ME.client.code, put = h => { if (h && ME.client.code === code && !document.getElementById('invVat')) $app.insertAdjacentHTML('afterbegin', `<div id="invVat" style="margin-bottom:2px">${h}</div>`); };
@@ -5054,7 +5075,7 @@ function drawInvoices() {
   const kpi = `<div class="fin-k"><div><b>${money(T.issued)}</b><span class="muted">выставлено</span></div><div><b style="color:var(--ok)">${money(T.paid)}</b><span class="muted">оплачено</span></div><div><b style="color:${T.debt > 0 ? 'var(--bad)' : 'var(--ok)'}">${money(T.debt)}</b><span class="muted">долг покупателей</span></div><div><b>${j.rows.length}</b><span class="muted">документов</span></div></div>`;
   const deb = (j.debtors || []).length ? `<h2>Кто должен</h2><div class="card">${j.debtors.map(d => `<div class="row" style="padding:4px 0"><span>${esc(d.buyer)} <span class="muted" style="font-size:12px">· ${d.n} док., с ${esc(d.oldest)}</span></span><b style="color:var(--bad)">${money(d.sum)}</b></div>`).join('')}</div>` : '';
   const tools = `<div class="chips" style="margin:6px 0 10px"><button class="chip ${INVC.f === 'all' ? 'on' : ''}" onclick="INVC.f='all';drawInvoices()">Все</button><button class="chip ${INVC.f === 'unpaid' ? 'on' : ''}" onclick="INVC.f='unpaid';drawInvoices()">Не оплачены</button>
-    <button class="chip" onclick="invExcel()">📥 Скачать в Excel</button><label class="chip" style="cursor:pointer">🏦 Загрузить выписку<input type="file" accept=".xlsx,.pdf" hidden onchange="invStatementUp(this)"></label></div>`;
+    <button class="chip" onclick="invExcel()">📥 Скачать в Excel</button>${ME.user.admin && !ME.user.fin && !ME.user.viewAs ? '<button class="chip" onclick="invCfgOpen()">⚙️ Настройки</button>' : ''}<label class="chip" style="cursor:pointer">🏦 Загрузить выписку<input type="file" accept=".xlsx,.pdf" hidden onchange="invStatementUp(this)"></label></div>`;
   const today = new Date().toISOString().slice(0, 10), y0 = today.slice(0, 4) + '-01-01';
   const rc = j.monthly ? `<h2>Акт сверки</h2><div class="card"><select id="rcB"><option value="">Покупатель…</option>${(j.buyerList || []).map(b => `<option value="${esc(b.bin)}"${b.bin === INVC.rb ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
     <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><input id="rcF" type="date" value="${INVC.rf || y0}" style="flex:1;min-width:140px"><input id="rcT" type="date" value="${INVC.rt || today}" style="flex:1;min-width:140px"></div>
