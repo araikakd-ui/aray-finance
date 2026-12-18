@@ -5162,6 +5162,7 @@ function invNavSync() {
   if (!el) document.body.insertAdjacentHTML('beforeend', `<nav id="invNav">${h}</nav>`); else el.innerHTML = h; }
 function invMore() {
   $app.innerHTML = invBack() + `<h1>Ещё</h1><div class="card">${[['📦 Товары и услуги', 'invGoodsOpen()'], ['💳 Тариф', 'invPlanOpen()'], ['💬 Вопрос бухгалтеру', "invAskOpen('ask')"], ['✏️ Попросить изменить реквизиты', "invAskOpen('req')"], ['📥 Excel всех документов', 'invExcel()']]
+    .concat(typeof partGo === 'function' ? [['📊 EsepDos Финансы' + (partList().includes('fin') ? '' : ' · подключить'), "partGo('fin')"]] : [])
     .concat(invBoss() ? [['⚙️ Настройки клиента', 'invCfgOpen()']] : []).map(x => `<div class="row" style="padding:10px 0;cursor:pointer;border-bottom:1px solid var(--line)" onclick="${x[1]}"><span>${x[0]}</span><span class="muted">›</span></div>`).join('')}</div>`;
   window.scrollTo(0, 0); }
 function invBack() { return '<button class="chip" onclick="drawInvoices()">‹ Назад</button>'; }
