@@ -8688,6 +8688,8 @@ function partBar() {
     m.insertAdjacentHTML('beforeend', `<button class="chip" style="display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px" onclick="partGo('${o}')">${o === 'buh' ? '📑' : '📊'} ${partName(o)}${has ? '' : ' <span class="muted" style="font-size:12px">· подключить</span>'}</button>`); }; }
 // выход с рабочего места к клиенту «только счета», который уже выбран (без смены клиента): меню учёта не показываем, у кабинета своё
 { const _fd = finDraw; finDraw = function (...a) { const r = _fd.apply(this, a); if (typeof invNavSync === 'function') invNavSync(); const h = $app.querySelector('.fin-hd'); if (h && !h.querySelector('.part-sw') && !matchMedia('(min-width:1000px)').matches) {   /* v269: на компьютере переключатель только в меню слева */ const x = partSwHtml(); if (x) h.insertAdjacentHTML('afterbegin', `<div class="part-row">${x}</div>`); } return r; }; }
+// v270 переключатель частей сверху в кабинете «только счета», если у человека обе части
+{ const _di = drawInvoices; drawInvoices = function (...a) { const r = _di.apply(this, a); const put = () => { if (FIN && FIN.on) return; if ([...document.querySelectorAll('.part-sw')].some(e => e.offsetParent)) return; const h = partSwHtml(); if (h && $app.firstElementChild) $app.insertAdjacentHTML('afterbegin', `<div class="part-row inv-part">${h}</div>`); }; if (r && r.then) r.then(put); else put(); return r; }; }
 { const _fl = finLeave; finLeave = function (...a) { const r = _fl.apply(this, a); if (ME && ME.client && ME.client.mode === 'invoices') $nav.hidden = true; return r; }; }
 (function () { const st = document.createElement('style'); st.textContent = `
   .part-sw { display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:2px; gap:2px; background:var(--bg); }
@@ -8698,6 +8700,7 @@ function partBar() {
   #finBack .part-row { width:100%; margin-bottom:6px; } #finBack { flex-wrap:wrap; }
   @media (max-width:999px) { #partNav { display:none; } } @media (min-width:1000px) { .fin-hd > .part-row { display:none !important; } }   /* на телефоне меню рабочего места внизу: переключатель в шапке экрана */
   .fin-hd .part-row { margin-bottom:8px; }
+  .inv-part { margin:0 0 10px; } .inv-part .part-sw { display:flex; } .inv-part .part-sw .ps { flex:1; }
 `; document.head.appendChild(st); })();
 { const _dh = drawHome; drawHome = function (...a) { const r = _dh.apply(this, a); finEntry(); chatEntry(); homeExtraEntry(); return r; }; }
 
