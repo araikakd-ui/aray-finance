@@ -16412,8 +16412,11 @@ const st = document.createElement('style'); st.textContent = `
   // стол сотрудника (решение Арайлым 19.12.2026, тест): «Главное» из двух блоков: что сделать сегодня и касса за сегодня
   const dm = d => d ? String(d).slice(8, 10) + '.' + String(d).slice(5, 7) : '', S = a => (a || []).reduce((x, y) => x + (y.sum || 0), 0);
   const dueDm = d => { d = String(d || ''); return /^\d{2}\.\d{2}\.\d{4}$/.test(d) ? d.slice(0, 5) : /^\d{4}-/.test(d) ? dm(d) : d; };
-  function todoHtml() { const t = typeof TODAY !== 'undefined' && TODAY ? TODAY : null, R = [];
-    if (!t) return '<div class="muted">Проверяю…</div>';
+  const TD = { busy: false, fail: false, at: 0 };
+  function tdLoad() { if (TD.busy || TD.fail || Date.now() - TD.at < 20000) return; TD.busy = true; TD.at = Date.now();
+    api('today', {}).then(r => { if (!TODAY) TODAY = r; }).catch(() => { TD.fail = true; }).finally(() => { TD.busy = false; const e = document.getElementById('empLite'); if (e) e.dataset.h = ''; later(); }); }
+  function todoHtml() { let t = typeof TODAY !== 'undefined' && TODAY ? TODAY : null; const R = [];
+    if (!t) { tdLoad(); if (!TD.fail) return '<div class="muted">Проверяю…</div>'; t = { tasks: [], questions: [], today: ymd(new Date()) }; }
     const tk = (t.tasks || []).filter(x => !x.done), w = ((LASTSUM || {}).counts || {})['На проверке'] || 0, rej = ((LASTSUM || {}).counts || {})['Отклонён'] || 0, q = (t.questions || []).filter(x => !qAnswered(x)).length + (CHATN || 0);
     const iso = d => { d = String(d || ''); return /^\d{2}\.\d{2}\.\d{4}$/.test(d) ? d.slice(6) + '-' + d.slice(3, 5) + '-' + d.slice(0, 2) : d.slice(0, 10); }, today = t.today || ymd(new Date());
     const due = tk.map(x => x.due).filter(Boolean).sort((a, b) => iso(a) < iso(b) ? -1 : 1)[0] || '', late = due && iso(due) < today;
@@ -16428,7 +16431,7 @@ const st = document.createElement('style'); st.textContent = `
   function bnLoad() { const d = (CASH && CASH.today) || ''; if (BN.busy || (BN.d === d && Date.now() - BN.at < 120000)) return; BN.busy = true; BN.d = d;
     Promise.all([api('income', { period: 'today' }).catch(e => ({ err: e.message })), api('dayVisits', { date: d }).catch(e => ({ err: e.message }))]).then(([inc, vis]) => {
       BN.err = inc && inc.err ? 'Altegio не ответил' : ''; BN.sum = inc && !inc.err ? (inc.items || []).filter(x => x.kind !== 'cash').reduce((a, x) => a + (+x.sum || 0), 0) : null;
-      BN.un = vis && !vis.err && typeof baccTot === 'function' ? baccTot(vis).un || 0 : 0; }).finally(() => { BN.busy = false; BN.at = Date.now(); const e = document.getElementById('empLite'); if (e) e.dataset.h = ''; try { later(); } catch (x) { } }); }
+      BN.un = vis && !vis.err && typeof baccTot === 'function' ? baccTot(vis).un || 0 : 0; }).finally(() => { BN.busy = false; BN.at = Date.now(); const e = document.getElementById('empLite'); if (e) e.dataset.h = ''; try { sync(); } catch (x) { } }); }
   function bnRow() { if (typeof ALT !== 'function' || !ALT() || (window.ekBnOn && !ekBnOn())) return ''; bnLoad();
     const v = BN.sum === null ? (BN.err ? '<span class="muted">нет ответа</span>' : '<span class="muted">считаю…</span>') : (BN.sum ? '+' + tg0(BN.sum) : tg0(0));
     return `<button type="button" class="ol-kv ek-bn" data-ec="bn"><span>Безнал за день${BN.un ? ` <em class="ek-bn-n" title="не отмечены по счетам">${BN.un}</em>` : ''}</span><b>${v} <i aria-hidden="true">›</i></b></button>`; }
@@ -16463,7 +16466,7 @@ const st = document.createElement('style'); st.textContent = `
       else if (k === 'rcgo') { const v = document.getElementById('ekRcSum').value, i = document.getElementById('cashSum'), sb = document.getElementById('cashSave'); if (!i || !sb) return; i.value = v; sb.click(); el.dataset.h = ''; } }); }
   setInterval(() => { if (document.body.classList.contains('emp-lite')) later(); }, 3000);
   window.olRepK = window.olRepK || ''; window.olDocsK = '';
-  let q = 0; const later = () => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; try { sync(); } catch (e) { console.error(e); } }); };
+  let q = 0; const later = () => { if (q) return; q = 1; const run = () => { if (!q) return; q = 0; try { sync(); } catch (e) { console.error(e); } }; requestAnimationFrame(run); setTimeout(run, 150); };
   new MutationObserver(later).observe(document.body, { childList: true }); new MutationObserver(later).observe(document.getElementById('app'), { childList: true }); new MutationObserver(later).observe($nav, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', later);
   setInterval(() => { try { if (document.body.classList.contains('own-side')) dupHide(); } catch (e) { } }, 700);
@@ -16600,7 +16603,7 @@ const st = document.createElement('style'); st.textContent = `
   { const _fd3 = finDraw; finDraw = function (...a) { const r = _fd3.apply(this, a); try { phoneSecs(); } catch (e) { console.error(e); } return r; }; }
   // «Главное»: «Связь с руководителем», «Просмотр как руководитель» (и в «Администрировании»)
   { const _sd = s1Def; s1Def = function (d) { const L = _sd.apply(this, arguments); try { return L.map(s => { if (s[0] === 'glav') return [s[0], s[1], s[2].map(g => [g[0] === 'Связь с клиентом' ? 'Связь с руководителем' : g[0], g[1].map(l => l[1] === 'finViewOwner()' ? ['Просмотр как руководитель'].concat(l.slice(1)) : l)])];
-        if (s[0] === 'adm') return [s[0], s[1], s[2].map((g, i) => i === 0 && !g[1].some(l => l[1] === 'finViewOwner()') ? [g[0], g[1].concat([['Просмотр как руководитель', 'finViewOwner()', '', 'act']])] : g)]; return s; }); } catch (e) { return L; } }; }
+        if (s[0] === 'adm') { const has = s[2].some(g => g[1].some(l => l[1] === 'finViewOwner()' || /^(Как видит собственник|Режим: Я руководитель|Просмотр как руководитель)$/.test(l[0]))); return [s[0], s[1], s[2].map((g, i) => i === 0 && !has ? [g[0], g[1].concat([['Просмотр как руководитель', 'finViewOwner()', '', 'act']])] : g)]; } return s; }); } catch (e) { return L; } }; }
   // значки у новых пунктов: берём у прежних «Отчёты» и «Документы»
   { const _nd = finNavDraw; finNavDraw = function () { const r = _nd.apply(this, arguments); try { document.querySelectorAll('#finNav .ekm-ic').forEach(s => { const k = s.dataset.ic, I = typeof EKF_IC !== 'undefined' ? EKF_IC : {}; s.outerHTML = I[k] || I.doc || ''; }); } catch (e) { } return r; }; }
   const st = document.createElement('style'); st.textContent = `
@@ -16637,7 +16640,7 @@ const st = document.createElement('style'); st.textContent = `
     setTitle(c.t);
     // Ж4: «Администрирование» внизу меню выделяется, когда открыто
     document.querySelectorAll('#finNav .ek-foot button').forEach(b => { const on = c.k === 'adm' && /s1Sec\('adm'/.test(b.getAttribute('onclick') || ''); b.classList.toggle('ekm-cur', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-  let q = 0; const later = () => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; try { fix(); } catch (e) { console.error(e); } }); };
+  let q = 0; const later = () => { if (q) return; q = 1; const run = () => { if (!q) return; q = 0; try { fix(); } catch (e) { console.error(e); } }; requestAnimationFrame(run); setTimeout(run, 150); };
   { const _fd = finDraw; finDraw = function (...a) { const r = _fd.apply(this, a); later(); return r; }; }
   new MutationObserver(later).observe(document.getElementById('app'), { childList: true });
   { const tt = document.querySelector('title'); if (tt) new MutationObserver(later).observe(tt, { childList: true }); }
