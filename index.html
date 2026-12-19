@@ -16210,6 +16210,17 @@ const st = document.createElement('style'); st.textContent = `
         if (keep.length < M.length) { REP.months = REP.months.filter(x => keep.includes(x)); if (!keep.includes(PFROM)) PFROM = keep[0]; if (!keep.includes(PTO)) PTO = REP.factTo && keep.includes(REP.factTo) ? REP.factTo : keep[keep.length - 1]; } } } catch (e) { } return _dv.apply(this, arguments); }; }
 })();
 </script>
+<script>/* buh45o3: строка «Безнал» в «Доступах» (решение Арайлым 19.12.2026, тест): без неё сотрудник безнал не видит и не отмечает */
+(function () {
+  // пока сервер не знает строку «bnal» (ключа нет в карте прав), безнал идёт по старой строке «Клиенты и оплаты за день»
+  const on = window.ekBnOn = () => { if (typeof accOn !== 'function' || typeof accMine !== 'function' || !accMine()) return true; return 'bnal' in (ME.user.acc || {}) ? accOn('bnal') : accOn('clients'); };
+  try { ['Администратор', 'Кассир'].forEach(n => { const f = ACC_P[n]; if (f) ACC_P[n] = L => { const r = f(L), i = r.indexOf('cashout'); if (r.indexOf('bnal') < 0) r.splice(i >= 0 ? i + 1 : r.length, 0, 'bnal'); return r; }; }); } catch (e) { }
+  if (typeof baccCan === 'function') { const _c = baccCan; baccCan = function () { return on() && _c.apply(this, arguments); }; }
+  if (typeof baccLine === 'function') { const _l = baccLine; baccLine = function () { return on() ? _l.apply(this, arguments) : ''; }; }
+  // в закрытии смены ссылка «Отметить в «Клиентах за день»» без строки не нужна
+  setInterval(() => { try { if (!on() && typeof TAB !== 'undefined' && TAB === 'close') $app.querySelectorAll('a[onclick^="dcVisits"]').forEach(a => a.parentElement.remove()); } catch (e) { } }, 700);
+})();
+</script>
 <script>/* buh45o: лёгкая «Сводка» собственника по макету (поручение Главной по «да» Арайлым 19.12.2026, тест) */
 (function () { if (typeof drawHome !== 'function' || typeof OWN === 'undefined') return;
   const L = { s: null, tax: undefined, cal: undefined, code: '' };
@@ -16412,17 +16423,27 @@ const st = document.createElement('style'); st.textContent = `
     if (q) R.push(['ask', 'Вопросы финансиста', 'ответить', q]);
     if (!R.length) return '<div class="ol-ok">Всё сделано ✓</div>';
     return R.map(([k, a, b, n]) => `<button type="button" class="ol-row ol-lk ek-td" data-et="${k}"><span class="ek-td-t"><b>${esc(a)}</b><span class="muted">${b}</span></span><span class="ol-nb">${n}</span><i aria-hidden="true">›</i></button>`).join(''); }
+  // Ж9: безнал за день у фирмы с Altegio: сумма оплат не наличными (как в закрытии смены) и сколько оплат ещё не отмечено по счетам
+  const BN = { d: '', at: 0, sum: null, un: 0, err: '', busy: false };
+  function bnLoad() { const d = (CASH && CASH.today) || ''; if (BN.busy || (BN.d === d && Date.now() - BN.at < 120000)) return; BN.busy = true; BN.d = d;
+    Promise.all([api('income', { period: 'today' }).catch(e => ({ err: e.message })), api('dayVisits', { date: d }).catch(e => ({ err: e.message }))]).then(([inc, vis]) => {
+      BN.err = inc && inc.err ? 'Altegio не ответил' : ''; BN.sum = inc && !inc.err ? (inc.items || []).filter(x => x.kind !== 'cash').reduce((a, x) => a + (+x.sum || 0), 0) : null;
+      BN.un = vis && !vis.err && typeof baccTot === 'function' ? baccTot(vis).un || 0 : 0; }).finally(() => { BN.busy = false; BN.at = Date.now(); const e = document.getElementById('empLite'); if (e) e.dataset.h = ''; try { later(); } catch (x) { } }); }
+  function bnRow() { if (typeof ALT !== 'function' || !ALT() || (window.ekBnOn && !ekBnOn())) return ''; bnLoad();
+    const v = BN.sum === null ? (BN.err ? '<span class="muted">нет ответа</span>' : '<span class="muted">считаю…</span>') : (BN.sum ? '+' + tg0(BN.sum) : tg0(0));
+    return `<button type="button" class="ol-kv ek-bn" data-ec="bn"><span>Безнал за день${BN.un ? ` <em class="ek-bn-n" title="не отмечены по счетам">${BN.un}</em>` : ''}</span><b>${v} <i aria-hidden="true">›</i></b></button>`; }
   function cashBox() { const c = typeof CASH !== 'undefined' ? CASH : null;
     if (!c) return '<div class="muted">Считаю…</div>';
     const btn = (k, t, cls) => `<button type="button" class="btn ${cls || 'sec'}" data-ec="${k}">${t}</button>`;
-    if (c.first) return `<div class="muted ek-cs-1">Касса начнёт считаться после первого подсчёта у руководителя.</div><div class="ek-cs-b">${btn('exp', '+ Расход')}${btn('pay', '+ Зарплата / аванс')}${can('log') ? btn('log', 'Журнал') : ''}</div>`;
+    if (c.first) return `<div class="muted ek-cs-1">Касса начнёт считаться после первого подсчёта у руководителя.</div><div class="ek-cs-b">${btn('exp', '+ Расход')}${can('pay') ? btn('pay', '+ Зарплата / аванс') : ''}${can('log') ? btn('log', 'Журнал') : ''}</div>`;
     const inc = (c.revenue || 0) + S(c.putIn), out = S(c.expenses) + S(c.taken) + S(c.gave), last = c.last || {};
     const row = (a, b, cls) => `<div class="ol-kv${cls ? ' ' + cls : ''}"><span>${a}</span><b>${b}</b></div>`;
     let h = row(c.from === c.today || last.date === c.today ? 'Было утром' : 'Было ' + dm(last.date || c.from), tg0(last.sum)) + row('Пришло наличными', inc ? '+' + tg0(inc) : tg0(0), inc ? 'ekc-in' : '') + row('Расходы', out ? '−' + tg0(out) : tg0(0), out ? 'ekc-out' : '');
+    h += bnRow();
     if (c.expected !== null) h += row('Должно быть в кассе', tg0(c.expected), 'ek-tot');
     if (c.counted) { const d = c.expected === null ? null : c.counted.sum - c.expected; h += `<div class="muted ek-cs-1">Посчитано в ${esc(String(c.counted.at).slice(-5))}: ${tg0(c.counted.sum)}${d === null ? '' : Math.abs(d) < 1000 ? ' · <span class="under">сходится ✓</span>' : ` · <span class="over">${d < 0 ? 'не хватает ' + tg0(-d) : 'лишние ' + tg0(d)}</span>`}</div>`; }
     h += `<div class="ek-rc" id="ekRc" hidden><input id="ekRcSum" inputmode="numeric" placeholder="Сколько в кассе, тг" aria-label="Сколько в кассе, тг"><button type="button" class="btn" data-ec="rcgo">Проверить</button></div>`;
-    h += `<div class="ek-cs-b">${btn('exp', '+ Расход')}${btn('pay', '+ Зарплата / аванс')}${btn('rc', 'Пересчитать')}${can('log') ? btn('log', 'Журнал') : ''}</div>${btn('close', 'Закрыть смену', 'ek-close')}`;
+    h += `<div class="ek-cs-b">${btn('exp', '+ Расход')}${can('pay') ? btn('pay', '+ Зарплата / аванс') : ''}${btn('rc', 'Пересчитать')}${can('log') ? btn('log', 'Журнал') : ''}</div>${btn('close', 'Закрыть смену', 'ek-close')}`;
     return h; }
   function empHome() { const on = EMP() && TAB === 'home' && !CUR, el0 = document.getElementById('empLite');
     document.body.classList.toggle('emp-lite', on); if (!on) { if (el0) el0.remove(); return; }
@@ -16436,6 +16457,7 @@ const st = document.createElement('style'); st.textContent = `
     if (rcOpen) { const r = document.getElementById('ekRc'); if (r) { r.hidden = false; document.getElementById('ekRcSum').value = rcVal; const pb = el.querySelector('[data-ec="rc"]'); if (pb) pb.hidden = true; } }
     el.querySelectorAll('[data-et]').forEach(b => b.onclick = () => { const k = b.dataset.et; if (k === 'docs') { const rej = ((LASTSUM || {}).counts || {})['Отклонён'] || 0; DOCFILTER = rej ? 'Отклонён' : 'На проверке'; goFrom('docs'); } else if (k === 'ask' && CHATN && !(TODAY.questions || []).some(x => !qAnswered(x))) { CHATN = 0; openChatOwner(); } else goFrom('ask'); });
     el.querySelectorAll('[data-ec]').forEach(b => b.onclick = () => { const k = b.dataset.ec;
+      if (k === 'bn') { if (typeof dcVisits === 'function') dcVisits((CASH && CASH.today) || ymd(new Date())); return; }
       if (k === 'exp') goFrom('exp'); else if (k === 'pay') goFrom('pay'); else if (k === 'log') goFrom('daylog'); else if (k === 'close') goFrom('close');
       else if (k === 'rc') { const r = document.getElementById('ekRc'); r.hidden = false; b.hidden = true; document.getElementById('ekRcSum').focus(); }
       else if (k === 'rcgo') { const v = document.getElementById('ekRcSum').value, i = document.getElementById('cashSum'), sb = document.getElementById('cashSave'); if (!i || !sb) return; i.value = v; sb.click(); el.dataset.h = ''; } }); }
@@ -16451,6 +16473,9 @@ const st = document.createElement('style'); st.textContent = `
   // «Сводка» у собственника называется «Главное»; «Компания» уходит в «Администрирование»
   const st = document.createElement('style'); st.textContent = `
   #olSide, #olHd, #nav .ol-more { display: none; }
+  #empLite button.ol-kv.ek-bn { width: 100%; min-height: 44px; align-items: center; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+  #empLite .ek-bn b i { font-style: normal; color: var(--muted, #888); margin-left: 2px; }
+  #empLite .ek-bn-n { font-style: normal; display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--accent, #e8774a); color: #fff; font-size: 11px; line-height: 18px; text-align: center; font-weight: 600; }
   body.own-side:not(.emp-side) #app [data-gk="tab:pl"], body.own-side:not(.emp-side) #app [data-gk="tab:cf"] { display: none !important; }
   body.own-side:not(.emp-side) #app .chips.seg.ol-dupseg { display: none !important; }
   body.own-side:not(.emp-side) #cTiles .ctile.ol-duptile { display: none !important; }
