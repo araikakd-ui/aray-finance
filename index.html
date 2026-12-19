@@ -16194,6 +16194,22 @@ const st = document.createElement('style'); st.textContent = `
     if (kind !== 'cat') { const T = kind === 'acc' ? document.querySelector('#app .fin-piv table') : [...document.querySelectorAll('#app table')].find(t => t.rows.length); if (T && !T.dataset.ekx) { T.dataset.ekx = '1'; extra(kind, T); } } }); }).observe(document.getElementById('app'), { childList: true, subtree: true });
 })();
 </script>
+<script>/* buh45o2: строки календаря для собственника (С2, С7) и годы в отчётах (С1), поручение Главной по «да» Арайлым 19.12.2026, тест */
+(function () {
+  const dt = v => { const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(v || ''); return m ? new Date(+m[3], m[2] - 1, +m[1]) : null; };
+  const tidy = t => String(t || '').split(' · ')[0].replace(/\s*\(тест\)/, '').trim();
+  const noWho = w => !w || /^без контрагента$/i.test(String(w).trim());
+  // прошедшие и не отмеченные платежи: работа финансиста, собственнику не показываем
+  window.olCalRows = c => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); return (c && c.rows || []).filter(r => { const d = dt(r.date); return !d || d >= t0; }); };
+  // имя: контрагент; без контрагента: статья (не сырое назначение из выписки)
+  window.olCalName = r => noWho(r.who) ? (r.cat || tidy(r.what) || 'Платёж') : tidy(r.who);
+  window.olCalNote = r => { const nm = olCalName(r); return r.cat && r.cat !== nm ? r.cat : ''; };
+  // С1: в отчётах только годы с данными подряд: месяц, отделённый от остальных больше чем на год, считаем ошибкой даты
+  if (typeof drawRepView === 'function') { const _dv = drawRepView; drawRepView = function () { try { if (REP && REP.months && REP.months.length > 1) { const M = REP.months.slice().sort(), k = x => { const [y, m] = x.split('-').map(Number); return y * 12 + m; };
+        let i = M.length - 1; while (i > 0 && k(M[i]) - k(M[i - 1]) <= 12) i--; const keep = M.slice(i);
+        if (keep.length < M.length) { REP.months = REP.months.filter(x => keep.includes(x)); if (!keep.includes(PFROM)) PFROM = keep[0]; if (!keep.includes(PTO)) PTO = REP.factTo && keep.includes(REP.factTo) ? REP.factTo : keep[keep.length - 1]; } } } catch (e) { } return _dv.apply(this, arguments); }; }
+})();
+</script>
 <script>/* buh45o: лёгкая «Сводка» собственника по макету (поручение Главной по «да» Арайлым 19.12.2026, тест) */
 (function () { if (typeof drawHome !== 'function' || typeof OWN === 'undefined') return;
   const L = { s: null, tax: undefined, cal: undefined, code: '' };
@@ -16217,8 +16233,7 @@ const st = document.createElement('style'); st.textContent = `
     else if (c.minus) h = `<div class="ol-line bad">Может не хватить ${esc(String(c.minus.date).slice(0, 5))}: остаток уйдёт в минус на <b>${n(Math.abs(c.minus.sum))}</b>.</div>`;
     else if (c.low) h = `<div class="ol-line">${c.until ? 'Хватает до ' + esc(String(c.until).slice(0, 5)) + '. ' : 'Хватает. '}Самый низкий остаток <b class="ol-nw">${n(c.low.sum)}</b> будет ${esc(String(c.low.date).slice(0, 5))}.</div>`;
     else h = '<div class="ol-sub">Платежей в календаре на месяц вперёд нет.</div>';
-    if (c && c.rows) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dt = v => { const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(v || ''); return m ? new Date(+m[3], m[2] - 1, +m[1]) : null; };
-      const nx = c.rows.filter(r => r.sum < 0 && dt(r.date) >= t0).slice(0, 2).map(r => esc(String(r.date).slice(0, 5)) + ' ' + esc(String(r.what || r.who || '').split(' · ')[0].replace(/\s*\(тест\)/, '').replace(/ за [а-яё]+(\s+\d{4})?$/i, '').toLowerCase()) + ' <span class="ol-nw">−' + n(-r.sum) + '</span>');
+    if (c && c.rows) { const nx = olCalRows(c).filter(r => r.sum < 0).slice(0, 2).map(r => esc(String(r.date).slice(0, 5)) + ' ' + esc(olCalName(r)) + ' <span class="ol-nw">−' + n(-r.sum) + '</span>');
       if (nx.length) h += `<div class="ol-sub ol-dk" style="margin-top:8px">Ближайшие платежи: ${nx.join(', ')}.</div>`; }
     return `<section class="card ol-b" aria-labelledby="olH2"><h2 id="olH2">Хватит ли денег</h2>${h}<button type="button" class="ol-row ol-lk" data-ol="cal"><span>Платёжный календарь</span><i aria-hidden="true">›</i></button></section>`; }
   function bMonth() { const R = OWN.rep; let h = '<div class="muted">Считаю…</div>';
@@ -16272,8 +16287,8 @@ const st = document.createElement('style'); st.textContent = `
       if (F.length) fixed = `<section class="card ol-b"><h2>Обязательные платежи</h2><div class="ol-sub">Постоянные расходы за ${esc(MONTHS[+m.slice(5) - 1].toLowerCase())}: их платить каждый месяц.</div>${F.slice(0, 8).map(q => `<div class="ol-kv"><span>${esc(q[0])}</span><b>${n(q[1])}</b></div>`).join('')}<div class="ol-kv ol-pr"><span>Всего в месяц</span><b>${n(F.reduce((s, q) => s + q[1], 0))}</b></div></section>`; } catch (e) { }
     let pay = ''; try { pay = typeof payCardHtml === 'function' ? payCardHtml(R) : ''; } catch (e) { }
     const s = L.s || {}, docs = `<section class="card ol-b"><h2>Документы за месяц</h2><div class="ol-kv"><span>Утверждено</span><b>${n(s.approved)}</b></div><div class="ol-kv"><span>Ждут проверки</span><b>${n(s.pending)}</b></div><button type="button" class="ol-row ol-lk" data-olr="docs"><span>Все документы</span><i aria-hidden="true">›</i></button></section>`;
-    const c = L.cal, cal = c && c.rows && c.rows.length ? `<section class="card ol-b" id="olCal"><h2>Платёжный календарь</h2><div class="ol-sub" style="margin:0 0 6px">${c.bal ? `От остатка ${n(c.bal.sum)} по выписке на ${esc(String(c.bal.at).slice(0, 5))}, на месяц вперёд.` : ''}</div>${c.rows.map(r => `<div class="ol-crow"><span class="ol-cd">${esc(String(r.date).slice(0, 5))}</span><span class="ol-cw">${esc(r.who || r.what || '')}<small>${esc([r.what && r.who ? r.what : '', r.st].filter(Boolean).join(' · '))}</small></span><b class="${r.sum < 0 ? 'bad' : 'ok'}">${r.sum < 0 ? '−' : '+'}${n(Math.abs(r.sum))}</b>${r.after != null ? `<small class="ol-ca">после ${n(r.after)}</small>` : ''}</div>`).join('')}</section>` : '';
-    const x = document.createElement('div'); x.id = 'olRep'; x.innerHTML = `<h2 class="ol-rh">Ещё для собственника</h2>${cal}${fixed}${pay ? `<div class="ol-pay">${pay}</div>` : ''}${docs}<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-olx="pl">ОПиУ в Excel</button><button type="button" class="chip" data-olx="dds">ДДС в Excel</button></div>`;
+    const c = L.cal, cal = c && c.rows && c.rows.length ? `<section class="card ol-b" id="olCal"><h2>Платёжный календарь</h2><div class="ol-sub" style="margin:0 0 6px">${c.bal ? `От остатка ${n(c.bal.sum)} по выписке на ${esc(String(c.bal.at).slice(0, 5))}, на месяц вперёд.` : ''}</div>${olCalRows(c).map(r => `<div class="ol-crow"><span class="ol-cd">${esc(String(r.date).slice(0, 5))}</span><span class="ol-cw">${esc(olCalName(r))}${olCalNote(r) ? `<small>${esc(olCalNote(r))}</small>` : ''}</span><b class="${r.sum < 0 ? 'bad' : 'ok'}">${r.sum < 0 ? '−' : '+'}${n(Math.abs(r.sum))}</b>${r.after != null ? `<small class="ol-ca">после ${n(r.after)}</small>` : ''}</div>`).join('')}</section>` : '';
+    const x = document.createElement('div'); x.id = 'olRep'; x.innerHTML = `<h2 class="ol-rh">Ещё для собственника</h2>${cal}${fixed}${pay ? `<div class="ol-pay">${pay}</div>` : ''}${docs}`;
     $app.appendChild(x); x.querySelectorAll('[data-olx]').forEach(b => b.onclick = () => repExcel(b.dataset.olx)); x.querySelectorAll('[data-olr]').forEach(b => b.onclick = () => goFrom('docs'));
     if (L.rep) { const k = L.rep; L.rep = ''; if (k === 'cal') window.scrollTo(0, 0); else x.scrollIntoView({ behavior: 'smooth' }); } }
   new MutationObserver(() => { try { document.body.classList.toggle('own-lite-r', !!(ME && ME.user && OWNR() && !(typeof FIN !== 'undefined' && FIN.on))); if (TAB !== 'home') { document.body.classList.remove('own-lite'); document.body.classList.remove('own-cash'); } repMore(); } catch (e) { } }).observe(document.getElementById('app'), { childList: true });
@@ -16322,7 +16337,7 @@ const st = document.createElement('style'); st.textContent = `
 (function () { if (typeof $nav === 'undefined') return;
   const role = () => { try { if ((typeof FIN !== 'undefined' && FIN.on) || (typeof BUH !== 'undefined' && BUH.on)) return '';
       if (typeof VIEW_AS !== 'undefined' && VIEW_AS) return VIEW_AS.role === 'собственник' ? 'own' : VIEW_AS.role === 'сотрудник' ? 'emp' : '';
-      return ME.user.approver ? 'own' : wkUser() ? 'emp' : ''; } catch (e) { return ''; } };
+      if (ME.user.admin) return ''; return ME.user.approver ? 'own' : wkUser() ? 'emp' : ''; } catch (e) { return ''; } };
   const own = () => !!role(), EMP = () => role() === 'emp';
   window.olEmpK = '';
   window.olEmp = k => { window.olRepK = ''; window.olDocsK = ''; if (TAB !== 'home') { const b = tabB('home'); if (b) b.click(); else goFrom('home'); } window.olEmpK = k; later(); window.scrollTo(0, 0); };
@@ -16367,6 +16382,10 @@ const st = document.createElement('style'); st.textContent = `
   function docBar() { if (EMP()) return; if (!(TAB === 'docs' || TAB === 'buy')) return; if (document.getElementById('olDt')) return; const T = docTabs(); if (T.length < 2 && TAB === 'docs') return;
     const cur = TAB === 'buy' ? 'buy' : 'wait', bar = `<div id="olDt" class="ek-sh-tabs" role="tablist" aria-label="Документы">${T.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" onclick="olDocs('${k}')">${t}</button>`).join('')}</div>`;
     const h = $app.querySelector('h1'); if (h) h.insertAdjacentHTML('afterend', bar); else $app.insertAdjacentHTML('afterbegin', bar); }
+  // С4: второй ряд «Документы | Закупка» повторяет вкладки; С5: в «Администрировании» плитки, которые есть в «Документах»
+  function dupHide() { if (EMP()) return;
+    if (document.getElementById('olDt')) $app.querySelectorAll('.chips.seg').forEach(x => { if (/Закупка/.test(x.textContent) && !x.classList.contains('ol-dupseg')) x.classList.add('ol-dupseg'); });
+    if (TAB === 'me') document.querySelectorAll('#cTiles .ctile').forEach(t => { const nm = (t.textContent || '').replace(/^[^А-Яа-яЁё]+/, '').trim(); if (/^(Товары и остатки|Закупки|Документы)(?![а-яё])/i.test(nm) && !t.classList.contains('ol-duptile')) t.classList.add('ol-duptile'); }); }
   function head() { const fb = document.getElementById('finBack'); if (!fb) return; let h = document.getElementById('olHd'); const t = EMP() ? (TAB === 'home' ? (olEmpK === 'cash' ? 'Касса' : 'Главное') : { docs: 'Документы', pay: 'Зарплата', ask: 'Вопросы', me: 'Профиль', chat: 'Сообщения', daylog: 'Журнал операций', work: 'Работа', exp: 'Расход', close: 'Закрыть смену' }[TAB] || '') : TAB === 'reports' && olRepK ? { pl: 'Прибыли и убытки', dds: 'Движение денег', plan: 'План-факт', cal: 'Платёжный календарь' }[olRepK] : TT[TAB] || '';
     const fs = ME.clients && ME.clients.length > 1 ? `<select class="ol-firm" aria-label="Фирма" onchange="switchClient(this.value)">${ME.clients.map(c => `<option value="${esc(c.code)}"${c.code === ME.client.code ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : `<span class="ol-firm1">${esc(ME.client.name)}</span>`;
     const html = `<h1 class="ol-h1">${esc(t)}</h1>${fs}`; if (!h) { h = document.createElement('div'); h.id = 'olHd'; fb.prepend(h); } if (h.dataset.h !== html) { h.innerHTML = html; h.dataset.h = html; }
@@ -16378,7 +16397,7 @@ const st = document.createElement('style'); st.textContent = `
   function sync() { if (typeof ME === 'undefined' || !ME || !ME.user || !ME.client) return; const on = own(); document.body.classList.toggle('own-side', on); document.body.classList.toggle('emp-side', on && EMP());
     if (TAB !== 'home') window.olEmpK = ''; try { empHome(); } catch (e) { console.error(e); } if (!on) { document.body.classList.remove('emp-lite'); const h = document.getElementById('olHd'); if (h) h.remove(); document.getElementById('olSide')?.remove(); $nav.querySelector('.ol-more')?.remove(); return; }
     if (TAB !== 'home') document.body.classList.remove('own-wage'); if (TAB !== 'reports') window.olRepK = ''; if (TAB !== 'docs' && TAB !== 'buy' && !(TAB === 'home' && document.body.classList.contains('own-wage'))) window.olDocsK = '';
-    document.body.classList.toggle('own-calv', TAB === 'reports' && olRepK === 'cal'); side(); phone(); head(); docBar(); const vb = document.getElementById('viewAsBar'); document.documentElement.style.setProperty('--olTop', (vb && vb.getClientRects().length ? Math.round(vb.getBoundingClientRect().height) : 0) + 'px'); $nav.setAttribute('aria-label', 'Разделы'); }
+    document.body.classList.toggle('own-calv', TAB === 'reports' && olRepK === 'cal'); side(); phone(); head(); docBar(); dupHide(); const vb = document.getElementById('viewAsBar'); document.documentElement.style.setProperty('--olTop', (vb && vb.getClientRects().length ? Math.round(vb.getBoundingClientRect().height) : 0) + 'px'); $nav.setAttribute('aria-label', 'Разделы'); }
   // стол сотрудника (решение Арайлым 19.12.2026, тест): «Главное» из двух блоков: что сделать сегодня и касса за сегодня
   const dm = d => d ? String(d).slice(8, 10) + '.' + String(d).slice(5, 7) : '', S = a => (a || []).reduce((x, y) => x + (y.sum || 0), 0);
   const dueDm = d => { d = String(d || ''); return /^\d{2}\.\d{2}\.\d{4}$/.test(d) ? d.slice(0, 5) : /^\d{4}-/.test(d) ? dm(d) : d; };
@@ -16399,7 +16418,7 @@ const st = document.createElement('style'); st.textContent = `
     if (c.first) return `<div class="muted ek-cs-1">Касса начнёт считаться после первого подсчёта у руководителя.</div><div class="ek-cs-b">${btn('exp', '+ Расход')}${btn('pay', '+ Зарплата / аванс')}${can('log') ? btn('log', 'Журнал') : ''}</div>`;
     const inc = (c.revenue || 0) + S(c.putIn), out = S(c.expenses) + S(c.taken) + S(c.gave), last = c.last || {};
     const row = (a, b, cls) => `<div class="ol-kv${cls ? ' ' + cls : ''}"><span>${a}</span><b>${b}</b></div>`;
-    let h = row(c.from === c.today || last.date === c.today ? 'Было утром' : 'Было ' + dm(last.date || c.from), tg0(last.sum)) + row('Пришло наличными', '+' + tg0(inc), 'ek-in') + row('Расходы', '−' + tg0(out), 'ek-out');
+    let h = row(c.from === c.today || last.date === c.today ? 'Было утром' : 'Было ' + dm(last.date || c.from), tg0(last.sum)) + row('Пришло наличными', inc ? '+' + tg0(inc) : tg0(0), inc ? 'ekc-in' : '') + row('Расходы', out ? '−' + tg0(out) : tg0(0), out ? 'ekc-out' : '');
     if (c.expected !== null) h += row('Должно быть в кассе', tg0(c.expected), 'ek-tot');
     if (c.counted) { const d = c.expected === null ? null : c.counted.sum - c.expected; h += `<div class="muted ek-cs-1">Посчитано в ${esc(String(c.counted.at).slice(-5))}: ${tg0(c.counted.sum)}${d === null ? '' : Math.abs(d) < 1000 ? ' · <span class="under">сходится ✓</span>' : ` · <span class="over">${d < 0 ? 'не хватает ' + tg0(-d) : 'лишние ' + tg0(d)}</span>`}</div>`; }
     h += `<div class="ek-rc" id="ekRc" hidden><input id="ekRcSum" inputmode="numeric" placeholder="Сколько в кассе, тг" aria-label="Сколько в кассе, тг"><button type="button" class="btn" data-ec="rcgo">Проверить</button></div>`;
@@ -16414,21 +16433,27 @@ const st = document.createElement('style'); st.textContent = `
       + (cv && cashOn && can('xls') ? `<section class="ol-c ek-sec">${cashXlsBtns()}</section>` : '');
     const rcOpen = !!document.querySelector('#ekRc:not([hidden])'), rcVal = (document.getElementById('ekRcSum') || {}).value || '';
     if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
-    if (rcOpen) { const r = document.getElementById('ekRc'); if (r) { r.hidden = false; document.getElementById('ekRcSum').value = rcVal; } }
+    if (rcOpen) { const r = document.getElementById('ekRc'); if (r) { r.hidden = false; document.getElementById('ekRcSum').value = rcVal; const pb = el.querySelector('[data-ec="rc"]'); if (pb) pb.hidden = true; } }
     el.querySelectorAll('[data-et]').forEach(b => b.onclick = () => { const k = b.dataset.et; if (k === 'docs') { const rej = ((LASTSUM || {}).counts || {})['Отклонён'] || 0; DOCFILTER = rej ? 'Отклонён' : 'На проверке'; goFrom('docs'); } else if (k === 'ask' && CHATN && !(TODAY.questions || []).some(x => !qAnswered(x))) { CHATN = 0; openChatOwner(); } else goFrom('ask'); });
     el.querySelectorAll('[data-ec]').forEach(b => b.onclick = () => { const k = b.dataset.ec;
       if (k === 'exp') goFrom('exp'); else if (k === 'pay') goFrom('pay'); else if (k === 'log') goFrom('daylog'); else if (k === 'close') goFrom('close');
-      else if (k === 'rc') { const r = document.getElementById('ekRc'); r.hidden = !r.hidden; if (!r.hidden) document.getElementById('ekRcSum').focus(); }
+      else if (k === 'rc') { const r = document.getElementById('ekRc'); r.hidden = false; b.hidden = true; document.getElementById('ekRcSum').focus(); }
       else if (k === 'rcgo') { const v = document.getElementById('ekRcSum').value, i = document.getElementById('cashSum'), sb = document.getElementById('cashSave'); if (!i || !sb) return; i.value = v; sb.click(); el.dataset.h = ''; } }); }
   setInterval(() => { if (document.body.classList.contains('emp-lite')) later(); }, 3000);
   window.olRepK = window.olRepK || ''; window.olDocsK = '';
   let q = 0; const later = () => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; try { sync(); } catch (e) { console.error(e); } }); };
   new MutationObserver(later).observe(document.body, { childList: true }); new MutationObserver(later).observe(document.getElementById('app'), { childList: true }); new MutationObserver(later).observe($nav, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', later);
+  setInterval(() => { try { if (document.body.classList.contains('own-side')) dupHide(); } catch (e) { } }, 700);
+  setInterval(() => { try { const on = typeof ME !== 'undefined' && ME && ME.user && ME.client && own(); if (on !== document.body.classList.contains('own-side') || (on && EMP() !== document.body.classList.contains('emp-side')) || (on && EMP() && TAB === 'home' && !document.getElementById('empLite'))) later(); } catch (e) { } }, 1000);
+  document.addEventListener('visibilitychange', later); window.addEventListener('pageshow', later);
   { const tt = document.querySelector('title'); if (tt) new MutationObserver(later).observe(tt, { childList: true }); }
   // «Сводка» у собственника называется «Главное»; «Компания» уходит в «Администрирование»
   const st = document.createElement('style'); st.textContent = `
   #olSide, #olHd, #nav .ol-more { display: none; }
+  body.own-side:not(.emp-side) #app [data-gk="tab:pl"], body.own-side:not(.emp-side) #app [data-gk="tab:cf"] { display: none !important; }
+  body.own-side:not(.emp-side) #app .chips.seg.ol-dupseg { display: none !important; }
+  body.own-side:not(.emp-side) #cTiles .ctile.ol-duptile { display: none !important; }
   body.own-side #app h2 { text-transform: none !important; letter-spacing: 0 !important; }
   body.emp-lite #app > :not(#empLite):not(#botTip):not(#chatEntry):not(#viewAsBar) { display: none !important; }
   #empLite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 4px 0 16px; }
@@ -16440,11 +16465,11 @@ const st = document.createElement('style'); st.textContent = `
   #empLite .ol-nb { background: var(--coral); color: #1c1010; border-radius: 10px; font-size: 13px; font-weight: 700; padding: 2px 8px; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
   #empLite .ol-ok { color: var(--ok); font-size: 15px; padding: 6px 0; }
   #empLite .ol-kv { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; min-height: 34px; padding: 4px 0; font-size: 15px; }
-  #empLite .ol-kv b { font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; } #empLite .ek-in b { color: var(--ok); } #empLite .ek-out b { color: var(--bad); }
+  #empLite .ol-kv b { font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; } #empLite .ekc-in b { color: var(--ok); } #empLite .ekc-out b { color: var(--bad); } #empLite .ol-kv span { color: var(--text); }
   #empLite .ek-tot { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; } #empLite .ek-tot span { font-weight: 600; } #empLite .ek-tot b { font-size: 20px; }
   #empLite .ek-cs-1 { font-size: 14px; margin: 6px 0; }
   #empLite .ek-cs-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } #empLite .ek-cs-b .btn, #empLite .ek-close { margin: 0; min-height: 44px; padding: 10px 8px; }
-  #empLite .ek-close { width: 100%; margin-top: 8px; }
+  #empLite .ek-close { width: 100%; margin-top: 8px; } #empLite .ek-rc[hidden], #empLite .btn[hidden] { display: none !important; }
   #empLite .ek-cs-b .btn.sec { background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 12px; font-weight: 600; }
   #empLite .ek-rc { display: flex; gap: 8px; margin-top: 10px; } #empLite .ek-rc input { flex: 1; min-width: 0; min-height: 44px; margin: 0; } #empLite .ek-rc .btn { width: auto; margin: 0; padding: 8px 14px; }
   @media (min-width: 860px) { #empLite { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; } #empLite .ek-cs-b { grid-template-columns: repeat(4, auto); justify-content: start; } #empLite .ek-cs-b .btn { padding: 8px 14px; } }
@@ -16457,10 +16482,10 @@ const st = document.createElement('style'); st.textContent = `
   }
   @media (min-width: 1000px) {
     body.own-side { padding-top: var(--olTop, 0px) !important; }
-    body.own-side #nav { position: fixed; top: var(--olTop, 0px); bottom: 0; left: 0; right: auto; width: 240px; height: auto; display: block; padding: 16px 14px; border-bottom: 0; border-top: 0; border-right: 1px solid var(--line); overflow-y: auto; z-index: 30; }
+    body.own-side #nav { position: fixed; top: var(--olTop, 0px); bottom: 0; left: 0; right: auto; width: 240px; height: auto; display: block; padding: 16px 10px; border-bottom: 0; border-top: 0; border-right: 1px solid var(--line); overflow-y: auto; z-index: 30; }
     body.own-side #nav > button { display: none !important; }
     body.own-side #olSide { display: flex; flex-direction: column; gap: 2px; min-height: 100%; }
-    body.own-side #olSide > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 9px 12px; border: 0; border-radius: 12px; font: inherit; font-size: 15px; color: var(--hint); text-align: left; background: none; cursor: pointer; }
+    body.own-side #olSide > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 9px 10px; white-space: nowrap; border: 0; border-radius: 12px; font: inherit; font-size: 15px; color: var(--hint); text-align: left; background: none; cursor: pointer; }
     body.own-side #olSide > button:hover { background: var(--field); }
     body.own-side #olSide > button.on { background: var(--field); color: var(--gold); font-weight: 600; box-shadow: inset 3px 0 0 var(--coral); }
     body.own-side #olSide > button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
@@ -16504,9 +16529,13 @@ const st = document.createElement('style'); st.textContent = `
   { const _rm = ekfRepMore; ekfRepMore = function (b) { ekmRepCur = ''; return _rm.apply(this, arguments); }; }
   // «Документы» финансиста: вкладки по включённым разделам
   function docTabs() { const d = fd(), T = [['wait', 'На проверке', "finTabGo('docs')"]];
-    if (partOn() && partList().indexOf('buh') >= 0) T.push(['sale', 'Продажи', "partGo('buh')"]);
+    if (ekmSaleOk(FIN.cur)) T.push(['sale', 'Продажи', "ekmSale()"]);
     if (d.alt !== false) T.push(['buy', 'Закупка', "finTabGo('stock')"], ['zp', 'Зарплата', "finTabGo('zp')"]);
     if (d.os !== false) T.push(['os', 'Основные средства', "finTabGo('os')"]); return T; }
+  // Ж11 (аудит живого v272): вкладка «Продажи» только если у этой же фирмы подключена Бухгалтерия; открывает Бухгалтерию этой фирмы, не «все фирмы»
+  window.ekmSaleOk = code => { try { return !!code && code !== '*' && partOn() && partList().indexOf('buh') >= 0 && (PART_ALL || []).some(c => c.code === code && (partOf(c) === 'buh' || c.mode === 'invoices')); } catch (e) { return false; } };
+  window.ekmSale = function () { const code = FIN.cur; if (!ekmSaleOk(code)) return; try { BUH.firm = code; BUH.chk = {}; localStorage.setItem('esepdosPartState_buh', JSON.stringify({ view: 'main', firm: code })); } catch (e) { }
+    partGo('buh'); setTimeout(() => { try { if (BUH.firm !== code) { BUH.firm = code; buhDraw(); } } catch (e) { } }, 800); };
   window.ekmDocs = function (k, code) { code = code || FIN.cur; const T = docTabs(), t = T.find(x => x[0] === k) || T[0]; if (t[0] !== 'sale') FIN.ekDocs = t[0]; ekmRepCur = '';
     if (FIN.cur !== code) { s1Sec('oper', code); setTimeout(() => ekmDocs(t[0], code), 60); return; } new Function(t[2])(); };
   const TAB4 = { docs: 'wait', stock: 'buy', zp: 'zp', os: 'os' };
@@ -16532,11 +16561,13 @@ const st = document.createElement('style'); st.textContent = `
       return h; } catch (e) { console.error(e); return html; } };
   if (typeof s1NavHtml === 'function') { const _sn = s1NavHtml; s1NavHtml = function () { try { const c = finNavSectCode(); if (c && !s1Inv(c)) return nmSectHtml(); } catch (e) { } return _sn.apply(this, arguments); }; }
   // телефон: внизу Главное, Отчёты, +, Банк, Ещё; в «Ещё» и в «Разделах фирмы» тот же состав, что в меню слева
-  const DROP = ['boss', 'rep', 'os'], extra = code => (s1Def(FIN.data[code] || {}).some(s => s[0] === 'rep') ? REPS.map(([k, t]) => [t, `ekmRep('${k}','${code}')`]) : []).concat([['Документы', `ekmDocs('wait','${code}')`]]);
+  const DROP = ['boss', 'rep', 'os', 'stock', 'pay'], extra = code => (s1Def(FIN.data[code] || {}).some(s => s[0] === 'rep') ? REPS.map(([k, t]) => [t, `ekmRep('${k}','${code}')`]) : []).concat([['Документы', `ekmDocs('wait','${code}')`]]);
   if (typeof ekfBm === 'function') { const _bm = ekfBm; ekfBm = function () { const r = _bm.apply(this, arguments); try { const m = document.getElementById('ekfBm'); if (m) { const b = m.querySelectorAll(':scope > button')[1]; if (b && !b.classList.contains('ek-bm-p')) { const on = FIN.view === 'panel' && FIN.s1.sec === 'rep' && !FIN.ekDocs;
       b.className = on ? 'on' : ''; b.setAttribute('onclick', "ekmRep('pl')"); const sp = b.querySelector('span'); if (sp) sp.textContent = 'Отчёты'; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } } } catch (e) { } return r; }; }
   if (typeof ekfBmMore === 'function') { const _mm = ekfBmMore; ekfBmMore = function () { const r = _mm.apply(this, arguments); try { const c = ekfBmFirm(), Lst = document.querySelector('#ekPhS .ek-ph-list'); if (c && Lst) {
       Lst.querySelectorAll('[data-s]').forEach(b => { if (DROP.includes(b.dataset.s) || b.dataset.s === 'bank') b.remove(); else if (b.dataset.s === 'pers') b.querySelector('span').textContent = 'Личные финансы'; });
+      Lst.querySelectorAll('[data-f="today"], [data-f="clients"]').forEach(b => b.remove());
+      { const ad = Lst.querySelector('[data-s="adm"]'), x = document.createElement('button'); x.type = 'button'; x.innerHTML = '<span>Сообщения</span><i aria-hidden="true">✓</i>'; x.onclick = () => { document.getElementById('ekPhS').remove(); const m = document.getElementById('ekMsgNav'); if (m) m.click(); }; Lst.insertBefore(x, ad || null); }
       const at = Lst.querySelector('[data-s="ref"]') || Lst.querySelector('[data-f]'); extra(c).forEach(([t, js]) => { const x = document.createElement('button'); x.type = 'button'; x.innerHTML = `<span>${esc(t)}</span><i aria-hidden="true">✓</i>`; x.onclick = () => { document.getElementById('ekPhS').remove(); new Function(js)(); }; Lst.insertBefore(x, at); }); } } catch (e) { console.error(e); } return r; }; }
   function phoneSecs() { const box = document.getElementById('nmSecs'); if (!box || box.dataset.ekm) return; box.dataset.ekm = '1'; const c = FIN.cur;
     box.querySelectorAll('.nm-row').forEach(b => { const m = (b.getAttribute('onclick') || '').match(/s1Sec\('(\w+)'/), k = m && m[1]; if (DROP.includes(k)) b.remove(); else if (k === 'pers') b.querySelector('span').textContent = 'Личные финансы'; });
@@ -16556,6 +16587,39 @@ const st = document.createElement('style'); st.textContent = `
   #ekmDt .ek-sh-tabs button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--coral); }
   @media (max-width: 760px) { #ekmDt .ek-sh-tabs { flex-wrap: nowrap; overflow-x: auto; } #ekmDt .ek-sh-tabs button { min-height: 44px; white-space: nowrap; } }`; document.head.appendChild(st);
   try { if (FIN.on) finNavDraw(); } catch (e) { }
+})();
+</script>
+<script>/* buh45w: аудит живого v272 (поручение Главной по «да» Арайлым 19.12.2026, тест): заголовок страницы и вкладка браузера по пункту меню финансиста */
+(function () { if (typeof finDraw !== 'function' || typeof s1Sec !== 'function') return;
+  const NM = { glav: 'Главное', bank: 'Банк и касса', oper: 'Операции', ref: 'Справочники', pers: 'Личные финансы', adm: 'Администрирование' };
+  const REPT = { pl: 'Прибыли и убытки', dds: 'Движение денег', plan: 'План-факт', cal: 'Платёжный календарь' };
+  const firmNm = () => { try { const c = (ME.clients || []).find(x => x.code === FIN.cur); return c ? c.name : ''; } catch (e) { return ''; } };
+  const setTitle = t => { if (!t) return; const pre = document.title.split(':')[0] || 'EsepDos Финансы', nt = pre + ': ' + t + (firmNm() ? ', ' + firmNm() : ''); if (document.title !== nt) document.title = nt; };
+  // Ж3: «Документы» не остаются выделенными, когда открыт другой раздел
+  { const _ss = s1Sec; s1Sec = function () { FIN.ekDocs = ''; return _ss.apply(this, arguments); }; }   // ekmDocs после смены фирмы ставит ekDocs заново
+  function cur() { if (typeof ekfRepOn === 'function' && ekfRepOn()) return { k: 'rep', t: REPT[ekmRepCur] || (GRID && GRID.tab === 'cf' ? REPT.dds : REPT.pl) };
+    if (!FIN.on || FIN.view !== 'panel') return null;
+    if (false) return { k: 'rep', t: REPT[ekmRepCur] || (GRID && GRID.tab === 'cf' ? REPT.dds : REPT.pl) };
+    if (FIN.ekDocs) return { k: 'docs', t: 'Документы' };
+    const sec = FIN.s1 && FIN.s1.sec; if (sec === 'rep') return { k: 'rep', t: REPT[ekmRepCur] || 'Отчёты' };
+    return NM[sec] ? { k: sec, t: NM[sec] } : null; }
+  function fix() { const c = cur(); if (!c) return;
+    // Ж1, Ж5: заголовок как в меню, прежнее название листа подзаголовком
+    if (c.k !== 'rep' && c.k !== 'docs') { const h = [...$app.querySelectorAll('.ekf-row h1, h1.ekf-h1')].find(x => x.getClientRects().length);
+      if (h && h.textContent.trim() !== c.t) { const old = h.textContent.trim(); h.textContent = c.t; if (c.k !== 'glav' && old && !h.parentElement.querySelector('.ekm-sub2')) h.insertAdjacentHTML('afterend', `<span class="ekm-sub2">${esc(old)}</span>`); } }
+    // Ж2: у «Прибылей и убытков» и «Движения денег» заголовок над листом
+    if (c.k === 'rep' && ![...$app.querySelectorAll('h1:not(.ekm-rh)')].some(x => x.getClientRects().length)) { const hd = document.getElementById('ekfRepHd'); if (hd && hd.getClientRects().length) { let h = hd.querySelector('h1.ekm-rh'); if (!h) { hd.insertAdjacentHTML('afterbegin', '<h1 class="ekm-rh"></h1>'); h = hd.querySelector('h1.ekm-rh'); } if (h.textContent !== c.t) h.textContent = c.t; } }
+    setTitle(c.t);
+    // Ж4: «Администрирование» внизу меню выделяется, когда открыто
+    document.querySelectorAll('#finNav .ek-foot button').forEach(b => { const on = c.k === 'adm' && /s1Sec\('adm'/.test(b.getAttribute('onclick') || ''); b.classList.toggle('ekm-cur', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+  let q = 0; const later = () => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; try { fix(); } catch (e) { console.error(e); } }); };
+  { const _fd = finDraw; finDraw = function (...a) { const r = _fd.apply(this, a); later(); return r; }; }
+  new MutationObserver(later).observe(document.getElementById('app'), { childList: true });
+  { const tt = document.querySelector('title'); if (tt) new MutationObserver(later).observe(tt, { childList: true }); }
+  const st = document.createElement('style'); st.textContent = `
+  .ekm-sub2 { font-size: 13px; color: var(--hint); font-weight: 500; white-space: nowrap; }
+  #ekfRepHd { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } #ekfRepHd h1.ekm-rh { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  #finNav .ek-foot button.ekm-cur { background: var(--field); color: var(--gold); font-weight: 600; box-shadow: inset 3px 0 0 var(--coral); border-radius: 10px; }`; document.head.appendChild(st);
 })();
 </script>
 <script>/* buh45d: документы Бухгалтерии в общей карточке (тест 19.12.2026) */
